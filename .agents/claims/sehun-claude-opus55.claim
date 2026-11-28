@@ -1,0 +1,7 @@
+agent: sehun-claude-opus55
+task: 수어 화면 체크박스 글씨 가독성
+host: YUZA
+started: 2026-11-29T02:58:48+0900
+updated: 2026-11-29T02:58:48+0900
+paths:
+- Assets/Scripts/GameController.GazeHighlight.cs
