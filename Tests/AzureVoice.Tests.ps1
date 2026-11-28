@@ -124,8 +124,11 @@ print('Azure pure functions, pacing/retries, and failure preservation passed (of
 '@
     $previousEncoding = $OutputEncoding
     $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+    # Python prints Korean; without this its stdout uses the console code page (cp949/cp1252) and crashes when redirected.
+    $previousPythonEncoding = $env:PYTHONIOENCODING
+    $env:PYTHONIOENCODING = 'utf-8'
     try { $code | & $python.Source - $repo }
-    finally { $OutputEncoding = $previousEncoding }
+    finally { $OutputEncoding = $previousEncoding; $env:PYTHONIOENCODING = $previousPythonEncoding }
     if ($LASTEXITCODE -ne 0) { throw "Azure Python tests failed: $LASTEXITCODE" }
 } else { Write-Host 'Python 인터프리터가 없어 Python 테스트 건너뜀' }
 Write-Host 'AzureVoice tests passed'

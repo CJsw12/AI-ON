@@ -616,12 +616,15 @@ compile_gate() {
 tests_gate() {
     [ "${AION_SKIP_TESTS:-}" = 1 ] && { warn "regression tests skipped (AION_SKIP_TESTS=1)"; return 0; }
     local pw="" c t failed=0 log="$GITDIR/aion-test.log"
-    # Prefer the regular PowerShell 7 install over the Microsoft Store (MSIX) one.
-    for c in "${LOCALAPPDATA:-}/Programs/PowerShell/7/pwsh.exe" "/c/Program Files/PowerShell/7/pwsh.exe"; do
+    # AGENTS.md runs the tests with Windows PowerShell 5.1 (some use .NET Framework-only APIs such as
+    # System.Web), so use it first; fall back to a regular (non-MSIX) PowerShell 7 elsewhere.
+    for c in "${SYSTEMROOT:-C:/Windows}/System32/WindowsPowerShell/v1.0/powershell.exe" \
+             "${LOCALAPPDATA:-}/Programs/PowerShell/7/pwsh.exe" "/c/Program Files/PowerShell/7/pwsh.exe"; do
         [ -f "$c" ] && { pw=$c; break; }
     done
+    [ -z "$pw" ] && command -v powershell >/dev/null 2>&1 && pw=powershell
     [ -z "$pw" ] && command -v pwsh >/dev/null 2>&1 && pw=pwsh
-    [ -z "$pw" ] && { warn "PowerShell 7 not found; regression tests NOT run before push"; return 0; }
+    [ -z "$pw" ] && { warn "PowerShell not found; regression tests NOT run before push"; return 0; }
     local managed args
     managed="$(dirname "$(unity_editor_path)")/Data/Managed/UnityEngine"
     for t in Tests/*.ps1; do
@@ -630,7 +633,7 @@ tests_gate() {
         if [ -d "$managed" ] && grep -q 'UnityManagedPath' "$t"; then
             args=(-UnityManagedPath "$(cygpath -w "$managed" 2>/dev/null || printf '%s' "$managed")")
         fi
-        if "$pw" -NoProfile -File "$t" "${args[@]}" > "$log" 2>&1; then
+        if "$pw" -NoProfile -ExecutionPolicy Bypass -File "$t" "${args[@]}" > "$log" 2>&1; then
             echo "pre-push: ok   $t" >&2
         else
             echo "pre-push: FAIL $t" >&2; tail -n 15 "$log" | sed 's/^/  /' >&2; failed=1

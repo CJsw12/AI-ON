@@ -170,6 +170,18 @@ public partial class GameController
 
     void ResetSignVote() { signVote.Reset(); signVoteResult = new SignVote.Result(); signRatios = null; }
 
+    // Checkbox in the game's colours: the default skin's toggle label is light grey and unreadable on the cream panel.
+    // The whole rect is clickable, and GUI.enabled = false dims it and blocks clicks like GUI.Toggle does.
+    static bool SignToggle(Rect rect, bool value, string text)
+    {
+        Color ink = GUI.enabled ? NovelUI.Plum : NovelUI.Alpha(NovelUI.Plum, .45f);
+        Rect box = new Rect(rect.x, rect.y + (rect.height - 18) / 2, 18, 18);
+        NovelUI.Ring(box, ink, 4, 2);
+        if (value) NovelUI.Fill(new Rect(box.x + 4, box.y + 4, 10, 10), GUI.enabled ? NovelUI.DeepPink : ink, 2);
+        NovelUI.Label(new Rect(box.xMax + 6, rect.y, rect.width - 24, rect.height), text, NovelUI.Soft, 16, ink, TextAnchor.MiddleLeft);
+        return GUI.Button(rect, GUIContent.none, GUIStyle.none) ? !value : value;
+    }
+
     long SignSessionTime(long now) => (signRecordOther ? signOtherStarted : now) - signOtherElapsed;
 
     void SetSignRecordOther(bool active, long now)
@@ -397,7 +409,7 @@ public partial class GameController
                 NovelUI.Fill(new Rect(650, 545, 260 * signVoteResult.HoldProgress, 12), NovelUI.Pink, 3);
             }
         }
-        bool debug = GUI.Toggle(new Rect(120, 525, 160, 30), signDebug, "디버그 보기");
+        bool debug = SignToggle(new Rect(120, 525, 160, 30), signDebug, "디버그 보기");
         if (debug != signDebug)
         {
             signDebug = debug;
@@ -410,7 +422,7 @@ public partial class GameController
         {
             bool wasEnabled = GUI.enabled;
             GUI.enabled = wasEnabled && signError == null && !cameraFailed;
-            bool record = GUI.Toggle(new Rect(300, 525, 90, 30), signPlayLog != null, "기록");
+            bool record = SignToggle(new Rect(300, 525, 90, 30), signPlayLog != null, "기록");
             GUI.enabled = wasEnabled;
             if (record && signPlayLog == null)
             {
@@ -421,7 +433,7 @@ public partial class GameController
             else if (!record && signPlayLog != null) StopSignRecording();
 
             if (signPlayLog != null)
-                SetSignRecordOther(GUI.Toggle(new Rect(405, 525, 170, 30), signRecordOther, "그 외 손 모양"), SignTimeMs);
+                SetSignRecordOther(SignToggle(new Rect(405, 525, 170, 30), signRecordOther, "그 외 손 모양"), SignTimeMs);
         }
         string privacy = signPlayLog != null
             ? "손 관절 좌표와 제시 글자를 이 PC의 Logs/SignPlay 폴더에 저장합니다(영상은 저장하지 않음)"
