@@ -1,7 +1,9 @@
 agent: sehun-claude-opus55
-task: 수어 화면 체크박스 글씨 가독성
+task: 테스트 실행 환경 수정(훅 PowerShell 5.1, AzureVoice Python UTF-8)
 host: YUZA
 started: 2026-11-29T02:58:48+0900
-updated: 2026-11-29T02:58:48+0900
+updated: 2026-11-29T03:05:02+0900
 paths:
 - Assets/Scripts/GameController.GazeHighlight.cs
+- Tools/agent-sync.sh
+- Tests/AzureVoice.Tests.ps1
