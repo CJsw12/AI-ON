@@ -1,0 +1,9 @@
+agent: sh-com-claude
+task: 학과 궁합 리포트 교수 한마디 768줄 음성 생성
+host: DESKTOP-GCC8QCI
+started: 2026-11-29T01:29:58+0900
+updated: 2026-11-29T01:29:59+0900
+paths:
+- Assets/Resources/Voice/
+- Tools/Voice/ExportLines.cs
+- Tools/Voice/export_lines.ps1
