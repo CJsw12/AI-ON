@@ -10,6 +10,7 @@ public partial class GameController
     void StartHeartHud()
     {
         heartHudReceiver = new HeartRateUdpReceiver();
+        heartHudReceiver.HeartPacket = OnPlayerHeartPacket;
         if (!heartHudReceiver.Start())
         {
             Debug.LogWarning("심박 HUD 수신 시작 실패: " + heartHudReceiver.Error);
@@ -50,6 +51,9 @@ public partial class GameController
         Rect card = new Rect(1120, 866, 154, 31);
         NovelUI.Card(card, new Color(1f, .98f, .98f, .9f), 15, new Color(color.r, color.g, color.b, .5f), 1);
         float scale = state == HeartHudState.Valid ? (float)HeartHudModel.Pulse(heartHudDisplay.Phase, GameSettings.Effects) : 1f;
+        float pulseAge = Time.unscaledTime - heartLinePulseAt;
+        if (GameSettings.Effects && pulseAge >= 0f && pulseAge < .4f)
+            scale = Mathf.Max(scale, 1f + .6f * Mathf.Sin(Mathf.PI * pulseAge / .4f));
         float size = 22 * scale;
         NovelUI.Heart(new Rect(1141 - size / 2, 881.5f - size / 2, size, size), color);
         NovelUI.Label(new Rect(1160, 866, 112, 31), label, NovelUI.Round, 18, color, TextAnchor.MiddleLeft);

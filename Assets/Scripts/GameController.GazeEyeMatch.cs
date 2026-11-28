@@ -262,6 +262,7 @@ public partial class GameController
         matchActive = true;
         matchFinished = matchCleared = matchLost = matchHasGaze = matchShyThisStreak = matchResultSounded = false;
         matchStartsAt = Time.unscaledTime + MatchCountdown;
+        StartPlayerHeartLine(true, MatchCountdown);
         matchLastTick = Time.unscaledTime;
         matchPlayed = matchHit = matchStreak = matchBestStreak = matchOutFor = 0f;
         matchShyAt = matchSlipSaidAt = -100f;
@@ -275,6 +276,7 @@ public partial class GameController
     void StopEyeMatchGame()
     {
         matchActive = matchFinished = false;
+        StopPlayerHeartLine();
         if (matchFrameTexture != null) { Destroy(matchFrameTexture); matchFrameTexture = null; }
         matchFrameShown = -1;
     }
@@ -318,6 +320,7 @@ public partial class GameController
         if (matchAfterCalibration && gazeTestOpen && !MatchScreenOpen && !DodgeScreenOpen && !StarScreenOpen && GazeReadyForDodge)
             StartGazeEyeMatch();
         if (!matchActive) return;
+        TickPlayerHeartLine(!matchManual && !matchLost && matchStreak > 0f && matchWasInside);
         float raw = Mathf.Max(0f, now - matchLastTick);
         matchLastTick = now;
         float dt = Mathf.Min(raw, MatchMaxFrame);
@@ -376,6 +379,7 @@ public partial class GameController
             matchShyCount++;
             matchShyAt = now;
             SayMatch("...부끄럽습니다.", 2.6f);
+            PlayerHeartChance();
             MatchComboBurst();   // 3 s in a row: petals and sparkles from the screen edges
             NovelUI.Sound?.Invoke("Unlock");
         }
@@ -385,6 +389,7 @@ public partial class GameController
     void FinishEyeMatchGame(bool recordBest = true)
     {
         matchActive = false;
+        StopPlayerHeartLine();
         matchFinished = true;
         matchCleared = matchHit >= MatchGoal;
         // Up to +2 like the story minigames: +1 for clearing, +1 more if he got shy at least once.
@@ -588,6 +593,7 @@ public partial class GameController
         {
             if (NovelUI.Repaint) GUI.DrawTexture(MatchVideoRect, MatchFrame(matchPlayed), ScaleMode.StretchToFill);
             DrawManualMatch();
+            DrawPlayerHeartLine(now);
             return;
         }
         bool counting = matchActive && now < matchStartsAt;
@@ -673,6 +679,7 @@ public partial class GameController
 
         DrawMatchParticles(now);
         DrawEyeMatchSpeech(now);
+        DrawPlayerHeartLine(now);
 
         if (counting)
         {

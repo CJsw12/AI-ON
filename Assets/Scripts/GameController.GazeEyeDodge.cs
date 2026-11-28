@@ -124,6 +124,7 @@ public partial class GameController
         dodgeActive = true;
         dodgeFinished = dodgeNewBest = dodgeLost = dodgeHasGaze = dodgeFrowned = dodgeResultSounded = false;
         dodgeStartsAt = Time.unscaledTime + DodgeCountdown;
+        StartPlayerHeartLine(false, DodgeCountdown);
         dodgeLastTick = Time.unscaledTime;
         dodgeAlive = dodgeMoodFrom = 0f;
         dodgeLivesLeft = DodgeLives;
@@ -138,6 +139,7 @@ public partial class GameController
     void StopDodgeGame()
     {
         dodgeActive = dodgeFinished = false;
+        StopPlayerHeartLine();
         StopDodgeSounds();
     }
 
@@ -174,6 +176,10 @@ public partial class GameController
         }
         TickDodgeFx(now);
         if (!dodgeActive) return;
+        bool nearBeam = dodgeHasGaze && Time.unscaledTime >= dodgeStartsAt && Time.unscaledTime >= dodgeSafeUntil &&
+            ((dodgeBeam[0] - dodgeGaze).sqrMagnitude <= DodgeHitRadius * DodgeHitRadius * 2.25f ||
+             (dodgeBeam[1] - dodgeGaze).sqrMagnitude <= DodgeHitRadius * DodgeHitRadius * 2.25f);
+        TickPlayerHeartLine(nearBeam);
         float raw = Mathf.Max(0f, now - dodgeLastTick);
         dodgeLastTick = now;
         // Slow frames count in full (score is real time survived); only a stall longer than DodgeMaxFrame
@@ -266,6 +272,7 @@ public partial class GameController
             if ((dodgeBeam[i] - dodgeGaze).sqrMagnitude > DodgeHitRadius * DodgeHitRadius) continue;
             int caught = DodgeLives - dodgeLivesLeft;   // 0 for the first catch
             dodgeLivesLeft--;
+            PlayerHeartChance();
             dodgeHitAt = now;
             dodgeHitPos = dodgeGaze;
             dodgeSafeUntil = now + DodgeSafeSeconds;
@@ -286,6 +293,7 @@ public partial class GameController
     void FinishDodgeGame(bool recordBest = true)
     {
         dodgeActive = false;
+        StopPlayerHeartLine();
         dodgeFinished = true;
         // The result card and its buttons wait until the last line has been typed out and read.
         dodgeResultAt = Time.unscaledTime + DodgeLastLineSeconds + .6f;
@@ -388,6 +396,7 @@ public partial class GameController
 
         DrawDodgeImpact(now);
         DrawDodgeSpeedUp(now);
+        DrawPlayerHeartLine(now);
         // A catch: red flash, a ring where the gaze was, and "-♥" floating up.
         float hit = (now - dodgeHitAt) / .7f;
         if (hit >= 0f && hit < 1f)

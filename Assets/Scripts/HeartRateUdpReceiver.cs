@@ -29,6 +29,7 @@ public sealed class HeartRateUdpReceiver : IDisposable
     double lastSummaryLogTime;
 
     public Action<string> Log;
+    public Action<HeartRatePacket, double> HeartPacket;
 
     public HeartRateTracker Tracker { get { return tracker; } }
     public WatchImuTracker Imu { get { return imu; } }
@@ -118,6 +119,8 @@ public sealed class HeartRateUdpReceiver : IDisposable
             if (HeartRatePacket.TryParse(raw, out packet, out reason))
             {
                 tracker.Feed(packet, nowSeconds);
+                Action<HeartRatePacket, double> handler = HeartPacket;
+                if (handler != null) handler(packet, nowSeconds);
                 diagnostics.OnHeartRate(packet, nowSeconds);
             }
             else
