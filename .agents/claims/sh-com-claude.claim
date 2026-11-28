@@ -1,0 +1,8 @@
+agent: sh-com-claude
+task: 심한뫼 음성: 끊기는 음절·오발음 클립 재생성
+host: DESKTOP-GCC8QCI
+started: 2026-11-28T21:09:04+0900
+updated: 2026-11-28T21:09:04+0900
+paths:
+- Assets/Resources/Voice/ShimHanmoe/
+- Tools/Voice/generate.py
