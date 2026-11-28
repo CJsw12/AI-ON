@@ -247,7 +247,7 @@ public partial class GameController
             }
             if (GUI.Button(row, GUIContent.none, GUIStyle.none))
             {
-                if (!saving) LoadFrom(data);
+                if (!saving) LoadFrom(data, i);
                 else if (data == null || confirm) SaveTo(i);
                 else { confirmSlot = i; novelAudio.Play("Select"); }
             }
@@ -272,14 +272,16 @@ public partial class GameController
             Hint = aiSlot == AiSlotKey ? aiHint : null
         });
         slots[slot] = GameSave.Read(slot);
+        SaveFitRun(slot, slots[slot]);
         confirmSlot = -1;
         novelAudio.Play("Save");
         ShowToast((slot + 1) + "번 슬롯에 저장했어요");
     }
 
-    void LoadFrom(GameSave.Data data)
+    void LoadFrom(GameSave.Data data, int slot)
     {
         ResetRun();
+        LoadFitRun(slot, data);
         faculty = data.Faculty; scene = data.Scene; choiceStage = data.Stage; professor = data.Professor;
         affection = shownAffection = data.Affection;
         questions = data.Questions; teamwork = data.Teamwork; interest = data.Interest; solo = data.Solo;
@@ -402,6 +404,7 @@ public partial class GameController
         if (!Panel(card, "IconBook", "엔딩 도감")) return;
         if (!FacultyTabs(new Rect(card.x + 40, card.y + 88, card.width - 80, 0), ref galleryCollege, ref galleryFaculty, false)) return;
         Story story = Stories.All[galleryFaculty];
+        if (PlayerPrefs.HasKey(FitReportKey(galleryFaculty)) && NovelUI.Button(new Rect(card.xMax - 255, card.y + 25, 190, 46), "마지막 리포트", false, 18)) { OpenSavedFitReport(galleryFaculty); return; }
 
         string[] names = {
             story.Professors[0].Name + "  " + EndingBook.Count(galleryFaculty, 0) + " / " + EndingBook.Endings,

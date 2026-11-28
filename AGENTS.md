@@ -63,6 +63,10 @@
 - 교수 사진 `Image = "ProfessorPark"` → `ProfessorPark{,Happy,Frown}Transparent.png`. 투명 PNG 1698×926, 상반신 가운데, 머리 끝 y 60, 690px쯤부터 흐림, 세 표정 위치 동일. 배경도 1698×926 영문 이름. 얼굴 크롭표는 `Tools/generate_portrait_faces.py`.
 
 ## 7. 도구 사용법
+**학과 궁합 리포트**: 엔딩에서 리포트를 열고 학과별 마지막 결과를 엔딩 도감에서 다시 볼 수 있다.
+학과 과목·성향과 게임 매핑은 `Assets/Scripts/MajorFitData.cs`, 계산·문구는 `MajorFitReport.cs`에 있다.
+회차 기록은 기존 저장 슬롯과 별도로 보관하며, 검사는 `Tests/MajorFitReport.Tests.ps1`을 실행한다.
+
 **개발 도구 설치** (근거 `docs/plans/Dev-Tooling.md`): `Tools/setup-dev.ps1`(setup-git-unity가 호출)이 빠진 필수 도구 Git·Git LFS·PowerShell 7·rg·uv·.NET SDK 10·Unity CLI·Serena를 winget/uv로 설치하고 Unity 스킬을 에이전트에 넣는다. `-IncludeOptional`은 gh·Node·Unity Hub·RTK 추가, `-CheckOnly`는 점검만(exit 2 = 필수 누락). UAC와 로그인(`gh auth login`, `unity auth login`)은 본인이 한다.
 
 **Unity CLI 코드모드** (에디터가 열려 있어야 함): MCP 대신 스크립트로 호출을 묶고 요약만 출력한다.
@@ -81,6 +85,8 @@ Get-UnityConsole -Level error -Tail 20; Invoke-UnityEval 'return UnityEditor.Edi
 **워치 심박·움직임** (`Tools/WearOS/HeartRateStreamer/` Kotlin 앱, PC 수신 `Assets/Scripts/HeartRate*.cs`·`WatchImu*.cs`, 실기·Unity 화면 연동 미검증): 워치(Wear OS 3+, 같은 Wi-Fi)가 UDP 11126으로 심박(1Hz, JSON)과 가속도·자이로(10Hz, `"k":"imu"`)를 보낸다. 빌드 `JAVA_HOME`=Android Studio `jbr`, `ANDROID_HOME`=`%LOCALAPPDATA%\Android\Sdk`로 `gradlew.bat testDebugUnitTest assembleDebug`. 설치 `adb pair/connect` → `adb install -r app-debug.apk` → `adb shell pm grant kr.aion.heartstream android.permission.BODY_SENSORS`(API 36은 `android.permission.health.READ_HEART_RATE`) → `adb shell am start -n kr.aion.heartstream/.MainActivity --es host <PC IPv4> --ei port 11126` → 워치에서 시작. 워치 로그 `adb exec-out run-as kr.aion.heartstream cat files/diag.log`.
 심박 패킷을 받으면 화면 우하단에 심박 HUD가 표시되며, 효과를 끄면 하트가 정지한다. 측정이 30초 안쪽으로 끊기면 표시만 직전 값 근처로 채우며 게임 판정에는 실제 값만 사용한다.
 워치 없이 `Tools/WearOS/Send-FakeHeartRate.ps1 [-Pattern flat|ramp|dropout] [-WithImu]`로 가짜 송신, `Tools/WearOS/Record-WatchSensors.ps1`로 받은 패킷을 `Logs/WatchSensors/`에 기록(건강 정보, Git·채팅 금지). PC 방화벽은 UDP 11126 인바운드만 허용한다.
+
+두 시선 게임에서 심박이 기준 대비 +6/+12bpm(기회 순간 −3) 상승하면 '나' 속마음이 표시되며 점수에는 영향이 없다. `Tools/WearOS/Send-FakeHeartRate.ps1 -Pattern ramp`로 확인한다.
 
 **Gaze Lab**: Play → 시선 추적 테스트 → 연결·보정 → `움직이는 공 · 로그` → 경로·주기·시간·실험 이름 → 기록, 노란 공만 본다. 로그 `Logs/GazeLab/`, 분석 `Tools/Analyze-GazeLab.ps1 [-Iterations 10] [-Csv <파일> -WindowSeconds 10000]`. 같은 장치·자세·보정·경로의 baseline과만 비교하고, `metrics_available=false`는 오차 0이 아니다.
 

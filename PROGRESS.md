@@ -8,6 +8,14 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Claude+Codex] 2026-11-29 엔딩 뒤 학과 궁합 리포트**: 엔딩 → `궁합 리포트` → 스토리와 같은 1대1 장면에서 교수가 상담(궁합=호감도 60+전공 미니게임 40, 70/40 경계·공부 스타일·더 공부할 것·추천 학과 2곳·마지막 한마디) → 요약 카드(다시 듣기/도감/타이틀). 마지막 한마디는 검수 문구 48줄(AI 번호 선택, 실패 시 규칙), 음성은 `docs/plans/TTS-Request-FitReport-Lines.md`로 요청. 기획 `docs/plans/Major-Fit-Report-Plan.md`.
+  - 16개 학과 1학년 과목·준비 팁·성향 태그는 웹 조사(출처·추정 주석, 사람 검수 없음 — 사용자 결정). 회차 기록은 저장 슬롯 시각과 묶어 PlayerPrefs 보조 저장(기존 저장 형식 유지). 도감에서 `마지막 리포트`.
+  - 검증: Tests 30종 exit 0, Unity 컴파일 0 오류, Play에서 3단계 상담 대사·요약 카드 확인(임의 회차 기록). 미검증: 실제 한 학기 끝까지 플레이, AI 모드 번호 선택, 과거 저장 이어하기, 음성 재생(녹음 대기).
+  - **플레이 방법**: 스토리 끝까지 → 엔딩 화면 `궁합 리포트` → 추천 학과 버튼으로 바로 시작 / 엔딩 도감 → `마지막 리포트`.
+- **[Claude+Codex] 2026-11-29 시선 게임 심박 속마음 대사**: 눈빛 피하기·맞추기에서 실제 심박이 카운트다운 평균 대비 +6/+12(급상승 5초 +5, 기회 순간 −3, 2패킷 유지, 쿨다운 4초)면 왼쪽 아래 '나' 말풍선과 HUD 하트 크게 뛰기. 점수 영향 없음. 기획 `docs/plans/Gaze-Heartbeat-Lines-Plan.md`.
+  - `HeartLineTrigger.cs`(판정·대사), `GameController.PlayerHeartLine.cs`, 수신기에 패킷별 알림 3줄. 같은 단계 1회라 한 판 최대 2번.
+  - 검증: Tests 29종 exit 0, Unity 컴파일 0 오류, Play에서 가짜 송신(78→86→95)으로 두 게임 1·2단계 발동과 말풍선 위치 캡처. 미검증: 실제 워치·시선 추적으로 플레이, 문턱 실측 조정.
+  - **플레이 방법**: 워치 앱 시작 → 시선 추적 테스트 → 눈빛 피하기/맞추기 → 두근거리면 왼쪽 아래 '나' 대사.
 - **[Claude+Antigravity] 2026-11-28 워치 앱(Heart Stream) 아이콘**: Gemini로 게임 톤(파스텔 핑크 하트+흰 심박선) 시안 3개 중 48px 가독성 최고안 채택. mipmap 5종·원형·적응형 아이콘, 원본 `Tools/WearOS/HeartRateStreamer/icon-source/`.
   - 검증: `gradlew.bat testDebugUnitTest assembleDebug` exit 0, SM-R890에 설치(사용자가 앱 목록 표시 확인). **플레이 방법**: 워치 홈 버튼 → 앱 목록 → Heart Stream → 시작.
 - **[Claude+Codex] 2026-11-28 교수 31명 음성 Azure 전환 + AI 자유 답변 실시간 TTS**: 심한뫼 제외 31명 대사 2,202개를 Azure 한국어 음성으로 재생성(`Tools/Voice/azure/voices.json`, `generate_azure.py`). 서버 `/tts`가 같은 설정으로 AI 답변을 읽는다(심한뫼는 자막만).

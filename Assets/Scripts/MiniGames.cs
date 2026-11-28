@@ -9,11 +9,15 @@ public abstract class MiniGame
     public int Delta;            // Affection change, 0 to 2.
     public string Summary;
     string failureReason, failureCorrection;
+    public string LastFailureReason { get; private set; }
+    public string LastFailureCorrection { get; private set; }
     public bool Reviewing => failureReason != null;
     protected void ExplainFailure(string reason, string correction)
     {
         failureReason = reason;
         failureCorrection = correction;
+        LastFailureReason = reason;
+        LastFailureCorrection = correction;
     }
     void CloseReview() { failureReason = failureCorrection = null; }
 

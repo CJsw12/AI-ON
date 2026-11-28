@@ -74,6 +74,11 @@ public partial class GameController : MonoBehaviour
     {
         get
         {
+            if (fitSceneActive)
+            {
+                Texture2D face = Load(Professor.Picture(S.Professors[professor], professor, fitReport.LevelIndex == 2 ? "Happy" : ""));
+                return face != null ? face : Load(Professor.Picture(S.Professors[professor], professor));
+            }
             string mood = ReactionFace;
             if (mood == null) mood = affection < 0 ? "Frown" : affection >= 3 ? "Happy" : "";
             return Load(Professor.Picture(S.Professors[professor], professor, mood));
@@ -241,6 +246,7 @@ public partial class GameController : MonoBehaviour
         if (memorial > 0) { Memorial(); return; }
         if (!introDone) { Intro(); return; }
         if (practice != null) { Practice(); return; }
+        if (fitReportOpen) { DrawFitReport(); return; }
         if (scene == 0) { StartScreen(); return; }
         if (scene == 7) { Ending(); return; }
 
@@ -378,16 +384,8 @@ public partial class GameController : MonoBehaviour
         bool typing = shown < plain.Length;
         if (!typing && typedAt < 0) typedAt = Time.unscaledTime;
 
-        Rect box = new Rect(70, 628, 1140, 244);
-        NovelUI.Card(box, NovelUI.Alpha(NovelUI.Cream, .96f), 30, NovelUI.Pink);
         bool narration = speaker == "나레이션";
-        if (!narration)
-        {
-            NovelUI.Pill(box.x + 34, box.y - 26, 52, speaker, SpeakerTag(speaker), SpeakerInk(speaker), 24);
-        }
-        Rect textRect = new Rect(box.x + 42, box.y + 46, box.width - 100, AiInlineAnswer ? 58 : box.height - 64 - (AiBoxField ? 76 : 0));
-        int size = NovelUI.Height(text, NovelUI.Soft, 26, textRect.width) > textRect.height ? 22 : 26;
-        NovelUI.Label(textRect, typing ? plain.Substring(0, shown) : text, NovelUI.Soft, size, narration ? NovelUI.Plum : NovelUI.Berry, TextAnchor.UpperLeft, FontStyle.Bold);
+        Rect box = DrawDialogueBox(speaker, text, typing ? plain.Substring(0, shown) : text, narration, AiInlineAnswer, AiBoxField);
 
         bool canAdvance = showResult || !AtChoice;
         if (!typing && canAdvance)
@@ -417,6 +415,16 @@ public partial class GameController : MonoBehaviour
             Advance(false);
         // Scrolling up opens the backlog.
         if (Event.current.type == EventType.ScrollWheel && Event.current.delta.y < 0) { Event.current.Use(); OpenMenu(Menu.Backlog); }
+    }
+    Rect DrawDialogueBox(string speaker, string text, string displayed, bool narration, bool inlineAnswer, bool boxField)
+    {
+        Rect box = new Rect(70, 628, 1140, 244);
+        NovelUI.Card(box, NovelUI.Alpha(NovelUI.Cream, .96f), 30, NovelUI.Pink);
+        if (!narration) NovelUI.Pill(box.x + 34, box.y - 26, 52, speaker, SpeakerTag(speaker), SpeakerInk(speaker), 24);
+        Rect textRect = new Rect(box.x + 42, box.y + 46, box.width - 100, inlineAnswer ? 58 : box.height - 64 - (boxField ? 76 : 0));
+        int size = NovelUI.Height(text, NovelUI.Soft, 26, textRect.width) > textRect.height ? 22 : 26;
+        NovelUI.Label(textRect, displayed, NovelUI.Soft, size, narration ? NovelUI.Plum : NovelUI.Berry, TextAnchor.UpperLeft, FontStyle.Bold);
+        return box;
     }
     // Plays the professor's recorded voice for text once per key; null text (someone else talking) stops it.
     void SpeakOnce(string key, string text)
@@ -577,7 +585,9 @@ public partial class GameController : MonoBehaviour
             return;
         }
         int delta = slot.Scores[professor][option];
-        Raise(option < slot.Stats.Length ? slot.Stats[option] : '-');
+        char stat = option < slot.Stats.Length ? slot.Stats[option] : '-';
+        if (stat == 'i') fitRun.InterestChoices++;
+        Raise(stat);
         affection += delta;
         React(delta, true);
         resultLine = Stories.Decorate(S, professor, slot.Replies[professor][option], affection);
@@ -600,7 +610,11 @@ public partial class GameController : MonoBehaviour
     void Answer(Quiz quiz, int reply, bool correct)
     {
         bool retried = wrongPick >= 0;
+        int firstWrong = wrongPick;
         wrongPick = -1;
+        int wrongReply = quiz.ShortAnswer ? 0 : (retried ? firstWrong : reply);
+        string answer = quiz.ShortAnswer ? (quiz.Accepted.Length > 0 ? quiz.Accepted[0] : "") : quiz.Options[quiz.Answer];
+        fitRun.Quizzes.Add(new FitQuizRecord { Prompt = quiz.Prompt, Answer = answer, Reason = correct && !retried ? "" : quiz.Replies[professor][wrongReply], Result = correct ? (retried ? 1 : 2) : 0 });
         int delta = correct ? (retried ? 1 : 2) : 0;
         if (correct) Raise(S.Slot(scene, choiceStage).Stat);
         affection += delta;
@@ -637,6 +651,7 @@ public partial class GameController : MonoBehaviour
             Event.current.Use();
             novelAudio.StopVoice();
             miniGame.SkipAsCorrect();
+            fitGameSkipped = practice == null;
             if (practice != null) EndPractice();
             else FinishMiniGame();
             return;
@@ -652,6 +667,10 @@ public partial class GameController : MonoBehaviour
     void FinishMiniGame()
     {
         int delta = miniGame.Delta;
+        MiniGameTheme fitTheme = S.Slot(scene, choiceStage).Game;
+        string fitKind = fitTheme.Kind.ToString();
+        fitRun.Games.Add(new FitGameRecord { Kind = fitKind, Title = fitTheme.Title, Delta = delta, Skipped = fitGameSkipped, Dedicated = fitKind != "Cards" && fitKind != "Timing" && fitKind != "Coffee", Reason = miniGame.LastFailureReason, Correction = miniGame.LastFailureCorrection });
+        fitGameSkipped = false;
         if (miniGame.CountsForStat) Raise(S.Slot(scene, choiceStage).Stat);
         affection += delta;
         React(delta, true, delta == 2);
@@ -935,15 +954,8 @@ public partial class GameController : MonoBehaviour
             NovelUI.Pill(640 - eyeContactWidth / 2, card.y + 482, 34, eyeContactStat, NovelUI.Blush, NovelUI.Berry, 18);
         }
 
-        // The memorial (Memorial()) is not finished yet, so its button stays greyed out as 준비 중.
-        if (trueEnd)
-        {
-            GUI.enabled = false;
-            NovelUI.Button(new Rect(640 - 230, card.y + 520, 220, 62), "메모리얼 준비 중", false, 22);
-            GUI.enabled = true;
-        }
-        Rect restart = trueEnd ? new Rect(650, card.y + 520, 220, 62) : new Rect(640 - 120, card.y + 520, 240, 62);
-        if (NovelUI.Button(restart, "처음부터", true, 24)) { novelAudio.Play("Select"); ResetRun(); }
+        if (NovelUI.Button(new Rect(410, card.y + 520, 220, 62), "궁합 리포트", true, 24)) { novelAudio.StopVoice(); OpenFitReport(); }
+        if (NovelUI.Button(new Rect(650, card.y + 520, 220, 62), "처음부터", false, 24)) { novelAudio.Play("Select"); ResetRun(); }
     }
 
     // Back to the title screen with a fresh first semester.
@@ -959,6 +971,7 @@ public partial class GameController : MonoBehaviour
         nonsenseResultActive = false;
         endingRecorded = endingNew = false; chapterShown = 0; reactAt = -10; sparks.Clear();
         AiReset();
+        ResetFitRun();
     }
 
     void Memorial()

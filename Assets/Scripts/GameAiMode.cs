@@ -125,6 +125,7 @@ public partial class GameController
         // The labels and the rule that set the score, for tuning (Console only).
         Debug.Log("[AI 채점] " + ProfessorName + " · \"" + aiAnswer + "\" → " + grade.Delta + " (" + grade.Why + ")\n" + result.Text);
         int delta = grade.Delta;
+        if (grade.Stat == 'i') fitRun.InterestChoices++;
         Raise(grade.Stat);
         affection += delta;
         Professor p = S.Professors[professor];
