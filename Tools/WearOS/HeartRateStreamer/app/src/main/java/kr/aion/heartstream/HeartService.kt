@@ -110,7 +110,7 @@ class HeartService : Service() {
             diag(if (ok) "INFO" else "WARN", "sensor_register", "type=$type success=$ok name=${sensor?.name ?: "none"}")
         }
         executor.scheduleWithFixedDelay({ if (SystemClock.elapsedRealtime() - lastSend >= 1000) send(null); sendImu() }, 0, 100, TimeUnit.MILLISECONDS)
-        executor.scheduleWithFixedDelay({ diag("INFO", "stat", "hr_cb=${hrCallbacks.getAndSet(0)} hr_sent=$hrSent imu_samples=${imuSamples.getAndSet(0)} imu_sent=$imuSent send_fail=$failures bpm=${lastMeasuredBpm ?: "none"} seq=$seq imuSeq=$imuSeq"); hrSent = 0; imuSent = 0; failures = 0 }, 1, 1, TimeUnit.SECONDS)
+        executor.scheduleWithFixedDelay({ diag("INFO", "stat", "hr_cb=${hrCallbacks.getAndSet(0)} hr_sent=$hrSent imu_samples=${imuSamples.getAndSet(0)} imu_sent=$imuSent send_fail=$failures bpm=${bpm ?: "none"} last_bpm=${lastMeasuredBpm ?: "none"} seq=$seq imuSeq=$imuSeq"); hrSent = 0; imuSent = 0; failures = 0 }, 1, 1, TimeUnit.SECONDS)
         executor.scheduleWithFixedDelay({ logEnv() }, 0, 10, TimeUnit.SECONDS)
         try {
             val capabilities = measure.getCapabilitiesAsync()

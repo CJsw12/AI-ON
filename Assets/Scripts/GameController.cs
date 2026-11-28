@@ -40,6 +40,7 @@ public partial class GameController : MonoBehaviour
 
     void Awake()
     {
+        StartHeartHud();
         Application.targetFrameRate = 60;
         GameSettings.Load();
         novelAudio = gameObject.AddComponent<NovelAudio>();
@@ -54,6 +55,7 @@ public partial class GameController : MonoBehaviour
     }
     void Update()
     {
+        PollHeartHud();
         if (handProbeOpen) TickSignGame();
         UpdateGazeTest();
         TickClickCalibration();
@@ -89,9 +91,9 @@ public partial class GameController : MonoBehaviour
     }
 
     void OnApplicationPause(bool paused) { if (paused) { CancelStoryDictation(); ReadLog.Flush(); GameSettings.Save(); } }
-    void OnDestroy() { CloseVoiceChat(); DisposeSpeechInput(); if (miniGame is CodeTutorPractice tutor) tutor.Release(); if (miniGame is ArCodeLab arCode) arCode.Release(); }
+    void OnDestroy() { DisposeHeartHud(); CloseVoiceChat(); DisposeSpeechInput(); if (miniGame is CodeTutorPractice tutor) tutor.Release(); if (miniGame is ArCodeLab arCode) arCode.Release(); }
 
-    void OnApplicationQuit() { CloseHandProbe(false); CloseGazeTest(); ReadLog.Flush(); GameSettings.Save(); }
+    void OnApplicationQuit() { DisposeHeartHud(); CloseHandProbe(false); CloseGazeTest(); ReadLog.Flush(); GameSettings.Save(); }
     void QuitGame()
     {
         novelAudio.Play("Close");
@@ -223,6 +225,7 @@ public partial class GameController : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         DrawEyeContactDebugOverlay();
 #endif
+        DrawHeartHud();
         NovelUI.EndFrame();
         GUI.matrix = Matrix4x4.identity;
     }
