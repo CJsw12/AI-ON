@@ -8,6 +8,8 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Claude+Antigravity] 2026-11-28 워치 앱(Heart Stream) 아이콘**: Gemini로 게임 톤(파스텔 핑크 하트+흰 심박선) 시안 3개 중 48px 가독성 최고안 채택. mipmap 5종·원형·적응형 아이콘, 원본 `Tools/WearOS/HeartRateStreamer/icon-source/`.
+  - 검증: `gradlew.bat testDebugUnitTest assembleDebug` exit 0, SM-R890에 설치(사용자가 앱 목록 표시 확인). **플레이 방법**: 워치 홈 버튼 → 앱 목록 → Heart Stream → 시작.
 - **[Claude+Codex] 2026-11-28 교수 31명 음성 Azure 전환 + AI 자유 답변 실시간 TTS**: 심한뫼 제외 31명 대사 2,202개를 Azure 한국어 음성으로 재생성(`Tools/Voice/azure/voices.json`, `generate_azure.py`). 서버 `/tts`가 같은 설정으로 AI 답변을 읽는다(심한뫼는 자막만).
   - **플레이 방법**: 스토리 진행 시 새 목소리 확인. 실시간 음성은 서버 배포 후 AI 모드 켜기 → 심한뫼 외 교수에게 자유 답변 → 교수 답변이 목소리로 나온다. 배포 전·실패 시 자막만.
   - 배포(계정 주인): `Server/ai-proxy`에서 `npx wrangler secret put AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION`(koreacentral) → `npx wrangler deploy`. 하루 상한 `TTS_DAILY_LIMIT`=300.
