@@ -18,9 +18,9 @@ import voices from "./voices.json" with { type: "json" };
 // Canonical Python SAY order and patterns (checked offline).
 export const SAY = [
   [String.raw`i\+\+`, "아이 플러스 플러스"],
-  [String.raw`\bGit\b`, "깃"],
-  [String.raw`\bCount\b`, "카운트"],
-  [String.raw`\bOT\b`, "오티"],
+  [String.raw`(?<![A-Za-z])Git(?![A-Za-z])`, "깃"],
+  [String.raw`(?<![A-Za-z])Count(?![A-Za-z])`, "카운트"],
+  [String.raw`(?<![A-Za-z])OT(?![A-Za-z])`, "오티"],
   [String.raw`(?<![A-Za-z])LIFO(?![A-Za-z])`, "라이포"],
   [String.raw`(?<![A-Za-z])FIFO(?![A-Za-z])`, "파이포"],
   [String.raw`(?<![A-Za-z])target(?![A-Za-z])`, "타깃"],
@@ -28,6 +28,13 @@ export const SAY = [
   [String.raw`\b10진수`, "십진수"],
   [String.raw`\b2진수`, "이진수"],
   [String.raw`(?<!\d)1이`, "일이"],
+  [String.raw`(?<!\d)0(?=으로|에서|부터)`, "영"],
+  [String.raw`(?<!\d)10(?!\d)`, "십"],
+  [String.raw`(?<!\d)20초`, "이십 초"],
+  [String.raw`(?<!\d)1씩`, "하나씩"],
+  [String.raw`남 탓부터`, "남탓 부터"],
+  [String.raw`세미나 와요`, "세미나, 와요"],
+  [String.raw`온 값부터`, "온 갑부터"],
 ];
 // Python word boundaries include Korean; JavaScript's native \b does not.
 const word = String.raw`[\p{L}\p{N}_]`;

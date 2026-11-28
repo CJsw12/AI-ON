@@ -16,9 +16,9 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 # Read-aloud forms for what the model would otherwise spell out or skip. The game text is unchanged.
 SAY = [
     (r"i\+\+", "아이 플러스 플러스"),
-    (r"\bGit\b", "깃"),
-    (r"\bCount\b", "카운트"),
-    (r"\bOT\b", "오티"),
+    (r"(?<![A-Za-z])Git(?![A-Za-z])", "깃"),         # Lookarounds, not \b: Hangul counts as a word character.
+    (r"(?<![A-Za-z])Count(?![A-Za-z])", "카운트"),
+    (r"(?<![A-Za-z])OT(?![A-Za-z])", "오티"),
     (r"(?<![A-Za-z])LIFO(?![A-Za-z])", "라이포"),   # \b would not split "LIFO예요" (Hangul is a word char too).
     (r"(?<![A-Za-z])FIFO(?![A-Za-z])", "파이포"),
     (r"(?<![A-Za-z])target(?![A-Za-z])", "타깃"),
@@ -26,6 +26,13 @@ SAY = [
     (r"\b10진수", "십진수"),
     (r"\b2진수", "이진수"),
     (r"(?<!\d)1이", "일이"),
+    (r"(?<!\d)0(?=으로|에서|부터)", "영"),
+    (r"(?<!\d)10(?!\d)", "십"),
+    (r"(?<!\d)20초", "이십 초"),
+    (r"(?<!\d)1씩", "하나씩"),
+    (r"남 탓부터", "남탓 부터"),                      # Model heard "남탑부터".
+    (r"세미나 와요", "세미나, 와요"),                 # Model heard "쌤이 나와요".
+    (r"온 값부터", "온 갑부터"),                      # Model heard "온갖부터".
 ]
 
 
