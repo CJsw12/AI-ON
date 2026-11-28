@@ -32,6 +32,7 @@ export const SAY = [
   [String.raw`(?<!\d)10(?!\d)`, "십"],
   [String.raw`(?<!\d)20초`, "이십 초"],
   [String.raw`(?<!\d)1씩`, "하나씩"],
+  [String.raw`(?<!\d)1학년`, "일학년"],
   [String.raw`남 탓부터`, "남탓 부터"],
   [String.raw`세미나 와요`, "세미나, 와요"],
   [String.raw`온 값부터`, "온 갑부터"],
