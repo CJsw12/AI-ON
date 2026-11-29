@@ -1,0 +1,8 @@
+agent: sh-com-claude
+task: 수어 p01 학습 결과 기록, train_cnn.py
+host: DESKTOP-GCC8QCI
+started: 2026-11-29T09:17:53+0900
+updated: 2026-11-29T09:17:53+0900
+paths:
+- Tools/SignTrain/train_cnn.py
+- docs/reports/Sign-Train-p01-Results.md
