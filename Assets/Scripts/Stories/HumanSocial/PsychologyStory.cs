@@ -193,7 +193,7 @@ public static class PsychologyStory
         new Slot {
             Stat = 'i',
             Major = new Quiz {
-                Prompt = "결론 빈칸: '가설에 맞는 자료만 찾고 반대 자료는 무시하는 ____ 편향을 피하려고 역문항을 넣었다.' (두 글자)",
+                Prompt = "결론 빈칸: '가설에 맞는 자료만 찾고 반대 자료는 무시하는 ____ 편향을 피하려고 가설과 반대되는 결과도 함께 분석했다.' (두 글자)",
                 Accepted = new[] { "확증", "확증편향", "confirmation", "confirmationbias" },
                 Replies = new[] {
                     new[] { "'확증 편향'이에요. 첫 문항이 바로 거기서 나왔죠. 누구나 믿고 싶은 걸 봐요.", "확증 편향. 한 학기 내내 학생은 그것과 싸웠어요. 저는 조용히 지켜봤고요." },

@@ -139,7 +139,7 @@ public static class MechanicalStory
                 Accepted = new[] { "mm", "밀리미터", "밀리", "millimeter" },
                 Replies = new[] {
                     new[] { "아쉬워요! 정답은 mm예요! 기계과는 밀리미터로 세상을 봐요! 저는 가끔 cm로 봐서 혼나지만요, 하하!", "정답! mm! 우와, 이제 도면 숫자가 다르게 보일 거예요!" },
-                    new[] { "오답입니다. mm. 기계 도면의 기본 단위입니다.", "정답입니다. mm. 1 mm 단위로 공차를 다루기 때문입니다." }
+                    new[] { "오답입니다. mm. 기계 도면의 기본 단위입니다.", "정답입니다. mm. 공차는 0.01 mm 단위까지 다룹니다." }
                 }
             },
             Minor = new Quiz {

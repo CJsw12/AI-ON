@@ -156,8 +156,8 @@ public static class VisualDesignStory
         new Slot {
             Stat = 's',
             Major = new Quiz {
-                Prompt = "글자와 글자 사이 간격을 조절하는 것을 영어로? ____ (k로 시작)",
-                Accepted = new[] { "커닝", "kerning", "자간", "트래킹", "tracking" },
+                Prompt = "특정 두 글자 사이의 간격을 하나씩 조절하는 것을 영어로? ____ (k로 시작)",
+                Accepted = new[] { "커닝", "kerning" },
                 Replies = new[] {
                     new[] { "아쉽군요. 두 글자 사이는 커닝, 전체 간격은 트래킹입니다. 활판 장인들은 한 자씩 깎아 맞췄지요.", "그렇지요, 커닝입니다. L과 E 사이처럼 눈으로 하나씩 다듬는 것이 장인의 예의입니다." },
                     new[] { "아깝! 정답 커닝. 글자끼리 거리두기임.", "정답 ㅇㅈ! 커닝! 이제 L이랑 E 안 싸움 ㅋㅋ" }
