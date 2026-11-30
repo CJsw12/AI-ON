@@ -8,6 +8,10 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Codex] 2026-11-30 눈빛 맞추기 선택 교수 눈 이미지 main 통합**: 32명 기본 이미지에서 양쪽 눈만 가로 띠로 확대, 가장자리 페이드. 기본 PNG 홍채 좌표 별도 측정(ProfessorMatchEyes), 스토리 특별 출연 문구 제거. 기존 목표 경로·시간·점수·클릭/드래그 유지.
+  - **플레이 방법**: 미니게임 → 하이라이트 → 눈빛 맞추기 → 학과·교수 선택 → 시선/마우스 모드. 스토리는 플레이 중인 교수로 자동 적용.
+  - 검증: Tests 31종 exit 0, diff 검사, Unity 컴파일 오류 0. 32명×스토리/하이라이트 64조합 기본 이미지·눈 좌표 확인. 심한뫼/이명희/박태준/하은채 캡처(Logs/codemode/eye-match-neutral-*.png).
+  - 미검증: 실제 웹캠/iPhone 시선 입력, 전체 스토리 완주, Windows 빌드. 교수별 영상 애니메이션은 없으며 기존 이미지 사용. 개인 에셋·포즈 모델 보존.
 - **[Claude+Codex] 2026-11-29 프로젝트 전체 점검 + AI 발전 로드맵·구현 기획서(문서만)**: Codex 독립 검토 → 탐색 에이전트 AI 인벤토리 → Claude 종합 → Codex 비판 검토 반영.
   - `docs/plans/AI-Next-Roadmap.md`: 개선점 18(P0 5: 서버 한도·개인정보 고지/로그·빌드 미동작 기능·힌트 누설·학생 문장 역할), AI 아이디어 17(학습·진로·관계·운영), 4주 새 기능 1개 원칙.
   - `docs/plans/AI-Expansion-Implementation.md`: 공통 기반(AiCall·LearnerStore·개념 키·CuratedPick)과 P0·A1~D4 기능별 흐름·데이터·AI 검사·붙일 코드·테스트·완료 기준·위임 단위.

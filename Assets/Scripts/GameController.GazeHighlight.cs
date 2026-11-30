@@ -14,6 +14,8 @@ public partial class GameController
     enum GazeGame { None, Match, Dodge }
 
     bool practiceHighlight;
+    string[] matchProfessorOptions;
+    int matchOptionsFaculty = -1;
     GazeGame highlightChoice;
     bool forceManualHighlight;
     bool matchEventDone, dodgeEventDone, dodgePending;
@@ -32,24 +34,28 @@ public partial class GameController
     {
         if (highlightChoice != GazeGame.None)
         {
+            bool chooseProfessor = highlightChoice == GazeGame.Match;
             NovelUI.Label(new Rect(card.x, card.y + 180, card.width, 55),
                 (highlightChoice == GazeGame.Match ? "눈빛 맞추기" : "눈빛 피하기") + " · 모드 선택",
                 NovelUI.Round, 28, NovelUI.Berry, TextAnchor.MiddleCenter);
-            if (Tile(new Rect(card.x+50, card.y+250, card.width-100, 125),
-                "웹캠·iPhone 시선 모드", "실제 시선으로 플레이 · 보정이 필요하면 준비 화면으로 이동", false))
+            if (chooseProfessor && !DrawMatchProfessorSelection(card)) return;
+            float modeTop = chooseProfessor ? 410 : 250;
+            float modeHeight = chooseProfessor ? 90 : 125;
+            if (Tile(new Rect(card.x+50, card.y+modeTop, card.width-100, modeHeight),
+                "웹캠·iPhone 시선 모드", chooseProfessor ? "시선으로 분홍 점 따라가기 · 필요 시 보정" : "실제 시선으로 플레이 · 보정이 필요하면 준비 화면으로 이동", false))
             {
                 GazeGame chosen = highlightChoice;
                 highlightChoice = GazeGame.None;
                 StartGazeGame(chosen, false, false);
             }
-            if (Tile(new Rect(card.x+50, card.y+395, card.width-100, 125),
-                "웹캠 없는 모드", "눈빛 맞추기: 마우스 클릭·드래그 / 눈빛 피하기: 방향키", false))
+            if (Tile(new Rect(card.x+50, card.y+modeTop+modeHeight+20, card.width-100, modeHeight),
+                "웹캠 없는 모드", chooseProfessor ? "하트 클릭 · 슬라이더 드래그" : "눈빛 맞추기: 마우스 클릭·드래그 / 눈빛 피하기: 방향키", false))
             {
                 GazeGame chosen = highlightChoice;
                 highlightChoice = GazeGame.None;
                 StartGazeGame(chosen, false, true);
             }
-            if (NovelUI.Button(new Rect(card.center.x-100, card.y+550, 200, 48), "게임 선택으로", false, 20))
+            if (NovelUI.Button(new Rect(card.center.x-100, card.y+modeTop+modeHeight*2+50, 200, 48), "게임 선택으로", false, 20))
                 highlightChoice = GazeGame.None;
             return;
         }
@@ -78,6 +84,20 @@ public partial class GameController
             if (NovelUI.Button(new Rect(card.x + 110, card.y + 400, 210, 55), "보정하러 가기", true, 19)) { signRecalibrateNotice = false; menu = Menu.None; OpenGazeTest(); }
             if (NovelUI.Button(new Rect(card.x + 380, card.y + 400, 210, 55), "닫기", false, 20)) signRecalibrateNotice = false;
         }
+    }
+
+    bool DrawMatchProfessorSelection(Rect card)
+    {
+        if (!FacultyTabs(new Rect(card.x + 25, card.y + 240, card.width - 50, 0), ref practiceCollege, ref practiceFaculty, true)) return false;
+        Professor[] professors = Stories.All[practiceFaculty].Professors;
+        if (matchProfessorOptions == null || matchOptionsFaculty != practiceFaculty)
+        {
+            matchOptionsFaculty = practiceFaculty;
+            matchProfessorOptions = new[] { professors[0].Name, professors[1].Name };
+        }
+        practiceProfessor = NovelUI.Segmented(new Rect(card.x + 50, card.y + 350, card.width - 100, 46),
+            matchProfessorOptions, Mathf.Clamp(practiceProfessor, 0, professors.Length - 1), 19);
+        return true;
     }
 
     bool handProbeConfirm, handProbeOpen;
@@ -499,12 +519,9 @@ public partial class GameController
         NovelUI.Card(card, NovelUI.Alpha(NovelUI.Cream, .97f), 36, NovelUI.Pink);
         NovelUI.Pill(card.x + 40, card.y + 34, 40, "EVENT", NovelUI.Pink, Color.white, 18);
         NovelUI.Label(new Rect(card.x, card.y + 80, card.width, 50), match ? "눈빛 맞추기" : "눈빛 피하기", NovelUI.Round, 34, NovelUI.Berry, TextAnchor.MiddleCenter);
-        // The recorded eye-match video stars Sim; eye-dodge uses the selected professor's portrait.
-        bool sim = !match || (professor >= 0 && ProfessorName.Contains("심한뫼"));
         string line = match ? "...잠깐, 제 눈을 한번 봐 줄래요?" : "마지막으로 하나만요. 제 눈빛, 피할 수 있겠어요?";
-        string who = sim ? ProfessorName : "특별 출연 · 심한뫼 교수님";
-        if (!sim) line = (match ? "옆 연구실 심한뫼 교수님이 불쑥 찾아오셨다. " : "엔딩 직전, 심한뫼 교수님이 다시 나타나셨다. ") + "\"" + line + "\"";
-        else line = "\"" + line + "\"";
+        string who = ProfessorName;
+        line = "\"" + line + "\"";
         NovelUI.Label(new Rect(card.x + 40, card.y + 140, card.width - 80, 100), $"{who}\n{line}", NovelUI.Soft, 21, NovelUI.Plum, TextAnchor.MiddleCenter, FontStyle.Bold);
         NovelUI.Label(new Rect(card.x + 40, card.y + 246, card.width - 80, 30), "결과에 따라 호감도 +0~2 · 장치 없이도 플레이 가능", NovelUI.Soft, 17, NovelUI.Plum, TextAnchor.MiddleCenter);
         if (NovelUI.Button(new Rect(card.x + 90, card.yMax - 96, 250, 60), "시작하기", true, 22))
