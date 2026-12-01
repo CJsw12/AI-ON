@@ -306,3 +306,4 @@
 - 궁합 리포트 한마디(sh-com-claude): 심한뫼 24줄 CosyVoice 생성·ASR 검사 완료, SAY '1학년→일학년' 추가(worker.js 동기화). ExportLines.cs 확장과 나머지 31명×24=744줄(Azure)은 Azure 키가 이 PC에 없어 미완 — 확장은 클립과 같은 커밋이어야 VoiceCoverage 통과. 담당자 프롬프트는 docs/plans/TTS-FitReport-Azure-Handoff.md.
 - 수어 학습 첫 결과(sh-com-claude): 드라이브 p01(CSV 85,017프레임·이미지 910장) 점검 OK, MLP/이미지 CNN을 CPU·GPU로 학습·비교(`docs/reports/Sign-Train-p01-Results.md`), `Tools/SignTrain/train_cnn.py` 추가. 참여자 1명이라 같은 사람 내 수치(새 사람 성능 미검증), ㅅ·_other가 약함.
 - 심한뫼 어색한 대사 9줄(sh-com-claude): AiSwStory.cs 9줄을 완결 문장으로 고치고 같은 커밋에서 심한뫼 음성 9개 재생성(줄마다 시드 6개 후보, Whisper 받아쓰기+음높이·쉼 측정으로 선택). 억양은 **사람이 듣지 않았음(미검증)** — 게임에서 직접 들어 확인 필요. VoiceCoverage 포함 Tests/*.ps1 전부 통과.
+- 수어 분류기 비교(sh-com-claude): p01 한 명 기준 같은 검증 데이터로 규칙 74.8% / k-NN 84.7% / MLP 85.1% / 이미지 CNN 87.8%(`docs/reports/Sign-Train-p01-Results.md` 3~4절). 이 PC에만 `Assets/StreamingAssets/SignData/p01_s01.csv`(8행당 1행, 커밋 안 됨)를 두어 게임 k-NN 모드 가능. Unity 실기·새 사람 성능은 미검증.
