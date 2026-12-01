@@ -309,3 +309,4 @@
 - 수어 분류기 비교(sh-com-claude): p01 한 명 기준 같은 검증 데이터로 규칙 74.8% / k-NN 84.7% / MLP 85.1% / 이미지 CNN 87.8%(`docs/reports/Sign-Train-p01-Results.md` 3~4절). 이 PC에만 `Assets/StreamingAssets/SignData/p01_s01.csv`(8행당 1행, 커밋 안 됨)를 두어 게임 k-NN 모드 가능. Unity 실기·새 사람 성능은 미검증.
 - 수어 p02 도착(sh-com-claude): 새 사람 평가 — p01→p02 k-NN 88.1%/MLP 88.5%, p02→p01 79~80%, 규칙 v2 p02 88.2%. ㅅ은 p02에서 100%, `_other`가 새 사람에서 불안정(`docs/reports/Sign-Train-p01-Results.md` 5절). 두 명뿐이라 오차 큼.
 - 수어 2명 마무리(sh-com-claude): 이미지 CNN은 새 사람에서 40~42%로 일반화 실패(같은 사람 88%), 좌표 MLP+증강은 p01→p02 91.1%·p02→p01 79.9%. 온라인 한국 지문자 데이터는 접근(403)·라이선스 미확인으로 사용 못 함(`Sign-Train-p01-Results.md` 6절). 제3의 사람 평가·Unity 실기 미검증.
+- 수어 외부 자료 비교(sh-com-claude): 학습에 안 쓴 국립국어원 사전 영상 좌표 183프레임으로 p01+p02 k-NN 84.7%·MLP 83.6%(`Sign-Train-p01-Results.md` 7절). 사진 대량 수집은 라이선스·약관 문제로 안 함, 사진→좌표 변환(MediaPipe)은 이 PC에 미설치.
