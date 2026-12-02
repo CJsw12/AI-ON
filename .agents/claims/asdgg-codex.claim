@@ -1,9 +1,0 @@
-agent: asdgg-codex
-task: 시연용 전체 플레이 기록 초기화
-host: DESKTOP-BVE9KOT
-started: 2026-12-03T06:11:36+0900
-updated: 2026-12-03T06:11:36+0900
-paths:
-- Assets/Scripts/GameMenus.cs
-- Assets/Scripts/GameSave.cs
-- Assets/Scripts/ReadLog.cs
