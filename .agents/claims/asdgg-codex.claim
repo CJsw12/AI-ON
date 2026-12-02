@@ -1,0 +1,13 @@
+agent: asdgg-codex
+task: 교양 순서와 연습 메뉴 main 반영
+host: DESKTOP-BVE9KOT
+started: 2026-12-03T04:51:12+0900
+updated: 2026-12-03T04:51:12+0900
+paths:
+- Assets/Scripts/GameController.cs
+- Assets/Scripts/GameController.GazeHighlight.cs
+- Assets/Scripts/GameController.GeneralEducation.cs
+- Assets/Scripts/GameMenus.cs
+- Assets/Scripts/GameSave.cs
+- Assets/Scripts/GeneralEducation.cs
+- Tests/GeneralEducation.Tests.ps1
