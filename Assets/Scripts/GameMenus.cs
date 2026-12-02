@@ -265,7 +265,7 @@ public partial class GameController
 
     void SaveTo(int slot)
     {
-        if (GeneralEducationActive) { ShowToast("교양 수업을 마친 뒤 저장해 주세요"); return; }
+        if (GeneralEducationActive || signEducationActive) { ShowToast("교양 수업을 마친 뒤 저장해 주세요"); return; }
         GameSave.Write(slot, new GameSave.Data
         {
             Faculty = faculty, Scene = scene, Stage = choiceStage, Line = dialogueIndex, Professor = professor, Affection = affection,
@@ -273,6 +273,7 @@ public partial class GameController
             ShowResult = showResult, ResultLine = resultLine, ResultKey = resultKey, WrongPick = wrongPick, AiMode = aiMode,
             EyeContactCount = eyeContactCount, EyeContactSeconds = eyeContactTotalSeconds, EyeContactTrackingEnabled = eyeContactTrackingEnabled,
             GeneralEducationCompleted = generalEducationCompleted,
+            SignEducationCompleted = signEducationCompleted,
             LookAwayTriggered = lookAwayTriggered,
             GazeEvents = (matchEventDone ? 1 : 0) | (dodgeEventDone ? 2 : 0),
             // A question still waiting for its reply is not counted: the reply is lost with the save.
@@ -297,6 +298,7 @@ public partial class GameController
         eyeContactTotalSeconds = Mathf.Max(0f, data.EyeContactSeconds);
         eyeContactTrackingEnabled = data.EyeContactTrackingEnabled;
         generalEducationCompleted = data.GeneralEducationCompleted;
+        signEducationCompleted = data.SignEducationCompleted;
         lookAwayTriggered = data.LookAwayTriggered;
         matchEventDone = (data.GazeEvents & 1) != 0;
         dodgeEventDone = (data.GazeEvents & 2) != 0;
@@ -545,43 +547,15 @@ public partial class GameController
         // Same layout for every faculty. The difficulty applies to every minigame (non-majors run on a 0.75x clock,
         // and some games also change their content), so it is always shown.
         Slot[] games = story.Slots.Where(slot => slot.Game != null).ToArray();
-        bool stretch = story.Name == "체육학과";
-        bool compact = games.Length > 3 || stretch || story.Name == "컴퓨터공학과";
-        float tileHeight = story.Name == "컴퓨터공학과" ? 42 : compact ? 66 : 90;
-        float tileStep = story.Name == "컴퓨터공학과" ? 46 : compact ? 72 : 98;
+        bool compact = games.Length > 3;
+        float tileHeight = compact ? 66 : 90;
+        float tileStep = compact ? 72 : 98;
         float y = card.y + 280;
         foreach (Slot slot in games)
         {
             Rect tile = new Rect(card.x + 50, y, card.width - 100, tileHeight);
             if (compact ? PracticeGameTile(tile, slot.Game) : Tile(tile, slot.Game.Title, slot.Game.Note, false)) StartPractice(slot.Game);
             y += tileStep;
-        }
-        if (stretch && Tile(new Rect(card.x+50,y,card.width-100,66), "교수님과 스트레칭", "웹캠 자세 인식 · 연습 전용 · 3포즈", false))
-        {
-            StopWebcamTracking();
-            StopIPhoneGaze();
-            var theme = new MiniGameTheme { Title = "교수님과 스트레칭", Place = "Campus", Note = "체육학과 연습 전용" };
-            practice = theme;
-            MiniGame.Easy = false;
-            miniGame = new StretchPractice(theme, practiceProfessor);
-            menu = Menu.None;
-        }
-        if (story.Name == "컴퓨터공학과" &&
-            PracticeGameTile(new Rect(card.x + 50, y, card.width - 100, 42),
-                CodeTutorTheme))
-        {
-            novelAudio.Play("Select");
-            practice = CodeTutorTheme;
-            MiniGame.Easy = false;
-            miniGame = new CodeTutorPractice(practice, story.Professors[practiceProfessor].Name);
-            menu = Menu.None;
-        }
-        if (story.Name == "컴퓨터공학과" && PracticeGameTile(new Rect(card.x + 50, y + tileStep, card.width - 100, 42), ArCodeTheme))
-        {
-            practice = ArCodeTheme;
-            MiniGame.Easy = false;
-            miniGame = new ArCodeLab(practice, story.Professors[practiceProfessor].Name);
-            menu = Menu.None;
         }
         NovelUI.Label(new Rect(card.x, card.y + 578, card.width, 30), "연습 난이도", NovelUI.Round, 20, NovelUI.Berry, TextAnchor.MiddleCenter);
         int mode = NovelUI.Segmented(new Rect(card.center.x - 190, card.y + 608, 380, 44), new[] { "비전공자", "전공자" }, practiceExperienced ? 1 : 0, 19);
@@ -591,15 +565,6 @@ public partial class GameController
         if (who != practiceProfessor) { novelAudio.Play("Toggle"); practiceProfessor = who; }
     }
 
-    static readonly MiniGameTheme CodeTutorTheme = new MiniGameTheme
-    {
-        Title = "AI 조교와 코드 검증", Place = "ComputerLab",
-        Note = "반복문·평균 계산 · 변수 추적 · 휴대폰 풀이"
-    };
-    static readonly MiniGameTheme ArCodeTheme = new MiniGameTheme
-    {
-        Title = "AR 코드 실행 실험실", Place = "ComputerLab", Note = "새 실습 · 한 줄 실행 · 변수 상자 · 휴대폰 AR"
-    };
 
     void StartPractice(MiniGameTheme theme)
     {

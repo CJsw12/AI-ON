@@ -24,8 +24,9 @@ public static class GameSave
         public float EyeContactSeconds;
         public bool EyeContactTrackingEnabled;
         public bool LookAwayTriggered;
-        public int GazeEvents;        // Story-event flags: bit 1 eye match, bit 2 eye dodge, bit 4 common-class attendance.
+        public int GazeEvents;        // Story-event flags: bit 1 eye match, bit 2 eye dodge, bit 4 stretch class, bit 8 sign class.
         public bool GeneralEducationCompleted;
+        public bool SignEducationCompleted;
         public DateTime SavedAt;
     }
 
@@ -39,7 +40,7 @@ public static class GameSave
             d.Experienced ? "1" : "0", d.ShowResult ? "1" : "0", Convert.ToBase64String(Encoding.UTF8.GetBytes(d.ResultLine ?? "")),
             d.ResultKey ?? "", d.WrongPick.ToString(), d.AiMode ? "1" : "0", d.HintsUsed.ToString(), Convert.ToBase64String(Encoding.UTF8.GetBytes(d.Hint ?? "")),
             Math.Max(0, d.EyeContactCount).ToString(), Mathf.Max(0f, d.EyeContactSeconds).ToString("R", CultureInfo.InvariantCulture), d.EyeContactTrackingEnabled ? "1" : "0",
-            d.LookAwayTriggered ? "1" : "0", ((Math.Max(0, d.GazeEvents) & ~4) | (d.GeneralEducationCompleted ? 4 : 0)).ToString()
+            d.LookAwayTriggered ? "1" : "0", ((Math.Max(0, d.GazeEvents) & ~12) | (d.GeneralEducationCompleted ? 4 : 0) | (d.SignEducationCompleted ? 8 : 0)).ToString()
         };
         PlayerPrefs.SetString(Key(slot), string.Join("|", fields));
         PlayerPrefs.Save();
@@ -76,7 +77,8 @@ public static class GameSave
                 LookAwayTriggered = f.Length > 23 && f[23] == "1",
                 GazeEvents = f.Length > 24 ? Math.Max(0, int.Parse(f[24])) : 0,
                 // Reuse a spare event bit so older versions can still read this save's unchanged 25 fields.
-                GeneralEducationCompleted = GeneralEducation.CompletedOnLoad(f.Length > 24, f.Length > 24 && (int.Parse(f[24]) & 4) != 0)
+                GeneralEducationCompleted = GeneralEducation.CompletedOnLoad(f.Length > 24, f.Length > 24 && (int.Parse(f[24]) & 4) != 0),
+                SignEducationCompleted = GeneralEducation.CompletedOnLoad(f.Length > 24, f.Length > 24 && (int.Parse(f[24]) & 8) != 0)
             };
             bool valid = d.Faculty >= 0 && d.Faculty < Stories.All.Length && d.Scene >= 1 && d.Scene <= 6 && (d.Stage == 0 || d.Stage == 1) && d.Line >= 0 && (d.Professor == 0 || d.Professor == 1);
             return valid ? d : null;

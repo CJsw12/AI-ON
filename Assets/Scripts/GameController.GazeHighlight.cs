@@ -14,6 +14,7 @@ public partial class GameController
     enum GazeGame { None, Match, Dodge }
 
     bool practiceHighlight;
+    bool practiceStretchChoice;
     string[] matchProfessorOptions;
     int matchOptionsFaculty = -1;
     GazeGame highlightChoice;
@@ -32,6 +33,14 @@ public partial class GameController
 
     void HighlightTab(Rect card)
     {
+        if (practiceStretchChoice)
+        {
+            NovelUI.Label(new Rect(card.x, card.y + 180, card.width, 55), "교양 스트레칭 · 모드 선택", NovelUI.Round, 28, NovelUI.Berry, TextAnchor.MiddleCenter);
+            if (Tile(new Rect(card.x + 50, card.y + 275, card.width - 100, 125), "웹캠으로 따라 하기", "서진호 교수의 동작을 보고 자세를 따라 해요.", false)) StartStretchPractice(true);
+            if (Tile(new Rect(card.x + 50, card.y + 420, card.width - 100, 125), "마우스로 자세 만들기", "교수의 동작을 보고 화면에서 팔을 움직여요.", false)) StartStretchPractice(false);
+            if (NovelUI.Button(new Rect(card.center.x - 100, card.y + 580, 200, 48), "게임 선택으로", false, 20)) practiceStretchChoice = false;
+            return;
+        }
         if (highlightChoice != GazeGame.None)
         {
             bool chooseProfessor = highlightChoice == GazeGame.Match;
@@ -59,16 +68,17 @@ public partial class GameController
                 highlightChoice = GazeGame.None;
             return;
         }
-        NovelUI.Label(new Rect(card.x, card.y + 170, card.width, 28), "시선과 손으로 하는 특별한 체험", NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
+        NovelUI.Label(new Rect(card.x, card.y + 165, card.width, 28), "시선과 교양 활동을 미리 체험해요", NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
         GUI.enabled = !handProbeConfirm && !signRecalibrateNotice;
-        if (Tile(new Rect(card.x + 50, card.y + 204, card.width - 100, 130), "눈빛 맞추기", "분홍 점을 시선으로 따라가요.\n스토리 등장: 호감도 4 이상", false)) highlightChoice = GazeGame.Match;
-        if (Tile(new Rect(card.x + 50, card.y + 344, card.width - 100, 130), "눈빛 피하기", "다가오는 빨간 눈빛을 피해요.\n스토리 등장: 마지막 장면 · 호감도 8 이상", false)) highlightChoice = GazeGame.Dodge;
-        if (Tile(new Rect(card.x + 50, card.y + 484, card.width - 100, 130), "수어 지문자", "웹캠으로 손 모양을 따라 해요.", false))
+        if (Tile(new Rect(card.x + 50, card.y + 199, card.width - 100, 106), "눈빛 맞추기", "분홍 점을 따라가요 · 호감도 4 이상일 때 등장", false)) highlightChoice = GazeGame.Match;
+        if (Tile(new Rect(card.x + 50, card.y + 315, card.width - 100, 106), "눈빛 피하기", "빨간 눈빛을 피해요 · 마지막 장면에 등장", false)) highlightChoice = GazeGame.Dodge;
+        if (Tile(new Rect(card.x + 50, card.y + 431, card.width - 100, 106), "수어 지문자 교양", "웹캠으로 손 모양을 따라 해요 · 2장 뒤에 등장", false))
         {
             if (!gazeUseIphone && (gazeObject != null || requestingCamera)) handProbeConfirm = true;
             else StartHandProbe();
         }
-        NovelUI.Label(new Rect(card.x + 40, card.y + 625, card.width - 80, 65), "눈빛 게임은 시선 모드 또는 마우스·방향키 모드를 선택해요.\n수어 지문자는 웹캠이 필요해요.", NovelUI.Soft, 17, NovelUI.Plum, TextAnchor.MiddleCenter);
+        if (Tile(new Rect(card.x + 50, card.y + 547, card.width - 100, 106), "스트레칭 교양", "서진호 교수와 몸 풀기 · 4장 뒤에 등장", false)) practiceStretchChoice = true;
+        NovelUI.Label(new Rect(card.x + 40, card.y + 662, card.width - 80, 48), "수어는 웹캠을 사용해요. 스트레칭은 웹캠 또는 마우스로 진행해요.", NovelUI.Soft, 16, NovelUI.Plum, TextAnchor.MiddleCenter);
         GUI.enabled = true;
         if (handProbeConfirm)
         {
@@ -85,6 +95,17 @@ public partial class GameController
             if (NovelUI.Button(new Rect(card.x + 380, card.y + 400, 210, 55), "닫기", false, 20)) signRecalibrateNotice = false;
         }
     }
+    void StartStretchPractice(bool webcam)
+    {
+        practiceStretchChoice = false;
+        novelAudio.Play("Select");
+        practice = GeneralStretchTheme;
+        MiniGame.Easy = false;
+        miniGame = new StretchPractice(practice, 0);
+        var camera = gazeTracker != null ? gazeTracker.Provider as UnitEye.IGazeRecordingSource : null;
+        ((StretchPractice)miniGame).ConfigureForStory(webcam, camera);
+        menu = Menu.None;
+    }
 
     bool DrawMatchProfessorSelection(Rect card)
     {
@@ -100,7 +121,7 @@ public partial class GameController
         return true;
     }
 
-    bool handProbeConfirm, handProbeOpen;
+    bool handProbeConfirm, handProbeOpen, signEducationActive, signEducationCompleted;
     HandLandmarkSource handProbe;
     SignDataset signData;
     SignGameSession signSession;
@@ -158,6 +179,23 @@ public partial class GameController
         }
         catch (System.Exception e) { signError = "모델 생성 실패: " + e.Message; }
         if (signError == null) signStartCamera = StartCoroutine(StartSignCameraNextFrame());
+    }
+    void BeginSignEducation()
+    {
+        CancelStoryDictation();
+        novelAudio.StopVoice();
+        skip = false;
+        signEducationActive = true;
+        if (!gazeUseIphone && (gazeObject != null || requestingCamera)) StopWebcamTracking();
+        StartHandProbe();
+    }
+    void FinishSignEducation()
+    {
+        CloseHandProbe();
+        signEducationActive = false;
+        signEducationCompleted = true;
+        novelAudio.Play("Chapter");
+        ShowToast("수어 교양 체험을 마쳤어요");
     }
     System.Collections.IEnumerator StartSignCameraNextFrame()
     {
@@ -336,6 +374,7 @@ public partial class GameController
     {
         signSession?.SkipAsCorrect();
         ResetSignVote();
+        if (signEducationActive) { FinishSignEducation(); return; }
         CloseHandProbe();
         practiceHighlight = true;
         OpenMenu(Menu.Practice);
@@ -345,7 +384,7 @@ public partial class GameController
     {
         GUI.matrix = Canvas;
         NovelUI.Card(new Rect(80, 40, 1120, 820), NovelUI.Cream, 30, NovelUI.Pink);
-        NovelUI.Label(new Rect(100, 60, 1080, 50), "수어 지문자", NovelUI.Round, 30, NovelUI.Berry, TextAnchor.MiddleCenter);
+        NovelUI.Label(new Rect(100, 60, 1080, 50), signEducationActive ? "공통 교양 · 수어 지문자" : "수어 지문자", NovelUI.Round, 30, NovelUI.Berry, TextAnchor.MiddleCenter);
         if (GameSettings.MiniGameSkip && (signSession == null || signSession.CurrentStage != SignGameSession.Stage.Result) && DrawSkipButton(SignSkipRect))
         {
             Event.current.Use();
@@ -500,7 +539,15 @@ public partial class GameController
             }
         }
         else NovelUI.Label(modeButton, modeText, NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
-        if (NovelUI.Button(new Rect(490, 730, 300, 60), "돌아가기", false, 22)) { CloseHandProbe(); practiceHighlight = true; OpenMenu(Menu.Practice); }
+        if (signEducationActive)
+        {
+            bool finished = signSession != null && signSession.CurrentStage == SignGameSession.Stage.Result;
+            if (finished || signError != null || SignCameraFailed)
+            {
+                if (NovelUI.Button(new Rect(490, 730, 300, 60), "교양 수업 마치기", false, 22)) FinishSignEducation();
+            }
+        }
+        else if (NovelUI.Button(new Rect(490, 730, 300, 60), "돌아가기", false, 22)) { CloseHandProbe(); practiceHighlight = true; OpenMenu(Menu.Practice); }
     }
     // Opens the gaze test screen; the game starts right away when the tracker is ready, otherwise once calibrated.
     void StartGazeGame(GazeGame game, bool story, bool? manual = null)

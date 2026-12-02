@@ -465,9 +465,11 @@ public partial class GameController : MonoBehaviour
         showResult = false;
         nonsenseResultActive = false;
         bool lastSlot = scene == 6 && choiceStage == 1;
+        bool signClass = GeneralEducation.ShouldStartSign(scene, choiceStage, signEducationCompleted);
         bool commonClass = GeneralEducation.ShouldStart(scene, choiceStage, generalEducationCompleted);
         if (choiceStage == 0) { choiceStage = 1; dialogueIndex = 0; }
         else { choiceStage = dialogueIndex = 0; scene++; ReadLog.Flush(); }
+        if (signClass) BeginSignEducation();
         if (commonClass) BeginGeneralEducation();
         QueueStoryGazeEvents(lastSlot);
     }
@@ -977,13 +979,17 @@ public partial class GameController : MonoBehaviour
         if (NovelUI.Button(new Rect(300, card.y + 520, 210, 62), "궁합 리포트", true, 24)) { novelAudio.StopVoice(); OpenFitReport(); }
         if (NovelUI.Button(new Rect(535, card.y + 520, 210, 62), "학과 정보", false, 24)) { novelAudio.StopVoice(); OpenMajorInfo(faculty); }
         if (NovelUI.Button(new Rect(770, card.y + 520, 210, 62), "처음부터", false, 24)) { novelAudio.Play("Select"); ResetRun(); }
-        if (generalEducationCompleted) NovelUI.Pill(445, card.y + 600, 34, "교양 체험 · 몸과 움직임 참여 완료", NovelUI.Mint, NovelUI.Berry, 18);
+        if (generalEducationCompleted || signEducationCompleted) NovelUI.Pill(445, card.y + 600, 34,
+            generalEducationCompleted && signEducationCompleted ? "교양 체험 · 수어와 몸과 움직임 참여 완료" :
+            generalEducationCompleted ? "교양 체험 · 몸과 움직임 참여 완료" : "교양 체험 · 수어 지문자 참여 완료", NovelUI.Mint, NovelUI.Berry, 18);
     }
 
     // Back to the title screen with a fresh first semester.
     void ResetRun()
     {
         ResetGeneralEducation();
+        if (handProbeOpen) CloseHandProbe(false);
+        signEducationActive = signEducationCompleted = false;
         EndEyeContactSession();
         ResetEyeContactRun();
         scene = affection = entryStep = dialogueIndex = choiceStage = questions = teamwork = interest = solo = 0;
