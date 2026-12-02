@@ -1,7 +1,7 @@
 #if UNITY_5_3_OR_NEWER
 using UnityEngine;
 
-// Practice-only: no story slot references this game.
+// Standalone practice and the common, unscored story interlude share the pose workflow.
 public sealed class StretchPractice : MiniGame
 {
     StretchPoseSource source;
@@ -14,6 +14,12 @@ public sealed class StretchPractice : MiniGame
     int phase, device; // 0 demonstration, 1 following, 2 result
     float attemptAt;
     bool manual, modeChosen;
+    bool storyClass;
+    UnitEye.IGazeRecordingSource sharedCamera;
+    public int PassedPoses => passed;
+    public bool ManualInput => manual;
+    public override bool CountsForStat => !storyClass && base.CountsForStat;
+    protected override bool ShowStars => !storyClass;
     readonly Vector2[] model = new Vector2[33];
     float leanAngle;
     int dragging = -1;
@@ -134,6 +140,14 @@ public sealed class StretchPractice : MiniGame
         string[] suffix = { "ArmsUp", "SideStretch", "SideStretch", "ChestOpen" };
         for (int i = 0; i < 4; i++) pictures[i] = Resources.Load<Texture2D>("Stretching/" + prefix + "_" + suffix[i]);
     }
+    public void ConfigureForStory(bool useWebcam, UnitEye.IGazeRecordingSource camera)
+    {
+        storyClass = true;
+        manual = !useWebcam;
+        modeChosen = true;
+        sharedCamera = manual ? null : camera;
+        if (manual) ResetModel();
+    }
     public void Release()
     {
         if (source != null) source.Release();
@@ -142,8 +156,8 @@ public sealed class StretchPractice : MiniGame
     }
     void Finish()
     {
-        Done = true; Delta = passed == 4 ? 2 : passed > 0 ? 1 : 0;
-        Summary = $"스트레칭 {passed}/4 완료 · 연습 결과는 스토리에 반영되지 않아요";
+        Done = true; Delta = storyClass ? 0 : passed == 4 ? 2 : passed > 0 ? 1 : 0;
+        Summary = storyClass ? $"교양 스트레칭 참여 완료 · 자세 성공 {passed}/4 · 전공 점수와 별도 기록" : $"스트레칭 {passed}/4 완료 · 연습 결과는 스토리에 반영되지 않아요";
         Release();
     }
     Vector2 Point(int i)
@@ -198,8 +212,10 @@ public sealed class StretchPractice : MiniGame
     {
         Texture2D image = pictures[stage];
         if (image == null) return;
-        float height = Mathf.Min(area.height, area.width * image.height / image.width);
-        float width = height * image.width / image.height;
+        // All six source PNGs are 1024x1536; Unity's NPOT import stretches them to 1024x2048.
+        const float sourceAspect = 2f / 3f;
+        float height = Mathf.Min(area.height, area.width / sourceAspect);
+        float width = height * sourceAspect;
         Rect target = new Rect(area.center.x-width/2,area.center.y-height/2,width,height);
         GUI.DrawTextureWithTexCoords(target,image,stage==2 ? new Rect(1,0,-1,1) : new Rect(0,0,1,1));
     }
@@ -225,7 +241,7 @@ public sealed class StretchPractice : MiniGame
             else GUI.Label(photo,"시범 이미지 로드 실패",body);
             GUI.Label(new Rect(665,225,440,75), who == 0 ? "먼저 내 자세를 봐. 무리하지 말고 따라 해 보자." : "먼저 자세를 살펴봐요. 편안하게 호흡해요.",body);
             GUI.Label(new Rect(665,325,440,110), stage==0 ? "양팔을 머리 위로 뻗어요." : (stage==1 || stage==2) ? "한 팔을 올리고 반대쪽 옆구리를 늘려요. 이번에는 표시된 방향으로 기울여요." : "팔꿈치를 어깨 높이로 올리고 손은 위로 향해요.",body);
-            if(!manual && source==null)
+            if(!manual && source==null && sharedCamera==null)
             {
                 var devices=WebCamTexture.devices;
                 GUI.Label(new Rect(665,465,430,40),devices.Length==0 ? "웹캠을 찾을 수 없습니다." : "카메라: "+devices[Mathf.Clamp(device,0,devices.Length-1)].name,body);
@@ -238,6 +254,7 @@ public sealed class StretchPractice : MiniGame
                     host=new GameObject("StretchPosePractice");
                     source=host.AddComponent<StretchPoseSource>();
                     source.DeviceIndex=device;
+                    source.SharedCamera=sharedCamera;
                 }
                 if(manual) ResetModel();
                 phase=1; stageAt=attemptAt=now; held=0;
@@ -248,7 +265,7 @@ public sealed class StretchPractice : MiniGame
         {
             if(pictures[stage]!=null) DrawPose(new Rect(170,180,350,480));
             GUI.Label(new Rect(610,280,500,100),ProfessorName+"\n“"+professorLine+"”",body);
-            if(GUI.Button(new Rect(650,500,300,65),stage==3 ? "연습 결과 보기" : "다음 자세 보기",button))
+            if(GUI.Button(new Rect(650,500,300,65),stage==3 ? storyClass ? "수업 결과 보기" : "연습 결과 보기" : "다음 자세 보기",button))
             {
                 stage++; held=0;
                 if(stage>=4) {stage=3;Finish();}

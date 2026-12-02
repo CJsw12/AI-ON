@@ -34,9 +34,10 @@ namespace UnitEye
 
         public bool PerformInference(WebCamSource webcam)
         {
-            //Both must succeed; short-circuit order runs EyeMU first (it is the cheaper reject on a bad
-            //frame: its eye-crop bounds check fails before any GPU work).
-            return _eyeMU.PerformInference(webcam) && _direction.PerformInference(webcam);
+            // Poll both pending readbacks on every camera frame, even if one model is not ready yet.
+            bool eyesReady = _eyeMU.PerformInference(webcam);
+            bool directionReady = _direction.PerformInference(webcam);
+            return eyesReady && directionReady;
         }
 
         public Vector2 RawGaze => _eyeMU.RawGaze;

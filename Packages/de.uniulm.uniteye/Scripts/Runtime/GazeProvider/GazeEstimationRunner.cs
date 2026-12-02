@@ -84,7 +84,7 @@ namespace UnitEye
         //time so the assembled vector stays internally consistent.
         private readonly bool _asyncReadback;
         private bool _pendingReadback;
-        private Tensor<float> _outYaw, _outPitch, _outEmbedding;   // worker-owned output refs (not disposed)
+        private System.Threading.Tasks.Task<float[]> _outYaw, _outPitch, _outEmbedding;
         private float[] _embeddingPublished;    // latest embedding readback (worker-owned buffer copy)
         //Tail layout: [head4, iris4, context11] (see TailLength / HomulerFunctions.FillTailContext).
         private const int TailLength = 8 + HomulerFunctions.ContextTailCount;
@@ -296,26 +296,29 @@ namespace UnitEye
             bool published = false;
             if (_asyncReadback && _pendingReadback)
             {
-                if (!_outYaw.IsReadbackRequestDone() || !_outPitch.IsReadbackRequestDone() ||
-                    (_outEmbedding != null && !_outEmbedding.IsReadbackRequestDone()))
+                if (!_outYaw.IsCompleted || !_outPitch.IsCompleted ||
+                    (_outEmbedding != null && !_outEmbedding.IsCompleted))
                     return false;
-                float pendingYaw = DecodeAngleRadians(_outYaw.DownloadToArray(), out float pendingSigmaYaw);
-                float pendingPitch = DecodeAngleRadians(_outPitch.DownloadToArray(), out float pendingSigmaPitch);
-                if (_outEmbedding != null)
+                if (_outYaw.Result != null && _outPitch.Result != null &&
+                    (_outEmbedding == null || _outEmbedding.Result != null))
                 {
-                    _embeddingPublished = _outEmbedding.DownloadToArray();
-                    EnsureEmbeddingSized(_embeddingPublished);
+                    float pendingYaw = DecodeAngleRadians(_outYaw.Result, out float pendingSigmaYaw);
+                    float pendingPitch = DecodeAngleRadians(_outPitch.Result, out float pendingSigmaPitch);
+                    if (_outEmbedding != null)
+                    {
+                        _embeddingPublished = _outEmbedding.Result;
+                        EnsureEmbeddingSized(_embeddingPublished);
+                    }
+                    System.Array.Copy(_tailPending, _tailPublished, _tailPublished.Length);
+                    _timestampPublished = _timestampPending;
+                    // Publish the uncertainty and feature tail belonging to this same inference.
+                    PublishResult(pendingYaw, pendingPitch, pendingSigmaYaw, pendingSigmaPitch, _tailPublished);
+                    published = true;
                 }
-                System.Array.Copy(_tailPending, _tailPublished, _tailPublished.Length);
-                _timestampPublished = _timestampPending;
-                //The sigma comes out of THIS readback, so unlike the head/iris tail it needs no
-                //snapshot-at-schedule-time: it is already consistent with the angles it was decoded from.
-                PublishResult(pendingYaw, pendingPitch, pendingSigmaYaw, pendingSigmaPitch, _tailPublished);
                 _outYaw = null;
                 _outPitch = null;
                 _outEmbedding = null;
                 _pendingReadback = false;
-                published = true;
             }
 
             // Crop from the FaceMesh LANDMARK bounding box, NOT FaceRects: in the (NonBlocking)Sync
@@ -382,12 +385,9 @@ namespace UnitEye
             if (_asyncReadback)
             {
                 //Kick off the non-blocking readbacks; results publish on a later call.
-                yawT.ReadbackRequest();
-                pitchT.ReadbackRequest();
-                embeddingT?.ReadbackRequest();
-                _outYaw = yawT;
-                _outPitch = pitchT;
-                _outEmbedding = embeddingT;
+                _outYaw = GazeOutputReadback.CopyAsync(yawT);
+                _outPitch = GazeOutputReadback.CopyAsync(pitchT);
+                _outEmbedding = embeddingT != null ? GazeOutputReadback.CopyAsync(embeddingT) : null;
                 CaptureFeatureTail(_tailPending);
                 _timestampPending = _faceMesh.LastCaptureTimestamp;
                 _pendingReadback = true;

@@ -96,7 +96,7 @@ public partial class GameController : MonoBehaviour
     }
 
     void OnApplicationPause(bool paused) { if (paused) { CancelStoryDictation(); ReadLog.Flush(); GameSettings.Save(); } }
-    void OnDestroy() { DisposeHeartHud(); CloseVoiceChat(); DisposeSpeechInput(); if (miniGame is CodeTutorPractice tutor) tutor.Release(); if (miniGame is ArCodeLab arCode) arCode.Release(); }
+    void OnDestroy() { ResetGeneralEducation(); DisposeHeartHud(); CloseVoiceChat(); DisposeSpeechInput(); if (miniGame is CodeTutorPractice tutor) tutor.Release(); if (miniGame is ArCodeLab arCode) arCode.Release(); }
 
     void OnApplicationQuit() { DisposeHeartHud(); CloseHandProbe(false); CloseGazeTest(); ReadLog.Flush(); GameSettings.Save(); }
     void QuitGame()
@@ -234,10 +234,11 @@ public partial class GameController : MonoBehaviour
         NovelUI.EndFrame();
         GUI.matrix = Matrix4x4.identity;
     }
-    bool InGame => !eyeContactPreparationMode && scene >= 1 && scene <= 6 && memorial <= 0 && introDone;
+    bool InGame => !GeneralEducationActive && !eyeContactPreparationMode && scene >= 1 && scene <= 6 && memorial <= 0 && introDone;
 
     void DrawScreen()
     {
+        if (GeneralEducationActive) { DrawGeneralEducation(); return; }
         if (voiceChatOpen) { DrawVoiceChat(); return; }
         if (handProbeOpen) { DrawHandProbe(); return; }
         if (gazeTestOpen) { DrawGazeTest(); return; }
@@ -451,8 +452,10 @@ public partial class GameController : MonoBehaviour
         showResult = false;
         nonsenseResultActive = false;
         bool lastSlot = scene == 6 && choiceStage == 1;
+        bool commonClass = GeneralEducation.ShouldStart(scene, choiceStage, generalEducationCompleted);
         if (choiceStage == 0) { choiceStage = 1; dialogueIndex = 0; }
         else { choiceStage = dialogueIndex = 0; scene++; ReadLog.Flush(); }
+        if (commonClass) BeginGeneralEducation();
         QueueStoryGazeEvents(lastSlot);
     }
 
@@ -956,11 +959,13 @@ public partial class GameController : MonoBehaviour
 
         if (NovelUI.Button(new Rect(410, card.y + 520, 220, 62), "궁합 리포트", true, 24)) { novelAudio.StopVoice(); OpenFitReport(); }
         if (NovelUI.Button(new Rect(650, card.y + 520, 220, 62), "처음부터", false, 24)) { novelAudio.Play("Select"); ResetRun(); }
+        if (generalEducationCompleted) NovelUI.Pill(445, card.y + 600, 34, "교양 체험 · 몸과 움직임 참여 완료", NovelUI.Mint, NovelUI.Berry, 18);
     }
 
     // Back to the title screen with a fresh first semester.
     void ResetRun()
     {
+        ResetGeneralEducation();
         EndEyeContactSession();
         ResetEyeContactRun();
         scene = affection = entryStep = dialogueIndex = choiceStage = questions = teamwork = interest = solo = 0;

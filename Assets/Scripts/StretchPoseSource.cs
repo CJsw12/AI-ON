@@ -12,6 +12,8 @@ public enum StretchSourceState { Starting, Running, NoModel, NoCamera, Permissio
 public sealed class StretchPoseSource : MonoBehaviour
 {
     public int DeviceIndex;
+    // Borrow the existing gaze camera without opening or owning another device.
+    public UnitEye.IGazeRecordingSource SharedCamera;
     PoseLandmarker landmarker;
     PoseLandmarkerResult result;
     TextureFramePool pool;
@@ -26,12 +28,12 @@ public sealed class StretchPoseSource : MonoBehaviour
     public Vector3[] Landmarks { get; } = new Vector3[33];
     public string Handedness { get; private set; } = "";
     public float HandednessScore { get; private set; }
-    public int FrameWidth => cameraTexture != null ? cameraTexture.width : 0;
-    public int FrameHeight => cameraTexture != null ? cameraTexture.height : 0;
+    public int FrameWidth => CameraTexture != null ? CameraTexture.width : 0;
+    public int FrameHeight => CameraTexture != null ? CameraTexture.height : 0;
     public double DetectionMilliseconds { get; private set; }
     public string Status { get; private set; } = "준비 중";
     public StretchSourceState State { get; private set; } = StretchSourceState.Starting;
-    public WebCamTexture CameraTexture => cameraTexture;
+    public Texture CameraTexture => SharedCamera != null ? SharedCamera.CameraTexture : cameraTexture;
     public FrameTimingStats DetectionStats { get; } = new FrameTimingStats(120);
     public FrameTimingStats FrameStats { get; } = new FrameTimingStats(120);
     float nextLog;
@@ -44,16 +46,22 @@ public sealed class StretchPoseSource : MonoBehaviour
         yield return null;
         string path = Path.Combine(Application.streamingAssetsPath, "pose_landmarker_full.bytes");
         if (!File.Exists(path)) { State = StretchSourceState.NoModel; Status = "자세 모델 파일이 없습니다"; yield break; }
-        yield return Application.RequestUserAuthorization(UserAuthorization.WebCam);
-        if (!Application.HasUserAuthorization(UserAuthorization.WebCam)) { State = StretchSourceState.PermissionDenied; Status = "카메라 권한이 거부되었습니다"; yield break; }
+        if (SharedCamera == null)
+        {
+            yield return Application.RequestUserAuthorization(UserAuthorization.WebCam);
+            if (!Application.HasUserAuthorization(UserAuthorization.WebCam)) { State = StretchSourceState.PermissionDenied; Status = "카메라 권한이 거부되었습니다"; yield break; }
+        }
         try
         {
-            if (WebCamTexture.devices.Length == 0) { State = StretchSourceState.NoCamera; Status = "카메라를 찾을 수 없습니다"; yield break; }
+            if (SharedCamera == null && WebCamTexture.devices.Length == 0) { State = StretchSourceState.NoCamera; Status = "카메라를 찾을 수 없습니다"; yield break; }
             var options = new PoseLandmarkerOptions(new BaseOptions(BaseOptions.Delegate.CPU, modelAssetBuffer: File.ReadAllBytes(path)), runningMode: RunningMode.VIDEO, numPoses: 1, minPoseDetectionConfidence: .4f, minPosePresenceConfidence: .4f, minTrackingConfidence: .4f);
             landmarker = PoseLandmarker.CreateFromOptions(options);
             result = PoseLandmarkerResult.Alloc(1);
-            cameraTexture = new WebCamTexture(WebCamTexture.devices[Mathf.Clamp(DeviceIndex, 0, WebCamTexture.devices.Length-1)].name, 640, 480, 30);
-            cameraTexture.Play();
+            if (SharedCamera == null)
+            {
+                cameraTexture = new WebCamTexture(WebCamTexture.devices[Mathf.Clamp(DeviceIndex, 0, WebCamTexture.devices.Length-1)].name, 640, 480, 30);
+                cameraTexture.Play();
+            }
             clock.Start();
             Status = "카메라 준비 중";
         }
@@ -64,17 +72,18 @@ public sealed class StretchPoseSource : MonoBehaviour
         FrameStats.Add(Time.unscaledDeltaTime * 1000.0);
         if (Time.unscaledTime < nextDetection) return;
         nextDetection = Time.unscaledTime + .066f;
-        if (landmarker == null || cameraTexture == null || !cameraTexture.didUpdateThisFrame || cameraTexture.width < 32 || cameraTexture.height < 32) return;
+        Texture camera = CameraTexture;
+        if (landmarker == null || camera == null || camera.width < 32 || camera.height < 32 || (SharedCamera == null && !cameraTexture.didUpdateThisFrame)) return;
         try
         {
-            if (pool == null || poolWidth != cameraTexture.width || poolHeight != cameraTexture.height)
+            if (pool == null || poolWidth != camera.width || poolHeight != camera.height)
             {
-                pool?.Dispose(); poolWidth = cameraTexture.width; poolHeight = cameraTexture.height;
+                pool?.Dispose(); poolWidth = camera.width; poolHeight = camera.height;
                 pool = new TextureFramePool(poolWidth, poolHeight, TextureFormat.RGBA32, 10);
             }
             if (!pool.TryGetTextureFrame(out var frame)) return;
             UpdateFrameOrientation();
-            frame.ReadTextureOnCPU(cameraTexture, FrameFlipH, FrameFlipV);
+            frame.ReadTextureOnCPU(camera, FrameFlipH, FrameFlipV);
             var image = frame.BuildCPUImage(); frame.Release();
             long timestamp = Math.Max(clock.ElapsedMilliseconds, lastTimestamp + 1); lastTimestamp = timestamp;
             bool found;
@@ -97,6 +106,13 @@ public sealed class StretchPoseSource : MonoBehaviour
     }
     void UpdateFrameOrientation()
     {
+        if (SharedCamera != null)
+        {
+            FrameFlipH = SharedCamera.FrameFlippedHorizontally;
+            FrameFlipV = SharedCamera.FrameFlippedVertically;
+            unsupportedRotation = false;
+            return;
+        }
         bool flipH = false;
         bool flipV = true ^ cameraTexture.videoVerticallyMirrored;
         int rotation = cameraTexture.videoRotationAngle;
@@ -114,6 +130,7 @@ public sealed class StretchPoseSource : MonoBehaviour
     {
         IsPoseDetected = false;
         if (cameraTexture != null) { cameraTexture.Stop(); Destroy(cameraTexture); cameraTexture = null; }
+        SharedCamera = null;
         pool?.Dispose(); pool = null;
         landmarker?.Close(); landmarker = null;
     }

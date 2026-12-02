@@ -153,7 +153,7 @@ public partial class GameController
         // Only accept it when blendshapes confirm a downward look and the eye is not strongly closed.
         bool usableDownwardLook = hasShapes && look.y < -.1f && lids < WebcamBlinkClosed && !webcamBlinking;
         bool usableForFit = complete && (!webcamLidsDown || usableDownwardLook);
-        if (webcamFitMeasuring && usableForFit && Time.unscaledTime <= webcamMeasureAt + WebcamCaptureSeconds)
+        if (webcamFitMeasuring && usableForFit && Time.unscaledTime <= webcamMeasureAt + WebcamCalibrationCapture.MaximumSeconds)
             webcamCapture.Add(features);
 
         if (!webcamFitted) return;
@@ -227,8 +227,13 @@ public partial class GameController
             webcamFitMeasuring = true;
             webcamFitStatus = "시선을 고정해 주세요. 잠깐 자동 측정합니다.";
         }
-        if (webcamFitMeasuring && Time.unscaledTime > webcamMeasureAt + WebcamCaptureSeconds)
-            CompleteWebcamFitPoint();
+        if (webcamFitMeasuring)
+        {
+            float elapsed = Time.unscaledTime - webcamMeasureAt;
+            if (WebcamCalibrationCapture.ShouldComplete(elapsed, webcamCapture.Count)) CompleteWebcamFitPoint();
+            else if (elapsed >= WebcamCaptureSeconds)
+                webcamFitStatus = $"측정 신호를 더 모으고 있어요 · {webcamCapture.Count}/{WebcamCalibrationCapture.MinimumSamples}개 · 같은 점을 계속 바라봐 주세요.";
+        }
     }
 
     void EndWebcamPostureWait()
@@ -257,8 +262,8 @@ public partial class GameController
     void CompleteWebcamFitPoint()
     {
         webcamFitMeasuring = false;
-        // About 9 samples a second at 720p, so a 1 s capture holds ~9; fewer than 5 means the face was lost or eyes shut.
-        if (webcamCapture.Count < 5)
+        // Never lower the quality requirement when inference is slow; extend capture instead.
+        if (webcamCapture.Count < WebcamCalibrationCapture.MinimumSamples)
         {
             webcamTargetShownAt = Time.unscaledTime;
             webcamFitStatus = !gazeTracker.IsUserPresent ? "얼굴이 잡히지 않았어요. 웹캠을 바라보고 같은 점을 다시 응시해 주세요."

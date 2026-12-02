@@ -259,12 +259,14 @@ public partial class GameController
 
     void SaveTo(int slot)
     {
+        if (GeneralEducationActive) { ShowToast("교양 수업을 마친 뒤 저장해 주세요"); return; }
         GameSave.Write(slot, new GameSave.Data
         {
             Faculty = faculty, Scene = scene, Stage = choiceStage, Line = dialogueIndex, Professor = professor, Affection = affection,
             Questions = questions, Teamwork = teamwork, Interest = interest, Solo = solo, Experienced = experienced,
             ShowResult = showResult, ResultLine = resultLine, ResultKey = resultKey, WrongPick = wrongPick, AiMode = aiMode,
             EyeContactCount = eyeContactCount, EyeContactSeconds = eyeContactTotalSeconds, EyeContactTrackingEnabled = eyeContactTrackingEnabled,
+            GeneralEducationCompleted = generalEducationCompleted,
             LookAwayTriggered = lookAwayTriggered,
             GazeEvents = (matchEventDone ? 1 : 0) | (dodgeEventDone ? 2 : 0),
             // A question still waiting for its reply is not counted: the reply is lost with the save.
@@ -288,6 +290,7 @@ public partial class GameController
         eyeContactCount = Mathf.Max(0, data.EyeContactCount);
         eyeContactTotalSeconds = Mathf.Max(0f, data.EyeContactSeconds);
         eyeContactTrackingEnabled = data.EyeContactTrackingEnabled;
+        generalEducationCompleted = data.GeneralEducationCompleted;
         lookAwayTriggered = data.LookAwayTriggered;
         matchEventDone = (data.GazeEvents & 1) != 0;
         dodgeEventDone = (data.GazeEvents & 2) != 0;

@@ -172,7 +172,7 @@ public partial class GameController
 
     void UpdateEyeContactTracking()
     {
-        if (!eyeContactSessionActive) return;
+        if (!eyeContactSessionActive || GeneralEducationActive) return;
 
         float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0f, EyeContactMaxFrameSeconds);
         bool storyPlayTime = scene >= 1 && scene <= 6 && memorial <= 0f && introDone && practice == null && menu == Menu.None;

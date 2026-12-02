@@ -163,7 +163,7 @@ namespace UnitEye
         //once the GPU->CPU readback completes, instead of stalling the CPU in DownloadToArray every frame.
         private readonly bool _asyncReadback;
         private bool _pendingReadback;
-        private Tensor<float> _outEmbedding, _outGaze;           // worker-owned output refs (not disposed)
+        private System.Threading.Tasks.Task<float[]> _outEmbedding, _outGaze;
         private Tensor<float> _pendingCorners, _pendingPose;     // inputs kept alive until publish
         //The feature-vector TAIL (head pose 4 + iris offsets 4 + context 11) snapshotted when an inference
         //is SCHEDULED and published together with its outputs, so the assembled feature vector is internally
@@ -224,10 +224,11 @@ namespace UnitEye
             bool published = false;
             if (_asyncReadback && _pendingReadback)
             {
-                if (!_outEmbedding.IsReadbackRequestDone() || !_outGaze.IsReadbackRequestDone())
+                if (!_outEmbedding.IsCompleted || !_outGaze.IsCompleted)
                     return false;
-                PublishPendingOutputs();
-                published = true;
+                published = _outEmbedding.Result != null && _outGaze.Result != null;
+                if (published) PublishPendingOutputs();
+                else ClearPendingOutputs();
             }
 
             if (!ComputeEyes(webcamTexture))
@@ -266,10 +267,8 @@ namespace UnitEye
             {
                 //Kick off the non-blocking readbacks and remember everything needed to publish later. The
                 //corners/pose tensors must stay alive until the GPU finished consuming them.
-                _outEmbedding = _worker.PeekOutput(OUTPUT_EMBEDDING) as Tensor<float>;
-                _outGaze = _worker.PeekOutput(OUTPUT_GAZE) as Tensor<float>;
-                _outEmbedding.ReadbackRequest();
-                _outGaze.ReadbackRequest();
+                _outEmbedding = GazeOutputReadback.CopyAsync(_worker.PeekOutput(OUTPUT_EMBEDDING) as Tensor<float>);
+                _outGaze = GazeOutputReadback.CopyAsync(_worker.PeekOutput(OUTPUT_GAZE) as Tensor<float>);
                 _pendingCorners = corners;
                 _pendingPose = pose;
                 CaptureFeatureTail(_tailPending);
@@ -306,16 +305,21 @@ namespace UnitEye
         //then the tail snapshot taken when that inference was scheduled.
         private void PublishPendingOutputs()
         {
-            var embedding = _outEmbedding.DownloadToArray();
+            var embedding = _outEmbedding.Result;
             for (int i = 0; i < Embedding2Output.Length && i < embedding.Length; i++)
                 Embedding2Output[i] = embedding[i];
 
-            var gaze = _outGaze.DownloadToArray();
+            var gaze = _outGaze.Result;
             NetworkOutput[0] = gaze[0] * Screen.width;
             NetworkOutput[1] = gaze[1] * Screen.height;
 
             System.Array.Copy(_tailPending, _tailPublished, _tailPublished.Length);
             _timestampPublished = _timestampPending;
+            ClearPendingOutputs();
+        }
+
+        private void ClearPendingOutputs()
+        {
 
             _outEmbedding = null;
             _outGaze = null;

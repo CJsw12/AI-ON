@@ -456,9 +456,9 @@ public partial class GameController
         NovelUI.Fill(new Rect(point.x - 15, point.y - 15, 30, 30), NovelUI.Cream, 15);
         NovelUI.Fill(new Rect(point.x - 5, point.y - 5, 10, 10), NovelUI.DeepPink, 5);
 
-        string instruction = measuring
-            ? $"시선을 점에 고정해 주세요 · 자동 측정 중 {Mathf.CeilToInt(Mathf.Max(0f, IPhoneCalibrationCaptureSeconds - (Time.unscaledTime - measureAt)))}초"
-            : hint;
+        string instruction = !measuring ? hint : settleSeconds == WebcamSettleSeconds
+            ? $"시선을 점에 고정해 주세요 · 유효 표본 {webcamCapture.Count}/{WebcamCalibrationCapture.MinimumSamples}개"
+            : $"시선을 점에 고정해 주세요 · 자동 측정 중 {Mathf.CeilToInt(Mathf.Max(0f, IPhoneCalibrationCaptureSeconds - (Time.unscaledTime - measureAt)))}초";
         NovelUI.Label(new Rect(150, 668, 980, 42), instruction, NovelUI.Soft, 20, NovelUI.Berry, TextAnchor.MiddleCenter, FontStyle.Bold);
         NovelUI.Label(new Rect(150, 712, 980, 30), status, NovelUI.Soft, 15, NovelUI.Plum, TextAnchor.MiddleCenter);
         return NovelUI.Button(new Rect(1040, 24, 190, 46), "보정 취소", false, 18);
