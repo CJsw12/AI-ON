@@ -82,6 +82,7 @@ public static class TheaterFilmStory
             Stat = 't',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Cards, Title = "촬영 현장 용어 짝 맞추기", Place = "Auditorium", Note = "챕터 1 · 슬레이트 위 현장 용어와 뜻 짝짓기",
+                Intro = "연극영화과에서는 배우와 스태프가 같은 현장 용어로 소통하며 장면을 찍어요. 오늘은 슬레이트, 컷, 테이크 같은 촬영 용어를 짝지어 봐요.", Outro = "1학년 영상연출 입문 수업에서 콘티를 그리고 짧은 장면을 직접 찍어 봐요.",
                 Pairs = new[,] {
                     { "슬레이트", "장면 시작을 알리는 딱 소리 판" },
                     { "씬", "한 장소·시간에 벌어지는 장면" },
@@ -128,6 +129,7 @@ public static class TheaterFilmStory
             Stat = 's',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Timing, Title = "롤링 10박 후 액션", Place = "FilmCampusShoot", Note = "챕터 3 · 카메라가 돈 뒤 정확히 10박에 '액션' 외치기",
+                Intro = "연극영화과 촬영 현장에서는 카메라와 배우의 호흡을 맞춰 정확한 순간에 액션을 외쳐요. 오늘은 박자를 세어 10박째에 액션을 불러 봐요.", Outro = "2학년 영상제작실습 수업에서 직접 슬레이트를 치고 여러 테이크를 찍어 봐요.",
                 Header = "ROLLING", Rule = "카메라 롤링 → 슬레이트 → 10박 뒤 액션", Counter = "{0}박", Running = "카메라 녹화 중 · 10박에 액션",
                 Button = "●  액션!", Instructions = "카메라가 돈 뒤 박자를 세어 10박째에 '액션'을 외치세요.\n처음 한 번 연습한 뒤 세 단계에 도전합니다.\n마지막 단계는 8박부터 숫자가 숨겨집니다.",
                 Levels = new[] { "맑은 아침 촬영", "급해지는 감독", "숫자 없이 감으로" },
@@ -178,6 +180,7 @@ public static class TheaterFilmStory
             Stat = 't',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Coffee, Title = "리허설 뒤 분장실 커피", Place = "TheaterDressingRoom", Note = "챕터 5 · 큐 사고 뒤 분장실에서 커피 내리기", Customers = new[] { "주연 배우", "조명 스태프" },
+                Intro = "연극영화과의 무대는 배우와 조명, 음향 스태프가 큐 순서를 정확히 지켜야 완성돼요. 오늘은 분장실에서 동료들의 주문을 순서대로 챙겨 봐요.", Outro = "1학년 무대기술 수업에서 큐 시트를 만들고 조명과 음향 전환을 직접 맞춰 봐요.",
                 Replies = new[] {
                     new[] { "아아, 주문과 다른 잔이로다! 큐 시트처럼, 순서를 지키는 법을 익히게!", "나의 잔은 완벽하도다! 동기의 잔도 다시 살피게!", "오오, 모든 잔이 완벽하도다! 이제 그 커피와 함께, 진심 어린 사과의 독백을!" },
                     new[] { "틀렸어. 순서대로 해.", "내 건 맞아. 동기 거 다시 봐.", "다 맞아. 이제 가서 사과해." }

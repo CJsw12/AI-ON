@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // pH 지시약 판별: 정체 모를 용액 네 개에 지시약을 떨어뜨려 색을 보고 산성·중성·염기성으로 분류한다.
-// 지시약은 모두 합쳐 6방울. BTB 한 방울이면 하나를 확정할 수 있어 언제나 풀 수 있다.
+// 지시약은 모두 합쳐 6방울(전공자는 4방울). BTB 한 방울이면 하나를 확정할 수 있어 언제나 풀 수 있다.
+// 비전공자는 지시약 색 표를 게임 내내 보고, 전공자는 표 없이 변색을 떠올려 판별한다.
 public class IndicatorTest : MiniGame
 {
     static readonly string[] Indicators = { "리트머스", "페놀프탈레인", "BTB" };
@@ -13,16 +14,21 @@ public class IndicatorTest : MiniGame
         { new Color(.92f, .95f, 1f), new Color(.92f, .95f, 1f), new Color(1f, .45f, .7f) },
         { new Color(1f, .85f, .25f), new Color(.4f, .8f, .45f), new Color(.25f, .45f, .95f) }
     };
-    const int Tubes = 4, Drops = 6;
+    // Swatch captions for the non-major colour chart, cached so OnGUI builds no strings.
+    static readonly string[,] SwatchText = { { "산 붉은", "중 보라", "염 푸른" }, { "산 무색", "중 무색", "염 분홍" }, { "산 노랑", "중 초록", "염 파랑" } };
+    const int Tubes = 4;
     const float Limit = 60f;
     enum State { Instructions, Playing, Completed }
     State state = State.Instructions;
     readonly int[] truth = new int[Tubes], guess = { -1, -1, -1, -1 }, dropped = { -1, -1, -1, -1 };
-    int selected = 2, left = Drops, correct;
+    // Majors get fewer drops (4 vs 6); BTB alone still settles every tube, so it stays solvable.
+    readonly int drops;
+    int selected = 2, left, correct;
     float startedAt;
 
     public IndicatorTest(MiniGameTheme theme) : base(theme)
     {
+        drops = Major ? 4 : 6; left = drops;
         // One of each class plus one random, shuffled.
         truth[0] = 0; truth[1] = 1; truth[2] = 2; truth[3] = Random.Range(0, 3);
         for (int i = Tubes - 1; i > 0; i--) { int j = Random.Range(0, i + 1); int t = truth[i]; truth[i] = truth[j]; truth[j] = t; }
@@ -56,12 +62,16 @@ public class IndicatorTest : MiniGame
     {
         if (state == State.Playing && Left <= 0) Finish();
         NovelUI.Card(new Rect(130, 150, 1020, 600), NovelUI.Cream, 18, NovelUI.Mint, 2);
-        string head = "pH TEST  ·  " + (Done ? "완료" : "지시약 " + left + "/" + Drops + "방울");
+        string head = "pH TEST  ·  " + (Done ? "완료" : "지시약 " + left + "/" + drops + "방울");
         if (state == State.Playing) head += "  ·  남은 시간 " + Mathf.CeilToInt(Real(Left)) + "초";
         NovelUI.Label(new Rect(160, 168, 950, 35), head, NovelUI.Round, 21, NovelUI.Berry);
         if (state == State.Instructions)
         {
-            NovelUI.Label(new Rect(175, 230, 930, 300), "정체 모를 용액 네 개를 산성·중성·염기성으로 나누세요.\n위에서 지시약을 고르고 시험관을 누르면 한 방울 떨어져 색이 변해요.\n리트머스: 산성 붉은색 · 중성 보라색 · 염기성 푸른색\n페놀프탈레인: 염기성에서만 분홍색 (산성·중성은 무색)\nBTB: 산성 노란색 · 중성 초록색 · 염기성 파란색\n지시약은 모두 " + Drops + "방울, 제한 시간은 " + Mathf.CeilToInt(Real(Limit)) + "초예요.", NovelUI.Soft, 22, NovelUI.Berry);
+            string rules = Major
+                ? "지시약마다 산성·중성·염기성에서 어떤 색이 되는지 직접 떠올려야 해요.\n색 표는 나오지 않으니 지시약을 어디에 쓸지 잘 골라 보세요.\n"
+                : "리트머스: 산성 붉은색 · 중성 보라색 · 염기성 푸른색\n페놀프탈레인: 염기성에서만 분홍색 (산성·중성은 무색)\nBTB: 산성 노란색 · 중성 초록색 · 염기성 파란색\n";
+            NovelUI.Label(new Rect(175, 230, 930, 300), "정체 모를 용액 네 개를 산성·중성·염기성으로 나누세요.\n위에서 지시약을 고르고 시험관을 누르면 한 방울 떨어져 색이 변해요.\n" + rules + "지시약은 모두 " + drops + "방울, 제한 시간은 " + Mathf.CeilToInt(Real(Limit)) + "초예요." + (Major ? "" : " 색 표는 게임 내내 아래에 보여요."), NovelUI.Soft, 22, NovelUI.Berry);
+            DrawModeTag(175, 525, "색 표 없이 · 4방울");
             if (GUI.Button(new Rect(440, 580, 400, 75), "시작하기", button)) { startedAt = Now; state = State.Playing; }
             return;
         }
@@ -105,12 +115,31 @@ public class IndicatorTest : MiniGame
         }
         if (play)
         {
-            NovelUI.Label(new Rect(170, 605, 600, 60), left == 0 ? "지시약을 다 썼어요. 본 색으로 분류를 마치세요." : "BTB 한 방울이면 세 가지를 한 번에 가를 수 있어요.", NovelUI.Soft, 20, NovelUI.Plum);
+            NovelUI.Label(new Rect(170, 605, 600, 60), left == 0 ? "지시약을 다 썼어요. 본 색으로 분류를 마치세요." : Major ? "본 색을 근거로 액성을 판별하세요." : "BTB 한 방울이면 세 가지를 한 번에 가를 수 있어요.", NovelUI.Soft, 20, NovelUI.Plum);
+            if (!Major) DrawChart();
             GUI.enabled = AllGuessed;
             if (NovelUI.Button(new Rect(810, 600, 300, 60), "판별 제출", true, 22)) Finish();
             GUI.enabled = true;
         }
         else NovelUI.Label(new Rect(170, 600, 780, 60), Summary, NovelUI.Round, 26, NovelUI.Berry, TextAnchor.MiddleCenter);
+    }
+    // Non-major help: each indicator's colour in acid / neutral / base as swatches below the tubes (y 672-708).
+    void DrawChart()
+    {
+        for (int k = 0; k < 3; k++)
+        {
+            float x = 160 + k * 320;
+            NovelUI.Label(new Rect(x, 672, 100, 36), Indicators[k], NovelUI.Round, k == 1 ? 14 : 17, NovelUI.Berry, TextAnchor.MiddleCenter);
+            for (int c = 0; c < 3; c++)
+            {
+                Rect r = new Rect(x + 102 + c * 71, 672, 68, 36);
+                Color col = Colors[k, c];
+                NovelUI.Fill(r, col, 10);
+                if (k == 1 && c < 2) NovelUI.Ring(r, NovelUI.Alpha(NovelUI.Plum, .35f), 10, 1);   // Colourless swatches need an outline.
+                bool dark = col.r * .3f + col.g * .59f + col.b * .11f < .6f;
+                NovelUI.Label(r, SwatchText[k, c], NovelUI.Soft, 14, dark ? Color.white : NovelUI.Berry, TextAnchor.MiddleCenter);
+            }
+        }
     }
     protected override bool ShowStars => false;
 }

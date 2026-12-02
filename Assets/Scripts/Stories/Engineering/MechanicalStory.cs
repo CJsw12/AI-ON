@@ -82,6 +82,8 @@ public static class MechanicalStory
             Stat = 'i',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Cards, Title = "공구판 짝 맞추기", Place = "Classroom", Note = "챕터 1 · 공작실 공구와 쓰임새 짝 맞추기",
+                Intro = "기계공학과에서는 부품을 직접 재고 깎고 조립하면서 설계가 맞는지 확인해요. 오늘은 공작실 공구와 쓰임새를 짝지어 봐요.",
+                Outro = "1학년 기계공작실습에서 캘리퍼스로 치수를 재고 공구로 부품을 가공해요.",
                 Pairs = new[,] {
                     { "버니어 캘리퍼스", "0.05 mm까지 길이를 재는 자" },
                     { "토크 렌치", "정해진 힘으로 볼트를 조이는 렌치" },
@@ -156,6 +158,8 @@ public static class MechanicalStory
             Stat = 's',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Timing, Title = "탁상 드릴 깊이 맞추기", Place = "RobotLab", Note = "챕터 4 · 드릴 깊이를 10 mm에서 정확히 멈추기",
+                Intro = "기계공학과에서는 도면에 적힌 치수대로 정확히 가공해야 부품이 서로 맞물려요. 오늘은 드릴 깊이를 10 mm에서 정확히 멈춰 봐요.",
+                Outro = "기계공작법 실습에서 드릴과 선반으로 도면대로 부품을 직접 가공해요.",
                 Header = "DRILL PRESS", Rule = "목표 깊이 10 mm · 넘으면 구멍이 반대편까지 뚫립니다",
                 Counter = "깊이 {0} mm", Running = "드릴 이송 중 · 10 mm에서 정지", Button = "■  이송 정지",
                 Instructions = "깊이가 10 mm가 되는 순간 이송을 멈추세요.\n처음 한 번 연습한 뒤 세 단계에 도전합니다.\n마지막 단계는 8 mm부터 눈금이 숨겨집니다.",
@@ -187,6 +191,8 @@ public static class MechanicalStory
             Stat = 't',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Coffee, Title = "화해의 카페 주문", Place = "CampusCafe", Note = "챕터 5 · 밤샘 전 팀과 교수님 커피 내리기", Customers = new[] { "팀원", "팀장" },
+                Intro = "기계공학과의 설계 프로젝트는 팀원이 맡은 부품을 정해진 순서대로 맞춰 조립해요. 오늘은 팀 주문을 순서대로 정확히 내려 봐요.",
+                Outro = "1학년 창의공학설계에서 팀으로 아이디어를 내고 시제품을 만들어 발표해요.",
                 Replies = new[] {
                     new[] { "어… 제 아메리카노가 어디 갔죠? 하하, 이것도 맛있어요! 팀원들도 웃었으니 대성공!", "제 아메리카노 완벽해요! 팀원들 표정도 풀렸어요! 커피는 위대해요!", "주문 전부 완벽! 우와, 기어보다 커피가 먼저 맞물렸네요!" },
                     new[] { "주문 불일치. 공차를 벗어난 부품과 같습니다.", "제 주문은 정확합니다. 주문이 몰릴 때 순서를 놓쳤습니다.", "전부 정확합니다. 회의가 예정대로 시작될 수 있겠군요." }

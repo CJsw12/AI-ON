@@ -85,6 +85,7 @@ public static class SocialWelfareStory
             Stat = 'i',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Cards, Title = "복지 현장 용어", Place = "Auditorium", Note = "챕터 1 · 복지관에서 들은 용어와 뜻 짝 맞추기",
+                Intro = "사회복지학과에서는 복지관 같은 현장에서 쓰는 말과 원칙부터 익혀요. 오늘은 복지 현장에서 들은 용어와 뜻을 짝지어 봐요.", Outro = "사회복지개론 수업에서 복지 제도와 현장 기관이 하는 일을 배워요.",
                 Pairs = new[,] {
                     { "클라이언트", "도움을 함께 찾아가는 서비스 이용자" },
                     { "복지관", "지역 주민을 위한 복지 서비스 기관" },
@@ -139,6 +140,7 @@ public static class SocialWelfareStory
             Stat = 's',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Timing, Title = "경청 연습", Place = "Classroom", Note = "챕터 3 · 말이 끝난 뒤 숨 열 번 기다렸다 질문하기",
+                Intro = "사회복지학과에서는 클라이언트의 말을 서두르지 않고 끝까지 듣는 면담 기술을 배워요. 오늘은 말이 끝난 뒤 충분히 기다렸다가 질문해 봐요.", Outro = "사회복지실천기술론 수업에서 면담 역할극을 하며 경청과 질문 방법을 연습해요.",
                 Header = "LISTENING PRACTICE",
                 Rule = "클라이언트의 말이 끝나면 숨을 열 번 쉰 뒤에 질문하기",
                 Counter = "숨 {0}번",
@@ -187,6 +189,7 @@ public static class SocialWelfareStory
             Stat = 'i',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Coffee, Title = "비 오는 날의 커피", Place = "CampusCafe", Note = "챕터 5 · 지친 동기와 교수님께 주문대로 커피 내리기", Customers = new[] { "실습 동기", "복지관 반장" },
+                Intro = "사회복지학과에서는 돕기 전에 상대가 무엇을 원하는지 먼저 확인해요. 오늘은 지친 동기와 교수님의 주문을 정확히 듣고 커피를 내려 봐요.", Outro = "사회복지실천론 수업에서 클라이언트의 욕구를 파악하는 면접 방법을 배워요.",
                 Replies = new[] {
                     new[] { "에헴, 내 건 따뜻한 거라고 했잖나. 위로도 상대가 원하는 걸 들어야 한다. 잔소리 같아도 맞는 말이다.", "내 커피는 맞았다. 친구 주문도 한 번 더 확인해라. 비 오는 날엔 다들 말이 작아.", "허허, 다 맞혔구먼. 잘 듣는 사람이 잘 돕는다. 이 커피, 오래 기억하마." },
                     new[] { "…괜찮아요. …웃었으니까요.", "…맞아요, 제 거. …동기도 풀렸어요.", "……따뜻해요. …고마워요." }

@@ -2,6 +2,7 @@ using UnityEngine;
 
 // 행동 관찰 기록: 실험 참가자를 지켜본 기록 문장을 하나씩 코딩한다.
 // 눈에 보이는 행동이면 협력·공격·회피 중 하나로, 마음을 추측한 문장이면 '해석'으로 분류한다. 8문장, 문장마다 12초.
+// 비전공자는 코딩 기준표(범주별 정의와 예시)를 보며 분류하고, 전공자는 기준표 없이 분류한다.
 public class BehaviorCoding : MiniGame
 {
     static readonly string[] Codes = { "협력 행동", "공격 행동", "회피 행동", "해석 (관찰 아님)" };
@@ -16,7 +17,14 @@ public class BehaviorCoding : MiniGame
         new Item { Text = "참가자 G가 짝에게 \"너 때문에 망쳤어\"라고 소리쳤다.", Code = 1, Why = "들은 말을 그대로 옮겼어요. 언어적 공격 행동으로 코딩해요." },
         new Item { Text = "참가자 H는 불안해 보였고 자신감이 없었다.", Code = 3, Why = "'불안해 보임'은 인상이에요. 손을 떨었다, 3초간 말이 없었다처럼 행동으로 바꿔 적어요." }
     };
-    const float Limit = 12f;
+    // Coding criteria shown to non-majors under the buttons; majors code from their own knowledge of the categories.
+    static readonly string[] Criteria = {
+        "<b>협력</b>  함께하거나 돕는 동작·말 (블록 건네기, \"같이 하자\")",
+        "<b>공격</b>  해치거나 망가뜨리는 동작·말 (밀기, 소리치며 탓하기)",
+        "<b>회피</b>  피하거나 물러나는 동작 (고개 돌리기, 뒤로 물러나기)",
+        "<b>해석</b>  마음·이유를 짐작한 문장 (~같다, ~해 보였다, ~해서)"
+    };
+    const float Limit = 12f;   // Same for both modes: the major difference is the missing criteria table, not speed.
     enum State { Instructions, Coding, Feedback, Completed }
     State state = State.Instructions;
     int item, correct, lastPick;
@@ -87,7 +95,9 @@ public class BehaviorCoding : MiniGame
 
         if (state == State.Instructions)
         {
-            NovelUI.Label(new Rect(175, 240, 930, 260), "실험 참가자를 관찰한 기록이 한 줄씩 나와요.\n눈에 보이는 행동이면 <b>협력 · 공격 · 회피</b> 중 하나로,\n마음을 짐작한 문장이면 <b>해석</b>으로 분류하세요.\n키보드 1~4 또는 버튼, 기록마다 " + Mathf.CeilToInt(Real(Limit)) + "초예요.", NovelUI.Soft, 23, NovelUI.Berry);
+            NovelUI.Label(new Rect(175, 240, 930, 260), "실험 참가자를 관찰한 기록이 한 줄씩 나와요.\n눈에 보이는 행동이면 <b>협력 · 공격 · 회피</b> 중 하나로,\n마음을 짐작한 문장이면 <b>해석</b>으로 분류하세요.\n키보드 1~4 또는 버튼, 기록마다 " + Mathf.CeilToInt(Real(Limit)) + "초예요.\n"
+                + (Major ? "기준표는 없어요. 범주의 정의를 떠올리며 골라요." : "버튼 아래 코딩 기준표를 보면서 골라도 돼요."), NovelUI.Soft, 23, NovelUI.Berry);
+            DrawModeTag(175, 500, "기준표 없이 기록해요");
             if (GUI.Button(new Rect(440, 560, 400, 75), "시작하기", button)) Begin();
             return;
         }
@@ -111,6 +121,13 @@ public class BehaviorCoding : MiniGame
             if (key >= 0 && key < 4) { Answer(key); return; }
             for (int i = 0; i < 4; i++)
                 if (NovelUI.Button(new Rect(170 + i * 240, 430, 220, 75), (i + 1) + "  " + Codes[i], i == 3, 21)) { Answer(i); return; }
+            if (!Major)
+            {
+                NovelUI.Card(new Rect(170, 525, 940, 215), NovelUI.Alpha(NovelUI.Sky, .18f), 18);
+                NovelUI.Label(new Rect(195, 532, 890, 30), "코딩 기준표", NovelUI.Round, 20, NovelUI.Plum);
+                for (int i = 0; i < Criteria.Length; i++)
+                    NovelUI.Label(new Rect(195, 566 + i * 42, 890, 40), Criteria[i], NovelUI.Soft, 20, NovelUI.Berry);
+            }
         }
         else
         {

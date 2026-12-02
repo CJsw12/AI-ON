@@ -109,6 +109,7 @@ public static class VisualDesignStory
             Stat = 'i',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Cards, Title = "색채 용어 짝 맞추기", Place = "DesignStudio", Note = "챕터 2 · 색상환 앞에서 색채 용어와 뜻 짝짓기",
+                Intro = "시각디자인학과에서는 색상, 명도, 채도 같은 말로 색을 정확히 설명하고 골라 써요. 오늘은 색채 용어와 뜻을 짝지어 봐요.", Outro = "1학년 색채학 수업에서 색상환과 배색표를 만들며 색의 조합을 연습해요.",
                 Pairs = new[,] {
                     { "색상", "빨강, 파랑처럼 색의 이름" },
                     { "명도", "색이 밝고 어두운 정도" },
@@ -127,6 +128,7 @@ public static class VisualDesignStory
             Stat = 's',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Timing, Title = "본문 행간 맞추기", Place = "DesignComputerLab", Note = "챕터 3 · 그리드 위 본문 행간을 10pt에서 멈추기",
+                Intro = "시각디자인학과에서는 글자 크기와 줄 간격을 포인트 단위로 조절해 읽기 편한 지면을 만들어요. 오늘은 본문 행간을 10pt에 맞춰 봐요.", Outro = "1학년 타이포그래피 수업에서 그리드 위에 본문을 앉히고 행간을 조절해 봐요.",
                 Header = "LEADING CHECK", Rule = "본문 9pt · 행간 10pt · 기준선은 그리드 위에", Counter = "행간 {0}pt", Running = "행간 넓히는 중 · 10pt에서 정지",
                 Button = "●  행간 고정", Instructions = "행간이 10pt가 되는 순간 고정하세요.\n처음 한 번 연습한 뒤 세 단계에 도전합니다.\n마지막 단계는 8pt부터 숫자가 숨겨집니다.",
                 Levels = new[] { "제목 없는 본문", "점점 빨라지는 슬라이더", "눈으로만 맞추기" },
@@ -185,6 +187,7 @@ public static class VisualDesignStory
             Stat = 't',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Coffee, Title = "크리틱 끝 실기실 커피", Place = "CampusCafe", Note = "챕터 5 · 크리틱 뒤 서먹한 동기와 교수님 커피 내리기", Customers = new[] { "동기", "실기실 선배" },
+                Intro = "시각디자인학과에서는 크리틱 시간에 서로의 작품을 평가하고, 요청받은 조건을 정확히 반영하는 연습을 해요. 오늘은 주문서대로 커피를 내려 봐요.", Outro = "2학년 디자인 실기 수업에서 크리틱 의견을 반영해 시안을 여러 번 고쳐 봐요.",
                 Replies = new[] {
                     new[] { "주문과 다른 잔이군요. 마음이 어지러울수록 절차를 지키시지요.", "제 잔은 정확합니다. 동기의 잔도 한 번 더 살피시지요.", "모두 정확합니다. 이제 커피와 함께, 먼저 말을 건네시지요." },
                     new[] { "음 제 바닐라 라떼 좀 씀 ㅋㅋ 그래도 마음은 달달했음.", "제 건 갓벽! 동기 거만 살짝 달랐대요.", "전원 만족! 동기가 '아까 미안' 하고 웃음. 훈훈 그 자체." }

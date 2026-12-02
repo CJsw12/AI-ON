@@ -2,8 +2,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-// "눈빛 맞추기": shows only the selected professor's neutral eyes in both input modes.
-// Only the original normalized target path is reused; no fixed professor video is loaded.
+// "눈빛 맞추기": with 심한뫼 교수님 it plays the real close-up of his eyes (IMG_6962.mov, cut into frames under
+// Resources/EyeMatch) and its reaction clips; with any other professor it shows that professor's neutral eyes.
+// The pink dot follows the direction extracted offline from the video's irises (ProfSimEyeTrack.txt).
 // Follow the pink dot with your gaze (the blue dot):
 // matching for MatchGoal seconds in total within MatchDuration clears the game and raises 호감도. Holding his gaze
 // for MatchShySeconds in one go makes him blush and say "...부끄럽습니다." Works with the webcam and the iPhone (StarGaze).
@@ -13,7 +14,10 @@ public partial class GameController
     const float MatchDuration = 25f;     // seconds of play
     const float MatchGoal = 10f;         // seconds matched in total to clear
     const float MatchShySeconds = 3f;    // one unbroken match this long → "부끄럽습니다"
-    const float MatchRadius = 130f;      // canvas px between the two dots that still counts as matching
+    const float MatchRadius = 130f;      // the drawn circle around the pink dot
+    // Matching counts once the blue dot comes reasonably close to the circle, not only inside it (webcam aim is rough).
+    const float MatchAssistRadius = 200f;
+    const float MatchPointerFollow = 18f;   // per second: how fast the drawn blue dot glides to each new gaze sample
     const float MatchGrace = .25f;       // a brief slip out of the circle doesn't break the streak
     const float MatchVideoFps = 30f;
     const float MatchMaxFrame = .5f;
@@ -25,8 +29,23 @@ public partial class GameController
     static readonly Color MatchPink = new Color(1f, .3f, .58f), MatchBlue = new Color(.18f, .45f, 1f);
     static readonly string[] MatchSlipLines = { "어디 보세요?", "집중하세요.", "제 눈 보세요." };
 
+    // 심한뫼 only: the clip's JPEG frames stay compressed (~9 MB); only the frame on screen is decoded, into one reused
+    // texture. Decoding all 207 up front froze the click frame and held ~350 MB of textures for the session.
+    byte[][] matchFrameBytes;
+    Texture2D matchFrameTexture;
+    int matchFrameShown = -1;
+    bool matchUseVideo;
+    // Frame ranges in IMG_6962 used as reaction clips (30 fps): looking away for a miss, looking straight ahead for a clear.
+    const int MatchAwayFrom = 18, MatchAwayTo = 80, MatchFrontFrom = 186, MatchFrontTo = 206;
+    Vector2 matchShownGaze;   // the drawn blue dot, gliding between gaze samples
+
     string matchProfessorName, matchPicture;
     Rect matchPortraitRect;
+    float matchPortraitScale = 1f;
+    // Other professors: pre-rendered looking-around frames (Tools/EyeAnim/make_eye_frames.py), when they exist.
+    Texture2D matchEyeAtlas;
+    RectInt matchEyeCrop;
+    int matchEyeRows, matchEyeColumns;
     Vector2 matchLeftEye, matchRightEye;
     Texture2D matchEyeFeather;
     Vector2[] matchTrack;
@@ -216,6 +235,19 @@ public partial class GameController
 
     bool LoadEyeMatchAssets()
     {
+        if (matchUseVideo && matchFrameBytes == null)
+        {
+            var frames = new List<byte[]>();
+            for (int i = 0; ; i++)
+            {
+                var asset = Resources.Load<TextAsset>($"EyeMatch/ProfSimEye_{i:000}");
+                if (asset == null) break;
+                frames.Add(asset.bytes);
+                Resources.UnloadAsset(asset);
+            }
+            if (frames.Count > 0) matchFrameBytes = frames.ToArray();
+            else { Debug.LogWarning("[eye match] video frames missing; showing the portrait instead"); matchUseVideo = false; }
+        }
         if (matchTrack != null) return true;
         var track = new List<Vector2>();
         var text = Resources.Load<TextAsset>("EyeMatch/ProfSimEyeTrack");
@@ -268,6 +300,39 @@ public partial class GameController
         matchActive = matchFinished = false;
         StopPlayerHeartLine();
         if (matchEyeFeather != null) { Destroy(matchEyeFeather); matchEyeFeather = null; }
+        if (matchFrameTexture != null) { Destroy(matchFrameTexture); matchFrameTexture = null; }
+        matchFrameShown = -1;
+    }
+
+    /// <summary>Video frame i (wraps), decoded into the shared texture only when it changes.</summary>
+    Texture2D MatchFrameAt(int i)
+    {
+        i = ((i % matchFrameBytes.Length) + matchFrameBytes.Length) % matchFrameBytes.Length;
+        if (matchFrameTexture == null)
+            matchFrameTexture = new Texture2D(2, 2, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp };
+        if (i != matchFrameShown) { matchFrameTexture.LoadImage(matchFrameBytes[i], false); matchFrameShown = i; }
+        return matchFrameTexture;
+    }
+
+    Texture2D MatchFrame(float played) => MatchFrameAt(Mathf.FloorToInt(played * MatchVideoFps));
+
+    /// <summary>The frame to show: the play clock during the game, then the reaction clip once it ends.</summary>
+    Texture2D MatchShownFrame(float now, bool counting)
+    {
+        if (!matchFinished) return MatchFrame(counting ? 0f : matchPlayed);
+        int from = matchCleared ? MatchFrontFrom : MatchAwayFrom, to = matchCleared ? MatchFrontTo : MatchAwayTo;
+        int length = Mathf.Max(1, to - from);
+        float t = (now - matchOutroAt) * MatchVideoFps;
+        // The miss clip plays once and holds the looked-away frame; the clear clip ping-pongs so the gaze stays on you.
+        int k = matchCleared ? Mathf.RoundToInt(Mathf.PingPong(t, length)) : Mathf.Min(Mathf.FloorToInt(t), length);
+        return MatchFrameAt(Mathf.Clamp(from + k, 0, matchFrameBytes.Length - 1));
+    }
+
+    /// <summary>The eyes on screen: 심한뫼's video, or the selected professor's photo.</summary>
+    void DrawMatchEyes(float now, bool counting)
+    {
+        if (!matchUseVideo) { DrawMatchPortrait(); return; }
+        if (NovelUI.Repaint) GUI.DrawTexture(MatchVideoRect, MatchShownFrame(now, counting), ScaleMode.StretchToFill);
     }
 
     void PrepareMatchPortrait()
@@ -278,6 +343,7 @@ public partial class GameController
         Professor selected = story.Professors[who];
         matchProfessorName = selected.Name;
         matchPicture = Professor.Picture(selected, who);
+        matchUseVideo = selected.Voice == "ShimHanmoe";   // the only professor with a recorded eye video
         float width, height;
         Vector2 left, right;
         if (ProfessorMatchEyes.TryGet(matchPicture, out var eyes))
@@ -297,8 +363,72 @@ public partial class GameController
         float scale = 400f / Mathf.Max(1f, Vector2.Distance(left, right));
         Vector2 origin = MatchEyeStrip.center - middle * scale;
         matchPortraitRect = new Rect(origin.x, origin.y, width * scale, height * scale);
+        matchPortraitScale = scale;
         matchLeftEye = origin + left * scale; matchRightEye = origin + right * scale;
         Load(matchPicture);
+        LoadMatchEyeFrames();
+    }
+
+    void LoadMatchEyeFrames()
+    {
+        matchEyeAtlas = null;
+        if (matchUseVideo) return;
+        var info = Resources.Load<TextAsset>("EyeAnim/" + matchPicture + "_Eyes");
+        var atlas = Resources.Load<Texture2D>("EyeAnim/" + matchPicture + "_EyeFrames");
+        if (info == null || atlas == null) return;
+        int x = 0, y = 0, w = 0, h = 0, rows = 0, columns = 0;
+        foreach (string line in info.text.Split('\n'))
+        {
+            string[] p = line.Trim().Split(' ');
+            if (p.Length == 5 && p[0] == "crop")
+            { int.TryParse(p[1], out x); int.TryParse(p[2], out y); int.TryParse(p[3], out w); int.TryParse(p[4], out h); }
+            else if (p.Length == 3 && p[0] == "grid") { int.TryParse(p[1], out rows); int.TryParse(p[2], out columns); }
+        }
+        if (w <= 0 || h <= 0 || rows < 2 || columns < 1) { Debug.LogWarning($"[eye match] bad eye frame info for {matchPicture}"); return; }
+        matchEyeAtlas = atlas;
+        matchEyeCrop = new RectInt(x, y, w, h);
+        matchEyeRows = rows; matchEyeColumns = columns;
+    }
+
+    /// <summary>Where the professor looks, -1..1 on each axis: the pink dot's place in its area while playing, ahead otherwise.</summary>
+    Vector2 MatchLook()
+    {
+        if (!matchActive || matchFinished || Time.unscaledTime < matchStartsAt || matchTrack == null) return Vector2.zero;
+        Vector2 t = MatchTarget(matchPlayed);
+        return new Vector2(Mathf.Clamp((t.x - MatchArea.center.x) / (MatchArea.width / 2f), -1f, 1f),
+            Mathf.Clamp((t.y - MatchArea.center.y) / (MatchArea.height / 2f), -1f, 1f));
+    }
+
+    /// <summary>Draws the eye frames over the portrait (inside the eye-strip group), blending the two nearest left-right steps.</summary>
+    void DrawMatchEyeFrames(Rect portrait)
+    {
+        if (matchEyeAtlas == null || !NovelUI.Repaint) return;
+        Vector2 look = MatchLook();
+        Rect dest = new Rect(portrait.x + matchEyeCrop.x * matchPortraitScale, portrait.y + matchEyeCrop.y * matchPortraitScale,
+            matchEyeCrop.width * matchPortraitScale, matchEyeCrop.height * matchPortraitScale);
+        float row = (look.x + 1f) * .5f * (matchEyeRows - 1);
+        int row0 = Mathf.Clamp(Mathf.FloorToInt(row), 0, matchEyeRows - 1), row1 = Mathf.Min(row0 + 1, matchEyeRows - 1);
+        int column = Mathf.Clamp(Mathf.RoundToInt((look.y + 1f) * .5f * (matchEyeColumns - 1)), 0, matchEyeColumns - 1);
+        DrawMatchEyeFrame(dest, row0, column, 1f);
+        float blend = row - row0;
+        if (row1 != row0 && blend > .01f) DrawMatchEyeFrame(dest, row1, column, blend);
+    }
+
+    void DrawMatchEyeFrame(Rect dest, int row, int column, float alpha)
+    {
+        // Atlas rows run top to bottom (left look first); texture coordinates start at the bottom. Filtering at a cell's
+        // edge blends in the neighbouring cell (the other side of the face), which showed as a thin line, so leave out
+        // a few texels on every side: the warp never reaches the crop edge, so the photo underneath matches there.
+        const float Inset = 3f;
+        float tw = matchEyeAtlas.width, th = matchEyeAtlas.height;
+        Rect uv = new Rect((float)column / matchEyeColumns + Inset / tw, 1f - (row + 1f) / matchEyeRows + Inset / th,
+            1f / matchEyeColumns - 2f * Inset / tw, 1f / matchEyeRows - 2f * Inset / th);
+        float sx = dest.width / matchEyeCrop.width * Inset, sy = dest.height / matchEyeCrop.height * Inset;
+        dest = new Rect(dest.x + sx, dest.y + sy, dest.width - 2f * sx, dest.height - 2f * sy);
+        Color before = GUI.color;
+        GUI.color = new Color(before.r, before.g, before.b, before.a * alpha);
+        GUI.DrawTextureWithTexCoords(dest, matchEyeAtlas, uv, true);
+        GUI.color = before;
     }
 
     void DrawMatchPortrait()
@@ -309,6 +439,7 @@ public partial class GameController
         Rect local = matchPortraitRect;
         local.position -= MatchEyeStrip.position;
         GUI.DrawTexture(local, photo, ScaleMode.StretchToFill, true);
+        DrawMatchEyeFrames(local);
         GUI.EndGroup();
         DrawMatchEyeFeather();
     }
@@ -379,6 +510,8 @@ public partial class GameController
         if (valid)
         {
             matchGaze = new Vector2(Mathf.Clamp(gaze.x, 0f, 1280f), Mathf.Clamp(gaze.y, 0f, 900f));
+            // The tracker updates ~10 times a second; glide the drawn dot so it moves continuously instead of jumping.
+            matchShownGaze = matchHasGaze ? Vector2.Lerp(matchShownGaze, matchGaze, 1f - Mathf.Exp(-MatchPointerFollow * raw)) : matchGaze;
             matchHasGaze = true;
         }
         if (now < matchStartsAt) return;   // countdown
@@ -386,7 +519,7 @@ public partial class GameController
         float played = Mathf.Min(dt, now - matchStartsAt);
         matchPlayed += played;
 
-        bool inside = !blinking && (matchGaze - MatchTarget(matchPlayed)).sqrMagnitude <= MatchRadius * MatchRadius;
+        bool inside = !blinking && (matchGaze - MatchTarget(matchPlayed)).sqrMagnitude <= MatchAssistRadius * MatchAssistRadius;
         if (inside && !matchWasInside) matchEnterAt = now;   // the dots just met: ripple + heart
         matchWasInside = inside;
         if (inside || blinking)
@@ -617,17 +750,23 @@ public partial class GameController
             return;
         }
 
+        bool counting = matchActive && now < matchStartsAt;
         if (matchManual && !matchFinished)
         {
-            DrawMatchPortrait();
+            DrawMatchEyes(now, counting);
             DrawManualMatch();
             DrawPlayerHeartLine(now);
             return;
         }
-        bool counting = matchActive && now < matchStartsAt;
-        DrawMatchPortrait();
+        DrawMatchEyes(now, counting);
         float shy = matchFinished && matchCleared ? Mathf.Clamp01((now - matchShyAt) / .6f) : Mathf.Clamp01(1f - (now - matchShyAt) / 2.6f);
-        if (shy > 0f && GameSettings.Effects)
+        if (shy > 0f && GameSettings.Effects && matchUseVideo)
+        {
+            // Blush on both cheeks under the eyes in the video.
+            DrawMatchBlush(new Rect(MatchVideoRect.x + 190, MatchVideoRect.y + 235, 340, 150), shy);
+            DrawMatchBlush(new Rect(MatchVideoRect.x + 670, MatchVideoRect.y + 235, 340, 150), shy);
+        }
+        else if (shy > 0f && GameSettings.Effects)
         {
             // Keep the reaction inside the eye strip; no detached cheek effect below the crop.
             GUI.BeginGroup(MatchEyeStrip);
@@ -645,7 +784,9 @@ public partial class GameController
         if (matchFinished)
         {
             if (now < matchResultAt && now - matchOutroAt > .5f)
-                NovelUI.Label(new Rect(0, MatchVideoRect.yMax - 10, 1280, 40), matchCleared ? "(눈가가 붉어진다)" : "(잠시 말이 없어진다)", NovelUI.Soft, 22,
+                NovelUI.Label(new Rect(0, MatchVideoRect.yMax - 10, 1280, 40), matchUseVideo
+                        ? (matchCleared ? "(볼이 빨개진다)" : "(시선을 돌리며 한숨)")
+                        : (matchCleared ? "(눈가가 붉어진다)" : "(잠시 말이 없어진다)"), NovelUI.Soft, 22,
                     NovelUI.Alpha(matchCleared ? NovelUI.DeepPink : NovelUI.Plum, Mathf.Clamp01((now - matchOutroAt - .5f) / .4f)), TextAnchor.MiddleCenter, FontStyle.Bold);
             DrawEyeMatchSpeech(now);
             if (now >= matchResultAt) DrawEyeMatchResult(now);
@@ -669,7 +810,10 @@ public partial class GameController
         if (!counting && matchActive)
         {
             Vector2 t = MatchTarget(matchPlayed);
-            bool on = matchHasGaze && !matchLost && (matchGaze - t).sqrMagnitude <= MatchRadius * MatchRadius;
+            bool on = matchHasGaze && !matchLost && (matchGaze - t).sqrMagnitude <= MatchAssistRadius * MatchAssistRadius;
+            // Close enough but not yet on: a faint outer ring shows how near counts.
+            if (!on) NovelUI.Ring(new Rect(t.x - MatchAssistRadius, t.y - MatchAssistRadius, MatchAssistRadius * 2, MatchAssistRadius * 2),
+                NovelUI.Alpha(MatchPink, .15f), MatchAssistRadius, 2);
             NovelUI.Ring(new Rect(t.x - MatchRadius, t.y - MatchRadius, MatchRadius * 2, MatchRadius * 2), NovelUI.Alpha(MatchPink, on ? .9f : .35f), MatchRadius, on ? 5 : 3);
             if (on)
             {
@@ -700,7 +844,7 @@ public partial class GameController
             }
             if (matchHasGaze && !on)
             {
-                Vector2 g = matchGaze;
+                Vector2 g = matchShownGaze;
                 float alpha = matchLost ? .35f : 1f;
                 NovelUI.Fill(new Rect(g.x - 26, g.y - 26, 52, 52), NovelUI.Alpha(MatchBlue, .22f * alpha), 26);
                 NovelUI.Fill(new Rect(g.x - 14, g.y - 14, 28, 28), NovelUI.Alpha(MatchBlue, alpha), 14);

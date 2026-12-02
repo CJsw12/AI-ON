@@ -88,6 +88,10 @@ Get-UnityConsole -Level error -Tail 20; Invoke-UnityEval 'return UnityEditor.Edi
 
 두 시선 게임에서 심박이 기준 대비 +6/+12bpm(기회 순간 −3) 상승하면 '나' 속마음이 표시되며 점수에는 영향이 없다. `Tools/WearOS/Send-FakeHeartRate.ps1 -Pattern ramp`로 확인한다.
 
+**교수 눈 움직임 프레임** (`Tools/EyeAnim/make_eye_frames.py`, 눈빛 맞추기): 교수 기본 사진에서 MediaPipe로 눈을 찾아 시선 방향별 27프레임(좌우 9 × 위아래 3)을 왜곡으로 만들어 `Assets/Resources/EyeAnim/<사진키>_EyeFrames.jpg`·`_Eyes.txt`로 저장한다.
+실행 `uv run --python 3.12 --with mediapipe --with opencv-python-headless --with numpy python Tools/EyeAnim/make_eye_frames.py Professor<이름>Transparent ...`. 얼굴이 작으면 `ProfessorMatchEyes.cs` 눈 위치로 확대해 다시 찾는다.
+새 이미지는 Unity가 `.meta`를 만든 뒤 `nPOTScale 0`·`enableMipMap 0`·`wrapU/V 1`로 바꾼다(`Tests/EyeAnimFrames.Tests.ps1`가 검사). 심한뫼는 실제 영상을 쓰므로 만들지 않는다.
+
 **Gaze Lab**: Play → 시선 추적 테스트 → 연결·보정 → `움직이는 공 · 로그` → 경로·주기·시간·실험 이름 → 기록, 노란 공만 본다. 로그 `Logs/GazeLab/`, 분석 `Tools/Analyze-GazeLab.ps1 [-Iterations 10] [-Csv <파일> -WindowSeconds 10000]`. 같은 장치·자세·보정·경로의 baseline과만 비교하고, `metrics_available=false`는 오차 0이 아니다.
 
 **iPhone 시선 연결** (VTube Studio, 장애는 `docs/plans/iPhone-Gaze-Handoff.md`): Wi-Fi는 iPhone 앱 `3rd Party PC Clients` 켜기 → Unity 시선 테스트 → iPhone 추적 → **iPhone의 Wi-Fi IPv4**와 앱 포트(보통 21412) → 보정. PC 수신은 UDP 11125, 같은 로컬망 필요(게스트 Wi-Fi·AP 격리·VPN·방화벽 Block 확인, 방화벽 전체를 끄지 않음). USB는 Apple Devices와 VTube Studio PC 앱 → 양쪽 Connect USB(iPhone 먼저) → PC 앱 `Allow Plugin API access`(보통 8001) → Unity에서 연결 후 `AI-ON Gaze Test` 허용(실기 미검증). 무료 버전은 5분 뒤 끊길 수 있다.

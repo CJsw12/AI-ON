@@ -20,13 +20,14 @@ public class CoffeeOrder : MiniGame
     public CoffeeOrder(int professor, MiniGameTheme theme, bool practice = false) : base(theme)
     {
         orders = new[] { "교수님 · 오늘의 주문", Customer(theme, 0) + " · 두 번째 주문", Customer(theme, 1) + " · 마지막 주문" };
-        recipes = new[] { MakeRecipe(professor, 0, practice), MakeRecipe(professor, 1, practice), MakeRecipe(professor, 2, practice) };
+        recipes = new[] { MakeRecipe(professor, 0, practice, Major), MakeRecipe(professor, 1, practice, Major), MakeRecipe(professor, 2, practice, Major) };
         roundStartedAt = Now;
     }
     static string Customer(MiniGameTheme theme, int i) => theme.Customers != null && i < theme.Customers.Length ? theme.Customers[i] : "동기";
-    static int[] MakeRecipe(int professor, int round, bool practice)
+    static int[] MakeRecipe(int professor, int round, bool practice, bool major)
     {
-        int length = round == 0 ? Random.Range(3, 5) : round == 1 ? Random.Range(4, 6) : 6;
+        // Majors get one more ingredient per order (4-5 / 5-6 / 7, still within the 8-pour cup).
+        int length = (round == 0 ? Random.Range(3, 5) : round == 1 ? Random.Range(4, 6) : 6) + (major ? 1 : 0);
         int[] recipe = new int[length];
         for (int i = 0; i < recipe.Length; i++) recipe[i] = Random.Range(0, Names.Length);
         string key = "AION.Coffee.LastOrder." + professor + "." + round;
@@ -71,6 +72,8 @@ public class CoffeeOrder : MiniGame
             roundStartedAt = now;
         }
         GUI.Label(new Rect(100, 120, 1080, 35), "주문 " + (round + 1) + "/3   ·   남은 시간 " + Mathf.CeilToInt(Real(endsAt - now)) + "초", body);
+        // Right of the status line, above the order card (y 195).
+        DrawModeTag(700, 121, "재료가 한 개씩 더 많아요");
         Rect cupRect = new Rect(200, 200, 260, 300);
         float age = now - pourStartedAt;
         float shake = GameSettings.Effects && age < .3f ? Mathf.Sin(age * 65) * (1 - age / .3f) * 4 : 0;

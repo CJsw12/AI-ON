@@ -2,27 +2,29 @@ using UnityEngine;
 
 // 믹싱 콘솔: 보컬·기타·베이스·드럼 네 채널 페이더를 브리프대로 맞춘다.
 // 세 라운드, 라운드마다 조건 세 개와 제한 시간. 지켜진 조건 수로 점수를 매긴다.
+// 비전공자는 페이더마다 조건을 모두 지키는 예시 위치(목표 표시)를 보고, 전공자는 브리프 문장만 보고 판단한다.
 public class MixingBoard : MiniGame
 {
     static readonly string[] Channels = { "보컬", "기타", "베이스", "드럼" };
     class Rule { public string Text; public System.Func<int[], bool> Ok; }
-    class Brief { public string Note; public Rule[] Rules; }
+    // Target is one level per channel that meets all three rules; only non-majors see it as marks on the faders.
+    class Brief { public string Note; public Rule[] Rules; public int[] Target; }
     static bool Loudest(int[] v, int c) { for (int i = 0; i < 4; i++) if (i != c && v[i] >= v[c]) return false; return true; }
     static readonly Brief[] Briefs = {
-        new Brief { Note = "1곡 · 잔잔한 발라드", Rules = new[] {
+        new Brief { Note = "1곡 · 잔잔한 발라드", Target = new[] { 8, 6, 4, 3 }, Rules = new[] {
             new Rule { Text = "보컬이 가장 크게", Ok = v => Loudest(v, 0) },
             new Rule { Text = "기타는 베이스보다 크게", Ok = v => v[1] > v[2] },
             new Rule { Text = "드럼은 4 이하로 작게", Ok = v => v[3] <= 4 } } },
-        new Brief { Note = "2곡 · 신나는 록 간주", Rules = new[] {
+        new Brief { Note = "2곡 · 신나는 록 간주", Target = new[] { 4, 6, 5, 8 }, Rules = new[] {
             new Rule { Text = "드럼이 가장 크게", Ok = v => Loudest(v, 3) },
             new Rule { Text = "기타는 보컬보다 크게", Ok = v => v[1] > v[0] },
             new Rule { Text = "베이스는 3 이상", Ok = v => v[2] >= 3 } } },
-        new Brief { Note = "3곡 · 거리 버스킹 후렴", Rules = new[] {
+        new Brief { Note = "3곡 · 거리 버스킹 후렴", Target = new[] { 8, 5, 5, 4 }, Rules = new[] {
             new Rule { Text = "보컬이 가장 크게", Ok = v => Loudest(v, 0) },
             new Rule { Text = "드럼은 베이스보다 조금(1~2칸) 작게", Ok = v => v[2] - v[3] >= 1 && v[2] - v[3] <= 2 },
             new Rule { Text = "기타와 베이스는 같은 크기", Ok = v => v[1] == v[2] } } }
     };
-    const float RoundTime = 25f;
+    const float RoundTime = 25f;   // Same for both modes: the major difference is the missing target marks, not speed.
     const int Steps = 10;
     const float TrackY = 270, TrackH = 360;
     enum State { Instructions, Mixing, Feedback, Completed }
@@ -103,7 +105,9 @@ public class MixingBoard : MiniGame
         NovelUI.Label(new Rect(160, 168, 950, 35), head, NovelUI.Round, 21, NovelUI.Berry);
         if (state == State.Instructions)
         {
-            NovelUI.Label(new Rect(175, 240, 930, 260), "오른쪽 브리프대로 네 채널의 볼륨을 맞추세요.\n페이더(세로 막대)를 누르거나 끌어서 0~10으로 조절해요.\n다 맞췄으면 \"믹스 확정\"을 누르세요. 시간이 다 되면 그대로 제출돼요.\n세 곡, 곡마다 조건 세 개를 몇 개 지켰는지로 점수가 나와요.", NovelUI.Soft, 23, NovelUI.Berry);
+            NovelUI.Label(new Rect(175, 240, 930, 260), "오른쪽 브리프대로 네 채널의 볼륨을 맞추세요.\n페이더(세로 막대)를 누르거나 끌어서 0~10으로 조절해요.\n다 맞췄으면 \"믹스 확정\"을 누르세요. 시간이 다 되면 그대로 제출돼요.\n세 곡, 곡마다 조건 세 개를 몇 개 지켰는지로 점수가 나와요.\n"
+                + (Major ? "목표 위치 표시는 없어요. 브리프 문장만 보고 판단해요." : "페이더 옆 ◀ 표시는 조건을 모두 지키는 예시 위치예요."), NovelUI.Soft, 23, NovelUI.Berry);
+            DrawModeTag(175, 500, "목표 표시 없이 맞춰요");
             if (GUI.Button(new Rect(440, 560, 400, 75), "시작하기", button)) StartRound();
             return;
         }
@@ -118,6 +122,13 @@ public class MixingBoard : MiniGame
             // Fader track with ticks, a level meter beside it and the knob.
             Box(new Rect(t.x + 20, t.y, 10, t.height), NovelUI.Alpha(NovelUI.Plum, .25f));
             for (int s = 0; s <= Steps; s++) Box(new Rect(t.x + 8, t.y + t.height - s * TrackH / Steps - 1, 34, 2), NovelUI.Alpha(NovelUI.Plum, s % 5 == 0 ? .5f : .2f));
+            if (!Major)
+            {
+                // Non-major hint: a band across the track at the example level and a ◀ beside the meter. The knob covers it once matched.
+                float ty = t.y + t.height - Briefs[round].Target[c] * TrackH / Steps;
+                Box(new Rect(t.x - 10, ty - 3, 86, 6), NovelUI.Alpha(NovelUI.DeepPink, .55f));
+                NovelUI.Label(new Rect(t.x + 74, ty - 14, 24, 28), "◀", NovelUI.Round, 18, NovelUI.DeepPink, TextAnchor.MiddleCenter);
+            }
             float bounce = level[c] == 0 ? 0 : .8f + .2f * Mathf.Abs(Mathf.Sin(Now * (5 + c * 1.7f) + c));
             float meter = level[c] / (float)Steps * bounce * TrackH;
             Box(new Rect(t.x + 58, t.y, 14, t.height), NovelUI.Alpha(NovelUI.Plum, .12f));

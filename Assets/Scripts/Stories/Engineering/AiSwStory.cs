@@ -143,22 +143,22 @@ public static class AiSwStory
         "나: 모르는 건 더 많아졌는데, 해 보고 싶은 것도 생겼어요.\n교수님: 그럼 제대로 배운 겁니다.\n나: 다음 학기도 잘 부탁드립니다.\n처음 길을 잃었던 곳에 다시 만나고 싶은 사람들이 생겼다."
     };
 
-    static readonly MiniGameTheme Cards = new MiniGameTheme { Kind = MiniGameKind.Cards, Title = "용어 카드 짝맞추기", Place = "ConvenienceStore", Note = "챕터 2 · 편의점 창가에서 용어 카드로 복습",
+    static readonly MiniGameTheme Cards = new MiniGameTheme { Kind = MiniGameKind.Cards, Title = "용어 카드 짝맞추기", Place = "ConvenienceStore", Note = "챕터 2 · 편의점 창가에서 용어 카드로 복습", Intro = "컴퓨터공학과에서는 변수, 배열, 함수 같은 용어를 정확히 알아야 코드를 읽고 쓸 수 있어요. 오늘은 용어와 뜻을 짝지어 복습해 봐요.", Outro = "1학년 프로그래밍기초에서 이 용어들을 직접 코드로 써 보며 과제를 풀어요.",
         Replies = new[] {
             new[] { "…많이 틀렸네요. 카드 두고 가요. 내일 다시 봐요.", "반은 맞혔네요. …나쁘지 않아요. 나머지만 다시 봐요.", "다 맞았네요. …뭐, 복습한 티는 나요." },
             new[] { "괜찮아요! 첫 판은 원래 튜토리얼이에요. 바나나우유는 수업료라 치고, 한 판 더 가요!", "오, 절반 넘게 맞혔네요! 이 정도면 용어 도감 50% 달성이에요. 나머지도 수집해 봐요!", "올클리어! 용어 도감 100% 완성이네요. 바나나우유는 동기가 사는 걸로!" }
         } };
-    static readonly MiniGameTheme Loop = new MiniGameTheme { Kind = MiniGameKind.BugHunt, Title = "반복문 버그 사냥", Place = "ComputerLab", Note = "챕터 3 · 실습실에서 반복문 버그 줄 찾기",
+    static readonly MiniGameTheme Loop = new MiniGameTheme { Kind = MiniGameKind.BugHunt, Title = "반복문 버그 사냥", Place = "ComputerLab", Note = "챕터 3 · 실습실에서 반복문 버그 줄 찾기", Intro = "컴퓨터공학과에서는 코드가 왜 틀리게 도는지 찾아 고치는 디버깅을 자주 해요. 오늘은 반복문 속 버그 줄을 직접 찾아봐요.", Outro = "1학년 프로그래밍실습에서 매주 코드를 짜고 오류를 직접 고쳐 제출해요.",
         Replies = new[] {
             new[] { "못 찾았네요. 조건부터 다시 읽어요. …급하게 보니까 그래요.", "몇 개는 찾았네요. …보는 눈은 있어요. 나머지는 천천히 찾아봐요.", "다 잡았네요. …제가 말한 거 듣긴 했나 보네요." },
             new[] { "앗, 이번 판은 버그 쪽이 이겼네요! 괜찮아요, 버그는 원래 리스폰이 빠른 몹이에요. 한 판 더!", "몇 마리는 잡았네요! 남은 놈들은 조건문 뒤에 숨어 있어요. 다음엔 거기부터 수색!", "퍼펙트 클리어! 버그 헌터 칭호 획득이에요. 이 정도면 랭킹 1위 아닌가요?" }
         } };
-    static readonly MiniGameTheme Coffee = new MiniGameTheme { Kind = MiniGameKind.Coffee, Title = "발표 전날 과방 커피", Place = "DeptLounge", Note = "챕터 5 · 과방 커피 머신으로 주문서대로 만들기", Customers = new[] { "팀원", "발표 담당 동기" },
+    static readonly MiniGameTheme Coffee = new MiniGameTheme { Kind = MiniGameKind.Coffee, Title = "발표 전날 과방 커피", Place = "DeptLounge", Note = "챕터 5 · 과방 커피 머신으로 주문서대로 만들기", Customers = new[] { "팀원", "발표 담당 동기" }, Intro = "컴퓨터공학과의 팀 프로젝트는 요구사항 명세서대로 기능을 정확히 만드는 게 핵심이에요. 오늘은 주문서를 명세서라 생각하고 그대로 만들어 봐요.", Outro = "2학년 소프트웨어공학에서 요구사항 명세를 쓰고 팀으로 프로그램을 만들어요.",
         Replies = new[] {
             new[] { "…이거 제가 시킨 거 아닌데요. 됐어요, 마실게요.", "제 건 맞네요. …다른 건 주문서 다시 봐요.", "다 맞네요. …커피는 잘 타네요. 고마워요." },
             new[] { "어… 이건 제 주문이 아닌데요? 하하, 랜덤 박스 뽑은 기분이에요. 이것도 맛있어요!", "제 커피는 완벽해요! 동기 것만 살짝 다른 버전으로 패치됐네요.", "주문 전부 완벽! 버그 없는 커피, 이게 바로 무결점 빌드죠!" }
         } };
-    static readonly MiniGameTheme Lecture = new MiniGameTheme { Kind = MiniGameKind.Lecture, Title = "주제 선택형 전공 강의", Place = "ComputerLab", Note = "챕터 4 · 자료구조·알고리즘·컴퓨터 기초 중 골라 퀴즈 풀기", Replies = AiSwLectures.Replies };
+    static readonly MiniGameTheme Lecture = new MiniGameTheme { Kind = MiniGameKind.Lecture, Title = "주제 선택형 전공 강의", Place = "ComputerLab", Note = "챕터 4 · 자료구조·알고리즘·컴퓨터 기초 중 골라 퀴즈 풀기", Intro = "컴퓨터공학과에서는 자료구조와 알고리즘으로 데이터를 빠르게 다루는 법을 배워요. 오늘은 궁금한 주제를 골라 짧은 강의와 퀴즈를 풀어 봐요.", Outro = "2학년 자료구조 수업에서 스택, 큐, 트리를 직접 구현하고 성능을 비교해요.", Replies = AiSwLectures.Replies };
 
     // Scores and replies follow the twelve slots; null rows are quizzes or minigames.
     // 심한뫼 likes quiet effort, owning mistakes and working things out alone; 이명희 likes curiosity and company.

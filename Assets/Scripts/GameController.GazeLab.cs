@@ -87,7 +87,8 @@ public partial class GameController
             var f = gazeLabWebcamFeatures;
             r.eye = new Vector2((float)f[0], (float)f[1]); r.head = new Vector2((float)f[2], (float)f[3]);
             r.look = new Vector2((float)f[4], (float)f[5]);
-            r.hasRaw = webcamMapper.Ready && r.face && r.fresh;
+            // In head+eye mode the eye-only mapper is not the pointer, so it has no "raw" prediction to log.
+            r.hasRaw = !webcamHeadEyeMode && webcamMapper.Ready && r.face && r.fresh;
             if (r.hasRaw) r.raw = Vector2.Scale(webcamMapper.PredictUnclamped(f), new Vector2(1280, 900));
         }
         return r;
@@ -120,9 +121,11 @@ public partial class GameController
         { gazeLabMessage = "먼저 추적 장치를 연결하고 화면 보정을 완료해 주세요."; return; }
         try
         {
-            string model = (gazeUseIphone ? iphoneMapper : webcamMapper).ModelName;
+            bool headEye = !gazeUseIphone && webcamHeadEyeMode;
+            string model = headEye ? "head-eye" :(gazeUseIphone ? iphoneMapper : webcamMapper).ModelName;
             gazeLabSession = new GazeLabSession(GazeLabDirectory, gazeUseIphone ? (iphoneUseUsb ? "iphone-usb" : "iphone-udp") : "webcam",
-                gazeLabPath, gazeLabPeriod, gazeLabDuration, gazeLabRevision + " | " + model, (gazeUseIphone ? iphoneMapper : webcamMapper).Save());
+                gazeLabPath, gazeLabPeriod, gazeLabDuration, gazeLabRevision + " | " + model,
+                headEye ? webcamHeadEye.Describe() : (gazeUseIphone ? iphoneMapper : webcamMapper).Save());
             gazeLabRecording = true; gazeLabPaused = false; gazeLabElapsed = -3;
             gazeLabNextPublish = 0; gazeLabLastObservedSequence = long.MinValue;
             gazeLabTrailCount = gazeLabTrailAt = 0;

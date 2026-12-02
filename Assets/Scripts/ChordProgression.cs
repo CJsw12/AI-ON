@@ -15,7 +15,7 @@ public class ChordProgression : MiniGame
             Blanks = new[] { 1 }, Wrong = new[] { new[] { "Dm", "F" } },
             Why = new[] { "G장조의 V는 D(레·파#·라) 장화음이에요." } },
         new Song { Key = "C장조", Name = "vi – ii – V – I · 4도 진행", Bars = new[] { "Am", "Dm", "G", "C" },
-            Hint = "4도 진행: 근음이 4도씩 올라가요 (라 → 레 → 솔 → 도)",
+            Hint = "C장조 다이어토닉: C  Dm  Em  F  G  Am  Bdim  ·  근음이 4도씩 올라가요",
             Blanks = new[] { 1, 3 }, Wrong = new[] { new[] { "D", "E" }, new[] { "Cm", "B♭" } },
             Why = new[] { "라에서 4도 위는 레, C장조의 ii는 Dm이에요.", "솔에서 4도 위는 도, 으뜸화음 C로 끝나요." } },
         new Song { Key = "F장조", Name = "I – IV – V – I · 기본 세 코드", Bars = new[] { "F", "B♭", "C", "F" },
@@ -39,6 +39,22 @@ public class ChordProgression : MiniGame
         new[] { "코드를 감으로 골랐습니다. 조성의 다이어토닉 코드부터 적어 두고 시작하세요.", "절반은 맞았습니다. 장화음과 단화음이 몇 번째 자리에 오는지 다시 확인하세요.", "정확합니다. 이 정도면 자작곡 코드 진행을 직접 짤 수 있습니다." },
         new[] { "괜찮아요! 코드는 외우는 것보다 쳐 보는 게 빨라요. 같이 쳐 봐요.", "반은 맞았어요! vi가 왜 살짝 슬픈지, 들어 보면 바로 알죠!", "완벽해요! 이제 후렴 코드는 둘이 직접 짜도 되겠어요!" }
     };
+
+    // The Roman numeral for a bar, read from the song name ("I – V – vi – IV · …").
+    static string Numeral(Song s, int bar)
+    {
+        string[] parts = s.Name.Split('·')[0].Split('–');
+        return bar < parts.Length ? parts[bar].Trim() : "";
+    }
+    // Scale degree (1-7) of a Roman numeral, ignoring case and a trailing °.
+    static int Degree(string numeral)
+    {
+        switch (numeral.ToLowerInvariant().TrimEnd('°'))
+        {
+            case "i": return 1; case "ii": return 2; case "iii": return 3; case "iv": return 4;
+            case "v": return 5; case "vi": return 6; case "vii": return 7; default: return 0;
+        }
+    }
 
     void Prepare()
     {
@@ -88,6 +104,7 @@ public class ChordProgression : MiniGame
         if (state == State.Instructions)
         {
             NovelUI.Label(new Rect(175, 240, 930, 260), "네 마디 코드 진행에 빈칸이 있어요.\n위에 적힌 조성과 진행 이름(I–V–vi–IV, ii–V–I 등)을 보고\n빈칸에 들어갈 코드를 세 개 중에서 고르세요.\n로마 숫자는 조성의 몇 번째 음에서 시작하는 화음인지 뜻해요.\n대문자는 장화음, 소문자는 단화음이에요.", NovelUI.Soft, 23, NovelUI.Berry);
+            DrawModeTag(175, 500, "코드표 힌트 없음");
             if (GUI.Button(new Rect(440, 560, 400, 75), "시작하기", button)) Prepare();
             return;
         }
@@ -95,7 +112,8 @@ public class ChordProgression : MiniGame
 
         Song s = Songs[song];
         NovelUI.Label(new Rect(170, 210, 940, 40), s.Key + "  ·  " + s.Name, NovelUI.Round, 26, NovelUI.Plum);
-        NovelUI.Label(new Rect(170, 250, 940, 32), s.Hint, NovelUI.Soft, 19, NovelUI.Plum);
+        // Majors work out the chords without the diatonic chart line.
+        if (!Major) NovelUI.Label(new Rect(170, 250, 940, 32), s.Hint, NovelUI.Soft, 19, NovelUI.Plum);
         int now = s.Blanks[blank];
         for (int b = 0; b < 4; b++)
         {
@@ -115,7 +133,10 @@ public class ChordProgression : MiniGame
             NovelUI.Label(r, options[i], NovelUI.Round, 36, NovelUI.Berry, TextAnchor.MiddleCenter);
             if (state == State.Asking && GUI.Button(r, GUIContent.none, GUIStyle.none)) { NovelUI.Sound?.Invoke("Select"); Pick(i); }
         }
-        string line = state == State.Asking ? (now + 1) + "마디에 어울리는 코드를 골라요." : s.Why[blank];
+        // Non-majors get a pointer from the bar number to the matching Roman numeral in the song name.
+        string line = state != State.Asking ? s.Why[blank]
+            : Major ? (now + 1) + "마디에 어울리는 코드를 골라요."
+            : (now + 1) + "마디는 " + Numeral(s, now) + " → 위 목록의 " + Degree(Numeral(s, now)) + "번째 코드를 골라요.";
         NovelUI.Label(new Rect(170, 575, 940, 60), line, NovelUI.Round, 24, NovelUI.Berry, TextAnchor.MiddleCenter);
         if (state == State.Feedback && GUI.Button(new Rect(440, 655, 400, 65), song == Songs.Length - 1 && blank == Songs[song].Blanks.Length - 1 ? "결과 보기" : "다음 문제", button)) Next();
     }

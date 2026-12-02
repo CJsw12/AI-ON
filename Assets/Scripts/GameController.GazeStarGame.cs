@@ -154,7 +154,8 @@ public partial class GameController
         starCaught++;
         starPopAt = now;
         starPopPos = starTarget;
-        if (elapsed <= StarMoveAfter && starGazeCount >= 3 && (gazeUseIphone || webcamFitted))
+        // Drift anchors adjust the eye-only mapper; the head+eye pointer has no drift term, so skip it there.
+        if (elapsed <= StarMoveAfter && starGazeCount >= 3 && (gazeUseIphone || webcamFitted && !webcamHeadEyeMode))
         {
             Vector2 miss = starGazeSum / starGazeCount;
             float variance = Mathf.Max(0f, starGazeSquareSum / starGazeCount - miss.sqrMagnitude);

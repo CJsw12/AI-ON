@@ -79,6 +79,8 @@ public static class ArchitectureStory
             Stat = 's',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Timing, Title = "폼보드 벽 자르기", Place = "Classroom", Note = "챕터 1 · 커터칼을 10 cm에서 멈춰 모형 벽 자르기",
+                Intro = "건축학과에서는 건물을 1:100, 1:50처럼 줄인 모형으로 만들어 공간을 확인해요. 오늘은 1:10 모형 벽을 정확한 길이로 잘라 봐요.",
+                Outro = "1학년 기초설계 스튜디오에서 폼보드로 매주 모형을 만들고 크리틱을 받아요.",
                 Header = "FOAM BOARD CUT", Rule = "1:10 모형 벽 길이 10 cm · 넘치면 벽 모서리가 안 맞습니다",
                 Counter = "{0} cm", Running = "칼날 진행 중 · 10 cm에서 정지", Button = "■  칼 멈추기",
                 Instructions = "칼날이 10 cm에 닿는 순간 멈추세요.\n처음 한 번 연습한 뒤 세 단계에 도전합니다.\n마지막 단계는 8 cm부터 눈금이 숨겨집니다.",
@@ -122,6 +124,8 @@ public static class ArchitectureStory
             Stat = 't',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Coffee, Title = "카페 동선 체험", Place = "CampusCafe", Note = "챕터 3 · 바 안쪽에서 주문대로 커피 내리며 동선 보기", Customers = new[] { "손님", "단골손님" },
+                Intro = "건축학과에서는 사람이 공간 안에서 움직이는 길, 즉 동선을 관찰해 설계에 반영해요. 오늘은 카페 바 안에서 직접 움직이며 동선을 느껴 봐요.",
+                Outro = "설계 스튜디오에서 실제 장소를 답사하고 동선 분석 다이어그램을 그려 발표해요.",
                 Replies = new[] {
                     new[] { "이건 제 아메리카노가 아니군요. 창의적인 해석입니다. 동선이 꼬이면 사람도 꼬입니다. 도면에 적으세요.", "제 커피는 맞았습니다. 나머지는 바쁠 때 몇 걸음 헤맸는지 세어 보세요.", "전부 정확합니다. 솔직히 놀랐습니다. 바 안쪽 동선이 왜 짧은지 몸으로 알았겠군요." },
                     new[] { "어머, 제 라떼가 다른 걸로 왔네요. 괜찮아요, 데이지는 않았죠? 동선은 제대로 체험했어요.", "제 라떼 정말 맛있어요. 고마워요. 계속 서 있었는데 다리는 안 아파요?", "주문 전부 완벽해요! 고생했어요. 학생 것도 한 잔 내려서 마셔요." }
@@ -168,6 +172,8 @@ public static class ArchitectureStory
             Stat = 'q',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Cards, Title = "밤샘 스튜디오 용어 퀴즈", Place = "Classroom", Note = "챕터 5 · 밤샘 스튜디오에서 건축 용어와 뜻 짝 맞추기",
+                Intro = "건축학과에서는 평면도, 단면도, 입면도로 하나의 건물을 여러 방향에서 그려 설명해요. 오늘은 도면 용어와 뜻을 짝지어 봐요.",
+                Outro = "1학년 건축제도 수업에서 자와 CAD로 평면도와 단면도를 직접 그려요.",
                 Pairs = new[,] {
                     { "축척", "실제 크기를 줄여 나타낸 비율" },
                     { "평면도", "수평으로 잘라 위에서 내려다본 그림" },

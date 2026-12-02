@@ -33,7 +33,16 @@ public abstract class MiniGame
         if (GUI.Button(new Rect(440, 675, 400, 55), "확인했어요 · 계속하기", button)) CloseReview();
     }
     protected readonly MiniGameTheme Theme;
+    // Whether this run is a major's (experienced). Both launch sites set Easy (= non-major) right before creating the game,
+    // so it is read once here and usable in every constructor. Majors get a slightly harder rule per game (2026-12-02).
+    protected readonly bool Major = !Easy;
     protected MiniGame(MiniGameTheme theme) { Theme = theme; }
+
+    /// <summary>A small "전공자 모드 · …" / "비전공자 모드" tag for a game's start screen, so the difference is visible.</summary>
+    protected void DrawModeTag(float x, float y, string majorRule)
+    {
+        NovelUI.Pill(x, y, 32, Major ? "전공자 모드 · " + majorRule : "비전공자 모드 · 시간이 넉넉해요", Major ? NovelUI.Pink : NovelUI.Mint, NovelUI.Berry, 17);
+    }
     public string Title => Theme.Title;
     public abstract string[][] Replies { get; }   // [professor][Delta]; use Theme.Replies when the faculty sets it.
     // Whether the result counts toward the chapter's ending stat.
@@ -58,7 +67,34 @@ public abstract class MiniGame
     public static bool Easy;
     // Game seconds shown as real seconds, so a beginner's countdown and times read true.
     protected static float Real(float gameSeconds) => Easy ? gameSeconds / .75f : gameSeconds;
-    public static void Tick(float seconds) => Now += Easy ? seconds * .75f : seconds;
+    public static void Tick(float seconds) { if (!introShowing) Now += Easy ? seconds * .75f : seconds; }
+
+    // ---- 학과 체험 (non-majors): an intro card before the game and a "real classes" line after it ----
+    // The game clock stands still while the intro card is up, so timers that start with the game are not eaten.
+    static bool introShowing;
+    bool introDone;
+    protected virtual string DefaultIntro => null;
+    protected virtual string DefaultOutro => null;
+    string IntroText => Theme.Intro ?? DefaultIntro;
+    string OutroText => Theme.Outro ?? DefaultOutro;
+
+    void DrawIntro(GUIStyle button)
+    {
+        NovelUI.Card(new Rect(130, 150, 1020, 600), NovelUI.Cream, 18, NovelUI.Mint, 2);
+        NovelUI.Label(new Rect(170, 185, 940, 44), "이 학과에서는요", NovelUI.Round, 30, NovelUI.Berry, TextAnchor.MiddleCenter);
+        NovelUI.Label(new Rect(200, 260, 880, 220), IntroText, NovelUI.Soft, 25, NovelUI.Plum, TextAnchor.MiddleCenter);
+        NovelUI.Fill(new Rect(430, 500, 420, 36), NovelUI.Mint, 18);
+        NovelUI.Label(new Rect(430, 500, 420, 36), "비전공자 모드 · 시간이 넉넉하고 힌트가 함께 나와요", NovelUI.Round, 17, NovelUI.Berry, TextAnchor.MiddleCenter);
+        if (GUI.Button(new Rect(440, 600, 400, 72), "체험 시작", button)) introDone = true;
+    }
+
+    void DrawOutro()
+    {
+        Rect r = new Rect(170, 655, 940, 80);
+        NovelUI.Card(r, NovelUI.Alpha(Color.white, .95f), 14, NovelUI.Mint, 2);
+        NovelUI.Label(new Rect(r.x + 20, r.y + 6, r.width - 40, 26), "실제 수업에서는", NovelUI.Round, 17, NovelUI.Berry);
+        NovelUI.Label(new Rect(r.x + 20, r.y + 32, r.width - 40, 44), OutroText, NovelUI.Soft, 17, NovelUI.Plum);
+    }
 
     static GUIStyle face;
     protected static GUIStyle Face(GUIStyle body)
@@ -105,6 +141,9 @@ public abstract class MiniGame
     public void Render(GUIStyle title, GUIStyle body, GUIStyle button)
     {
         Matrix4x4 saved = GUI.matrix;
+        bool intro = !Major && !introDone && !Done && !string.IsNullOrEmpty(IntroText);
+        introShowing = intro;
+        if (intro) { DrawIntro(button); return; }
         if (Reviewing) { DrawReview(button); return; }
         float shake = Now - shakeAt;
         if (shake < .35f && GameSettings.Effects) GUI.matrix = saved * Matrix4x4.Translate(new Vector3(Mathf.Sin(shake * 90) * 10 * (1 - shake / .35f), 0, 0));
@@ -113,6 +152,7 @@ public abstract class MiniGame
         if (Reviewing) { DrawReview(button); return; }
         if (Done && doneAt < 0) { doneAt = Now; NovelUI.Sound?.Invoke(Delta == 2 ? "Game/Win|Unlock" : "Chapter"); if (Delta == 2) Burst(new Vector2(640, 460), 60); }
         if (Done && ShowStars) DrawStars();
+        if (Done && ShowStars && !Major && !string.IsNullOrEmpty(OutroText) && Now - doneAt > 1.2f) DrawOutro();
         DrawEffects();
     }
 
@@ -163,6 +203,9 @@ public class MiniGameTheme
     public string[] Levels;
     public string[] Customers;     // Coffee: who places the second and third orders (default 동기).
     public int ImpactVariant;      // ImpactLab scenario set: 0 demo, 1 lab, 2 festival.
+    // Non-majors (학과 체험): what this department does with this activity, shown on a card before the game, and how it
+    // continues in real classes, shown after. Null falls back to the game's default text (MiniGame.DefaultIntro/Outro).
+    public string Intro, Outro;
 }
 
 public static class MiniGames
@@ -181,7 +224,7 @@ public static class MiniGames
             case MiniGameKind.Tray: return new PlateBalance(theme);
             case MiniGameKind.Molecule: return experienced ? (MiniGame)new BondDesigner(theme, professor) : new MoleculeBuilder(theme);
             case MiniGameKind.Indicator: return new IndicatorTest(theme);
-            case MiniGameKind.Microscope: return new MicroscopeFocus(theme);
+            case MiniGameKind.Microscope: return new MicroscopeFocus(theme, experienced);
             case MiniGameKind.BasePair: return new BasePairing(theme);
             case MiniGameKind.Stroop: return new StroopTest(theme);
             case MiniGameKind.Observation: return new BehaviorCoding(theme);

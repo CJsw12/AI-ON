@@ -101,6 +101,7 @@ public static class MathStory
             Stat = 'i',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Cards, Title = "집합·함수 기호 카드", Place = "Classroom", Note = "챕터 2 · 집합과 함수의 기호와 뜻 짝맞추기",
+                Intro = "수학과에서는 집합과 함수의 기호로 정의를 정확히 읽고 쓰는 연습부터 해요. 오늘은 기호와 뜻을 짝지으며 단사와 전사까지 구별해 봐요.", Outro = "집합론 수업에서 단사·전사 같은 정의를 이용해 직접 증명을 써서 제출해요.",
                 Pairs = new[,] {
                     { "∈", "원소가 집합에 속한다" },
                     { "⊂", "집합이 다른 집합에 포함된다" },
@@ -155,6 +156,7 @@ public static class MathStory
             Stat = 't',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Timing, Title = "귀납법 도미노", Place = "Library", Note = "챕터 4 · 10번째 도미노가 넘어지는 순간 멈추기",
+                Intro = "수학과에서는 P(1)이 참이고 P(k)에서 P(k+1)이 나오면 모든 n에서 참이라는 귀납법으로 증명해요. 오늘은 도미노로 그 연쇄를 봐요.", Outro = "1학년 수학의 기초나 이산수학 수업에서 수학적 귀납법으로 증명을 직접 써요.",
                 Header = "INDUCTION DOMINO",
                 Rule = "P(1) 참,  P(k) → P(k+1)    // 10번째 도미노에서 정지",
                 Counter = "n = {0}",
@@ -191,6 +193,7 @@ public static class MathStory
             Stat = 't',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Cashier, Title = "파이 카페 계산대", Place = "CampusCafe", Note = "챕터 5 · 포스기 없이 암산으로 거스름돈 맞추기",
+                Intro = "수학과에서도 계산 순서를 먼저 정해 실수를 줄이는 습관이 중요해요. 오늘은 포스기 없이 합계와 할인, 거스름돈을 암산해 봐요.", Outro = "2학년 수치해석에서 계산 순서와 오차를 따지며 컴퓨터로 근삿값을 구해요.",
                 Replies = new[] {
                     new[] { "어… 손님이 쿠키를 하나 더 받아 가셨대요! 괜찮아요, 그 손님한텐 오늘이 '파이'팅 넘치는 날이었겠죠. 허허.", "반은 딱 맞았어요! 할인에서 살짝 헷갈렸죠? 동기랑 같이 세니까 금방 빨라지네요.", "계산대 에이스! 포스기보다 빨라요. 계산이 정확하니 마음도 '셈'세하네요. 허허." },
                     new[] { "거스름돈이 자주 틀렸다. 합계부터 내고 큰 단위부터 세라.", "절반. 할인 계산에서 틀렸다. 순서를 정해라.", "전부 정확하다. 수학과 부스답다." }

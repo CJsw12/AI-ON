@@ -259,7 +259,7 @@ public partial class GameController
         else
         {
             NovelUI.Label(new Rect(50, 146, 1180, 38), gazeStatus, NovelUI.Soft, 21, NovelUI.Plum, TextAnchor.MiddleCenter, FontStyle.Bold);
-            const string webcamInstruction = "시선 보정은 자세를 몇 번 바꿔 가며 점을 보는 방식이에요(약 1분). 화면 안내를 따라 주세요.";
+            const string webcamInstruction = "시선 보정은 자세를 몇 번 바꿔 가며 고개와 눈으로 점을 보는 방식이에요(약 1분).";
             NovelUI.Label(new Rect(50, 184, 1180, 42), webcamInstruction, NovelUI.Soft, 17, NovelUI.Berry, TextAnchor.MiddleCenter);
             if (gazeTracker == null)
             {
@@ -272,9 +272,9 @@ public partial class GameController
                 bool tracking = gazeTracker.IsUserPresent && Time.unscaledTime - lastGazeAt < 2f;
                 GUI.enabled = tracking;
                 // One calibration across several postures (GameController.WebcamFit); UnitEye's own calibration is not used.
-                Rect fitButtonRect = new Rect(440, 238, 400, 58);
-                string fitButtonLabel = webcamFitted ? "시선 보정 다시" : "시선 보정 (약 1분)";
-                if (NovelUI.Button(fitButtonRect, fitButtonLabel, !webcamFitted, 22)) BeginWebcamFit();
+                // Head + eyes across postures (HeadEyePointer, with the head position term) and an accuracy readout.
+                string fitButtonLabel = webcamFitted ? "시선 보정 다시" : "시선 보정 (고개+눈 · 약 1분)";
+                if (NovelUI.Button(new Rect(440, 238, 400, 58), fitButtonLabel, !webcamFitted, 22)) BeginWebcamFit();
                 string fitPrompt = eyeContactPreparationMode
                     ? "시선 보정을 마치면 시선 추적 준비가 끝나요."
                     : "시선 보정을 하면 시선 게임을 할 수 있어요.";
@@ -285,10 +285,10 @@ public partial class GameController
                 if (NovelUI.Button(new Rect(140, 380, 320, 58), "시선 별잡기", webcamFitted, 23)) StartStarGame();
                 if (NovelUI.Button(new Rect(480, 380, 320, 58), "눈빛 피하기", webcamFitted, 23)) StartGazeDodge();
                 if (NovelUI.Button(new Rect(820, 380, 320, 58), "눈빛 맞추기", webcamFitted, 23)) StartGazeEyeMatch();
+                // The accuracy check scores whichever pointer is active (head+eye or the research eye-only fit).
                 if (!eyeContactPreparationMode && NovelUI.Button(new Rect(230, 452, 400, 52), "정확도 검사 (자세 바꿔서)", false, 20)) BeginWebcamCheck();
                 GUI.enabled = tracking;
-                if (!eyeContactPreparationMode && Debug.isDebugBuild && NovelUI.Button(new Rect(650, 452, 400, 52), "자세별 기록 (연구용)", false, 20)) BeginWebcamRecording();
-                GUI.enabled = true;
+                if (!eyeContactPreparationMode && Debug.isDebugBuild && NovelUI.Button(new Rect(650, 452, 400, 52), "자세별 기록 (연구용)", false, 20)) BeginWebcamRecording();                GUI.enabled = true;
 
                 string speed = webcamRate > 0 ? $"정밀 모델 · 초당 {webcamRate}번 측정 · 지연 {Mathf.RoundToInt(gazeTracker.MeasuredLatencySeconds * 1000f)}ms" : "측정 속도 확인 중";
                 string advice = webcamRate > 0 && webcamRate < 12 ? " · 느리면 다른 프로그램을 닫아 보세요" : "";

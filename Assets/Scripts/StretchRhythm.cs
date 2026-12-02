@@ -6,8 +6,12 @@ public class StretchRhythm : MiniGame
 {
     static readonly string[] Moves = { "위로 뻗기", "옆으로 펴기", "앞으로 숙이기" };
     static readonly string[] Keys = { "↑", "←", "↓" };
+    // Main body part each move stretches; shown under the pads for non-majors.
+    static readonly string[] Targets = { "어깨 · 등", "옆구리", "허벅지 뒤 · 허리" };
     static readonly int[] Pattern = { 0, 0, 1, 1, 2, 2, 0, 1, 0, 2, 1, 0, 2, 1, 1, 0 };
-    const float Lead = 3f, HitX = 290, Speed = 380, Perfect = .12f, Good = .28f;
+    const float Lead = 3f, HitX = 290, Speed = 380;
+    // Judging windows in seconds; majors get tighter ones (set in the constructor, once Major is known).
+    readonly float Perfect = .12f, Good = .28f;
     enum State { Instructions, Playing, Completed }
     State state = State.Instructions;
     float startedAt, flashAt = -10;
@@ -19,6 +23,7 @@ public class StretchRhythm : MiniGame
 
     public StretchRhythm(MiniGameTheme theme) : base(theme)
     {
+        if (Major) { Perfect = .09f; Good = .2f; }
         float t = 0;
         for (int i = 0; i < times.Length; i++) { times[i] = t; t += i < 8 ? .75f : .5f; }
     }
@@ -54,7 +59,7 @@ public class StretchRhythm : MiniGame
         {
             string reason = "놓친 동작 " + Count(1) + "개 / 헛동작 " + misses + "회예요.\n놓침은 같은 동작을 판정 시간 안에 누르지 못한 경우이고,\n헛동작은 해당 동작의 판정 시간 밖에서 누른 경우예요.";
             for (int i = 0; i < judged.Length; i++) if (judged[i] == 1) { reason += "\n처음 놓친 동작: " + (i + 1) + "번째 ‘" + Moves[Pattern[i]] + "’"; break; }
-            ExplainFailure(reason, "카드가 왼쪽 판정선에 닿을 때 같은 동작 버튼이나 방향키를 한 번 눌러요.\n판정선 기준 앞뒤 0.28초까지 인정하고, 0.12초 이내면 퍼펙트예요.\n앞 절반은 0.75초, 뒤 절반은 0.5초 간격이에요. 뒤에서는 박을 조금 빠르게 세어 보세요.\n버튼을 계속 누르기보다 카드 하나에 입력 한 번을 맞춰요.");
+            ExplainFailure(reason, "카드가 왼쪽 판정선에 닿을 때 같은 동작 버튼이나 방향키를 한 번 눌러요.\n판정선 기준 앞뒤 " + Good.ToString("0.00") + "초까지 인정하고, " + Perfect.ToString("0.00") + "초 이내면 퍼펙트예요.\n앞 절반은 0.75초, 뒤 절반은 0.5초 간격이에요. 뒤에서는 박을 조금 빠르게 세어 보세요.\n버튼을 계속 누르기보다 카드 하나에 입력 한 번을 맞춰요.");
         }
     }
 
@@ -65,6 +70,7 @@ public class StretchRhythm : MiniGame
         if (state == State.Instructions)
         {
             GUI.Label(new Rect(175, 240, 930, 220), "동작 카드가 왼쪽 선에 닿는 순간 같은 동작을 누르세요.\n버튼을 누르거나 방향키 ↑ ← ↓ 를 써도 돼요.\n동작은 16개, 뒤 절반은 박이 빨라집니다.\n동작이 없을 때 누르면 헛동작으로 점수가 깎여요.", body);
+            DrawModeTag(175, 470, "판정 시간이 더 짧아요");
             if (GUI.Button(new Rect(440, 560, 400, 75), "시작하기", button)) { state = State.Playing; startedAt = Now; }
             return;
         }
@@ -121,6 +127,8 @@ public class StretchRhythm : MiniGame
             Rect pad = new Rect(220 + lane * 290, 600, 260, 80);
             NovelUI.Card(pad, NovelUI.Hover(pad) ? NovelUI.Pink : NovelUI.Blush, 40);
             NovelUI.Label(pad, Keys[lane] + "  " + Moves[lane], NovelUI.Round, 22, NovelUI.Berry, TextAnchor.MiddleCenter);
+            // Below the pad (y 600-680), inside the card (ends at y 750).
+            if (!Major) NovelUI.Label(new Rect(pad.x - 15, 688, pad.width + 30, 28), "늘어나는 곳: " + Targets[lane], NovelUI.Soft, 17, NovelUI.Lemon, TextAnchor.MiddleCenter);
             // Judge on mouse down, not on release, so the timing matches the moment of the press.
             if (e.type == EventType.MouseDown && pad.Contains(e.mousePosition)) { Press(lane); e.Use(); }
         }

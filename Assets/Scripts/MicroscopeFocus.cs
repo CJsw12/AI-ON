@@ -3,23 +3,39 @@ using System.Collections.Generic;
 
 // 현미경 초점: 조동·미동 나사로 숨은 초점을 찾아 흐릿한 시료를 선명하게 만든 뒤, 보이는 것이 무엇인지 고른다.
 // 슬라이드 3장, 장마다 제한 시간 18초. 초점(선명하게 맞춤)과 판별(정답) 각각 1점, 총 6점.
+// 비전공자: 시료 3종, 넓은 초점 허용 범위. 전공자: 헷갈리는 시료 2종을 더한 5종 중 3장, 좁은 허용 범위(미동까지 정확히).
 public class MicroscopeFocus : MiniGame
 {
-    static readonly string[] Names = { "양파 표피 세포", "구강 상피 세포", "짚신벌레" };
-    const float SlideTime = 18f, Sharp = .03f;
+    static readonly string[] Names = { "양파 표피 세포", "구강 상피 세포", "짚신벌레", "적혈구", "공변세포(기공)" };
+    // Shown with a sharp example on the start screen, so players who never saw these know what to look for.
+    static readonly string[] Hints = {
+        "네모난 세포가 벽돌처럼 줄지어 있어요", "둥글고 납작한 세포가 흩어져 있어요", "가장자리에 털(섬모)이 난 길쭉한 생물",
+        "핵이 없고 가운데가 오목한 붉은 원반", "콩팥 모양 세포 한 쌍이 구멍(기공)을 감싸요" };
+    const float SlideTime = 18f;
     enum State { Instructions, Focusing, Feedback, Completed }
     State state = State.Instructions;
-    readonly int[] order = { 0, 1, 2 };
+    readonly bool experienced;
+    readonly int kinds;          // 3 for non-majors, 5 for majors
+    readonly float sharp;        // how close to the focus counts as sharp
+    readonly int[] order = new int[3];
     readonly HashSet<KeyCode> held = new HashSet<KeyCode>();
     int slide, points, focusedCount, correctCount;
     float coarse, fine, target, stateAt;
     bool lastFocused, lastCorrect;
     string lastText = "";
 
-    public MicroscopeFocus(MiniGameTheme theme) : base(theme)
+    public MicroscopeFocus(MiniGameTheme theme, bool experienced = false) : base(theme)
     {
-        for (int i = 2; i > 0; i--) { int j = Random.Range(0, i + 1); int t = order[i]; order[i] = order[j]; order[j] = t; }
+        this.experienced = experienced;
+        kinds = experienced ? Names.Length : 3;
+        sharp = experienced ? .02f : .04f;
+        // Three different specimens, drawn from the kinds this player can be shown.
+        var pool = new List<int>();
+        for (int i = 0; i < kinds; i++) pool.Add(i);
+        for (int s = 0; s < order.Length; s++) { int j = Random.Range(0, pool.Count); order[s] = pool[j]; pool.RemoveAt(j); }
     }
+
+    float Sharp => sharp;
 
     public override string[][] Replies => Theme.Replies ?? new[] {
         new[] { "초점도, 판별도 부족했습니다. 조동 나사로 대강, 미동 나사로 정확히 맞추세요.", "절반은 정확했습니다. 흐릿한 상태로 판단하지 마세요.", "모두 정확합니다. 선명한 상과 정확한 판별, 관찰의 기본입니다." },
@@ -73,6 +89,8 @@ public class MicroscopeFocus : MiniGame
             case KeyCode.Alpha1: case KeyCode.Keypad1: Answer(0); break;
             case KeyCode.Alpha2: case KeyCode.Keypad2: Answer(1); break;
             case KeyCode.Alpha3: case KeyCode.Keypad3: Answer(2); break;
+            case KeyCode.Alpha4: case KeyCode.Keypad4: if (kinds > 3) Answer(3); else return; break;
+            case KeyCode.Alpha5: case KeyCode.Keypad5: if (kinds > 4) Answer(4); else return; break;
             default: return;
         }
         e.Use();
@@ -92,7 +110,8 @@ public class MicroscopeFocus : MiniGame
                 {
                     ExplainFailure(
                         "획득 점수가 " + points + "/6점으로 기준(3점 이상)에 미치지 못했어요.\n조동 나사로 큰 윤곽을 잡지 못했거나, 시료의 형태적 특징(양파 표피/구강 상피/짚신벌레) 판별에서 실수가 있었어요.",
-                        "현미경 조작 및 시료 구별 팁:\n1. 조동 나사(←, →): 크게 움직이므로 화면에 상의 윤곽이 어렴풋이 보일 때까지 빠르게 이동시킵니다.\n2. 미동 나사(↑, ↓): 상의 테두리가 가장 또렷해지는 지점을 미세하게 맞춥니다.\n3. 시료 특징: 양파 표피(규칙적인 직사각형 벽돌 모양 식물 세포), 구강 상피(불규칙한 판 모양 동물 세포와 중심 핵), 짚신벌레(가장자리에 섬모가 있는 유선형 단세포 생물)"
+                        "현미경 조작 및 시료 구별 팁:\n1. 조동 나사(←, →): 크게 움직이므로 화면에 상의 윤곽이 어렴풋이 보일 때까지 빠르게 이동시킵니다.\n2. 미동 나사(↑, ↓): 상의 테두리가 가장 또렷해지는 지점을 미세하게 맞춥니다.\n3. 시료 특징: 양파 표피(규칙적인 직사각형 벽돌 모양 식물 세포), 구강 상피(불규칙한 판 모양 동물 세포와 중심 핵), 짚신벌레(가장자리에 섬모가 있는 유선형 단세포 생물)" +
+                        (experienced ? ", 적혈구(핵이 없고 가운데가 오목한 원반), 공변세포(기공을 둘러싼 콩팥 모양 한 쌍)" : "")
                     );
                 }
             }
@@ -103,8 +122,12 @@ public class MicroscopeFocus : MiniGame
         NovelUI.Label(new Rect(160, 168, 950, 35), (Theme.Header ?? "MICROSCOPE") + "  ·  " + (Done ? "완료" : "슬라이드 " + (Mathf.Min(slide, 2) + 1) + "/3") + "  ·  점수 " + points + "/6", NovelUI.Round, 21, NovelUI.Berry);
         if (state == State.Instructions)
         {
-            NovelUI.Label(new Rect(175, 230, 930, 260), "흐릿한 슬라이드를 조동·미동 나사로 또렷하게 만드세요.\n조동 나사(← →)는 크게, 미동 나사(↑ ↓)는 아주 조금 움직여요.\n상이 선명해지면 무엇이 보이는지 아래에서 고르세요(숫자 1~3).\n슬라이드는 3장, 한 장에 18초. 초점과 정답이 각각 1점이에요.", NovelUI.Soft, 23, NovelUI.Berry);
-            if (GUI.Button(new Rect(440, 560, 400, 75), "시작하기", button)) NewSlide();
+            NovelUI.Label(new Rect(175, 212, 930, 130), experienced
+                ? "전공자 모드 · 시료 5종 중 3장이 나와요. 미동 나사(↑ ↓)까지 정확히 맞춰야 선명하다고 인정돼요.\n조동 나사(← →)로 크게, 미동 나사로 아주 조금 움직여요. 숫자 1~5로 고르세요.\n슬라이드 3장, 한 장에 18초. 초점과 정답이 각각 1점이에요.\n아래가 선명하게 맞췄을 때의 모습이에요."
+                : "흐릿한 슬라이드를 조동·미동 나사로 또렷하게 만드세요.\n조동 나사(← →)는 크게, 미동 나사(↑ ↓)는 아주 조금 움직여요.\n상이 선명해지면 무엇이 보이는지 고르세요(숫자 1~3). 슬라이드 3장, 한 장에 18초.\n초점과 정답이 각각 1점이에요. 아래가 선명하게 맞췄을 때의 모습이에요.", NovelUI.Soft, 20, NovelUI.Berry);
+            float exampleWidth = kinds > 3 ? 180f : 300f, exampleGap = kinds > 3 ? 7f : 15f;
+            for (int i = 0; i < kinds; i++) DrawExample(i, new Rect(175 + i * (exampleWidth + exampleGap), 350, exampleWidth, 285));
+            if (GUI.Button(new Rect(440, 655, 400, 72), "시작하기", button)) NewSlide();
             return;
         }
         if (state == State.Completed) { NovelUI.Label(new Rect(170, 300, 940, 100), Summary, NovelUI.Round, 36, NovelUI.Berry, TextAnchor.MiddleCenter); return; }
@@ -146,10 +169,39 @@ public class MicroscopeFocus : MiniGame
         if (state == State.Focusing)
         {
             NovelUI.Label(new Rect(x, 505, 460, 30), "무엇이 보이나요?", NovelUI.Round, 20, NovelUI.Berry);
-            for (int i = 0; i < 3; i++)
-                if (NovelUI.Button(new Rect(x, 540 + i * 50, 460, 42), (i + 1) + ". " + Names[i], true, 19)) Answer(i);
+            if (kinds <= 3)
+            {
+                for (int i = 0; i < kinds; i++)
+                    if (NovelUI.Button(new Rect(x, 540 + i * 50, 460, 42), (i + 1) + ". " + Names[i], true, 19)) Answer(i);
+            }
+            else
+            {
+                // Five choices in two columns so they stay inside the card.
+                for (int i = 0; i < kinds; i++)
+                    if (NovelUI.Button(new Rect(x + (i % 2) * 235, 540 + (i / 2) * 50, 225, 42), (i + 1) + ". " + Names[i], true, 17)) Answer(i);
+            }
         }
         else NovelUI.Label(new Rect(x, 520, 480, 160), lastText, NovelUI.Round, 22, NovelUI.Berry);
+    }
+
+    /// <summary>One sharp specimen in a small eyepiece circle, with its name and what to look for.</summary>
+    void DrawExample(int kind, Rect r)
+    {
+        NovelUI.Card(r, Color.white, 14, NovelUI.Mint, 2);
+        float Size = Mathf.Min(170f, r.width - 16f);
+        Rect lens = new Rect(r.center.x - Size / 2f, r.y + 12, Size, Size);
+        NovelUI.Fill(new Rect(lens.x - 5, lens.y - 5, Size + 10, Size + 10), NovelUI.Plum, (Size + 10) / 2f);
+        NovelUI.Fill(lens, new Color(1f, .98f, .9f), Size / 2f);
+        // The specimen is drawn at game size (about 340 px across) and scaled into the lens (it fits, so no clipping group:
+        // IMGUI clips groups before a changed GUI.matrix, which would cut the scaled drawing).
+        Matrix4x4 before = GUI.matrix;
+        float scale = .42f * Size / 170f;
+        GUI.matrix = before * Matrix4x4.TRS(new Vector3(lens.center.x, lens.center.y, 0f), Quaternion.identity, new Vector3(scale, scale, 1f));
+        DrawShape(kind, Vector2.zero, 1f);
+        GUI.matrix = before;
+        bool narrow = r.width < 250f;
+        NovelUI.Label(new Rect(r.x, lens.yMax + 10, r.width, 32), (kind + 1) + ". " + Names[kind], NovelUI.Round, narrow ? 17 : 21, NovelUI.Berry, TextAnchor.MiddleCenter);
+        NovelUI.Label(new Rect(r.x + 8, lens.yMax + 44, r.width - 16, 60), Hints[kind], NovelUI.Soft, narrow ? 14 : 16, NovelUI.Plum, TextAnchor.UpperCenter);
     }
 
     // Blur is drawn as several faint offset copies; when sharp, one solid copy.
@@ -190,6 +242,39 @@ public class MicroscopeFocus : MiniGame
                 Vector2 p = c + at[i];
                 NovelUI.Fill(new Rect(p.x - size[i] / 2, p.y - size[i] * .4f, size[i], size[i] * .8f), NovelUI.Alpha(new Color(1f, .75f, .82f), alpha * .8f), size[i] * .35f);
                 NovelUI.Fill(new Rect(p.x - 9, p.y - 9, 18, 18), nucleus, 9);
+            }
+        }
+        else if (kind == 3)
+        {
+            // Red blood cells: round discs, paler in the middle (biconcave), no nucleus.
+            Vector2[] at = { new Vector2(-90, -70), new Vector2(20, -95), new Vector2(110, -40), new Vector2(-110, 40), new Vector2(0, 20), new Vector2(95, 75), new Vector2(-30, 115) };
+            Color rim = NovelUI.Alpha(new Color(.85f, .25f, .3f), alpha), middle = NovelUI.Alpha(new Color(1f, .62f, .62f), alpha);
+            foreach (Vector2 o in at)
+            {
+                Vector2 p = c + o;
+                NovelUI.Fill(new Rect(p.x - 38, p.y - 38, 76, 76), rim, 38);
+                NovelUI.Fill(new Rect(p.x - 20, p.y - 20, 40, 40), middle, 20);
+            }
+        }
+        else if (kind == 4)
+        {
+            // Stoma: two kidney-shaped guard cells around a slit, among puzzle-shaped epidermal cells.
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3 + .3f;
+                Vector2 p = c + new Vector2(Mathf.Cos(a) * 140, Mathf.Sin(a) * 120);
+                Rect cell = new Rect(p.x - 45, p.y - 32, 90, 64);
+                Box(new Rect(cell.x, cell.y, cell.width, 3), wall); Box(new Rect(cell.x, cell.yMax - 3, cell.width, 3), wall);
+                Box(new Rect(cell.x, cell.y, 3, cell.height), wall); Box(new Rect(cell.xMax - 3, cell.y, 3, cell.height), wall);
+            }
+            Color guard = NovelUI.Alpha(new Color(.45f, .75f, .45f), alpha), chloroplast = NovelUI.Alpha(new Color(.2f, .55f, .25f), alpha);
+            NovelUI.Fill(new Rect(c.x - 62, c.y - 75, 58, 150), guard, 29);
+            NovelUI.Fill(new Rect(c.x + 4, c.y - 75, 58, 150), guard, 29);
+            NovelUI.Fill(new Rect(c.x - 7, c.y - 45, 14, 90), NovelUI.Alpha(new Color(.3f, .2f, .25f), alpha), 7);   // the pore
+            for (int i = 0; i < 4; i++)
+            {
+                NovelUI.Fill(new Rect(c.x - 45, c.y - 55 + i * 30, 12, 12), chloroplast, 6);
+                NovelUI.Fill(new Rect(c.x + 33, c.y - 55 + i * 30, 12, 12), chloroplast, 6);
             }
         }
         else

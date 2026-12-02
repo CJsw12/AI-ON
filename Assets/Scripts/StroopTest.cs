@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // 스트룹 과제: 색 이름 글자가 다른 색 잉크로 칠해져 나온다. 글자의 뜻이 아니라 잉크 색을 고른다.
-// 20시행(일치 6 ·불일치 14), 시행마다 2.5초. 틀린 반응도 기록되어 아무 키나 연타하면 손해다.
+// 20시행(일치 6 ·불일치 14), 시행마다 2.5초(전공자는 2초). 틀린 반응도 기록되어 아무 키나 연타하면 손해다.
 public class StroopTest : MiniGame
 {
     static readonly string[] Names = { "빨강", "파랑", "초록", "노랑" };
@@ -11,7 +11,9 @@ public class StroopTest : MiniGame
         { 0, 1 }, { 2, 2 }, { 3, 0 }, { 1, 3 }, { 0, 2 }, { 1, 1 }, { 2, 3 }, { 3, 1 }, { 0, 0 }, { 2, 0 },
         { 1, 2 }, { 3, 3 }, { 0, 3 }, { 2, 1 }, { 1, 0 }, { 3, 2 }, { 1, 1 }, { 0, 2 }, { 2, 2 }, { 3, 0 }
     };
-    const float Limit = 2.5f, Gap = .45f;
+    const float Gap = .45f;
+    // Majors answer within 2.0s per trial instead of 2.5s; the 1.2s mean for the top grade stays reachable.
+    readonly float limit;
     enum State { Instructions, Trial, Feedback, Completed }
     State state = State.Instructions;
     int trial, correct, wrong, congruentHits, incongruentHits;
@@ -19,7 +21,7 @@ public class StroopTest : MiniGame
     bool lastOk;
     readonly bool[] held = new bool[4];
 
-    public StroopTest(MiniGameTheme theme) : base(theme) { }
+    public StroopTest(MiniGameTheme theme) : base(theme) { limit = Major ? 2f : 2.5f; }
     public override string[][] Replies => Theme.Replies ?? new[] {
         new[] { "글자의 뜻에 계속 끌려갔습니다. 자동으로 읽히는 정보를 억제하는 연습이 필요합니다.", "정확도는 괜찮습니다. 불일치 시행에서 느려진 만큼이 스트룹 효과입니다. 기록해 두세요.", "빠르고 정확합니다. 방해 자극을 잘 억제했습니다. 좋은 참여자입니다." },
         new[] { "하하, 글자한테 제대로 속았네요! 그 헷갈림이 바로 이 실험의 주인공이에요.", "오~ 꽤 잘했어요! 글자랑 색이 다를 때만 살짝 멈칫했죠?", "와, 완벽해요! 뇌가 글자를 읽는 걸 꾹 참아 냈네요!" }
@@ -61,7 +63,7 @@ public class StroopTest : MiniGame
 
     public override void Draw(GUIStyle title, GUIStyle body, GUIStyle button)
     {
-        if (state == State.Trial && Now - stateAt >= Limit) Answer(-1);
+        if (state == State.Trial && Now - stateAt >= limit) Answer(-1);
         if (state == State.Feedback && Now - stateAt >= Gap)
         {
             if (++trial >= Trials.GetLength(0)) Finish(); else Begin();
@@ -71,7 +73,8 @@ public class StroopTest : MiniGame
 
         if (state == State.Instructions)
         {
-            NovelUI.Label(new Rect(175, 240, 930, 260), "화면에 색 이름이 나타나요. 그런데 글자와 잉크 색이 다를 수 있어요!\n글자를 읽지 말고, 글자가 칠해진 <b>잉크 색</b>을 고르세요.\n키보드 1 빨강 · 2 파랑 · 3 초록 · 4 노랑 (버튼도 돼요)\n20시행, 시행마다 2.5초. 틀린 반응도 기록돼요.", NovelUI.Soft, 23, NovelUI.Berry);
+            NovelUI.Label(new Rect(175, 240, 930, 260), "화면에 색 이름이 나타나요. 그런데 글자와 잉크 색이 다를 수 있어요!\n글자를 읽지 말고, 글자가 칠해진 <b>잉크 색</b>을 고르세요.\n키보드 1 빨강 · 2 파랑 · 3 초록 · 4 노랑 (버튼도 돼요)\n20시행, 시행마다 " + Real(limit).ToString("0.#") + "초. 틀린 반응도 기록돼요.", NovelUI.Soft, 23, NovelUI.Berry);
+            DrawModeTag(175, 470, "시행마다 2초");
             if (GUI.Button(new Rect(440, 560, 400, 75), "시작하기", button)) Begin();
             return;
         }
@@ -91,9 +94,11 @@ public class StroopTest : MiniGame
             NovelUI.Label(new Rect(390, 225, 500, 230), Names[Word], NovelUI.Round, 96, Inks[Ink], TextAnchor.MiddleCenter);
         else
             NovelUI.Label(new Rect(390, 225, 500, 230), lastOk ? "+" : "×", NovelUI.Round, 72, lastOk ? NovelUI.Mint : NovelUI.Pink, TextAnchor.MiddleCenter);
+        // Non-majors keep a one-line reminder of the task and the effect, below the answer buttons (y 520-622).
+        if (!Major) NovelUI.Label(new Rect(160, 655, 960, 40), "글자 뜻이 아니라 글자 색을 고르세요 · 뜻과 색이 다르면 느려지는 게 스트룹 효과예요", NovelUI.Soft, 20, NovelUI.Plum, TextAnchor.MiddleCenter);
 
         if (state != State.Trial) return;
-        float left = Mathf.Clamp01(1 - (Now - stateAt) / Limit);
+        float left = Mathf.Clamp01(1 - (Now - stateAt) / limit);
         Box(new Rect(390, 470, 500, 8), NovelUI.Alpha(NovelUI.Plum, .2f));
         Box(new Rect(390, 470, 500 * left, 8), left < .3f ? NovelUI.DeepPink : NovelUI.Mint);
 

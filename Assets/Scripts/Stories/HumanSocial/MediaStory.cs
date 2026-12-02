@@ -110,6 +110,7 @@ public static class MediaStory
             Stat = 's',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Cards, Title = "팩트체크 용어", Place = "Library", Note = "챕터 2 · 취재와 팩트체크 용어 짝 맞추기",
+                Intro = "미디어학과에서는 기사를 내보내기 전에 사실을 확인하는 방법을 배워요. 오늘은 취재와 팩트체크에 쓰는 용어를 짝지어 익혀 봐요.", Outro = "취재보도론 수업에서 직접 취재하고 출처를 교차 검증해 기사를 써요.",
                 Pairs = new[,] {
                     { "1차 출처", "사건을 직접 겪거나 만든 원자료" },
                     { "교차 검증", "둘 이상의 출처로 사실 확인하기" },
@@ -128,6 +129,7 @@ public static class MediaStory
             Stat = 'i',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Timing, Title = "인터뷰 컷 편집", Place = "ComputerLab", Note = "챕터 3 · 타임라인 10박 지점에서 정확히 컷",
+                Intro = "미디어학과에서는 촬영한 영상을 자르고 이어 붙여 하나의 이야기로 편집해요. 오늘은 인터뷰 말이 끊기지 않는 지점을 골라 정확히 잘라 봐요.", Outro = "영상제작실습 수업에서 직접 찍은 인터뷰를 편집 프로그램으로 다듬어 완성해요.",
                 Header = "EDIT TIMELINE",
                 Rule = "인터뷰 컷 하나는 10박 · 10박 지점에서 자르기",
                 Counter = "{0}박",
@@ -192,6 +194,7 @@ public static class MediaStory
             Stat = 't',
             Game = new MiniGameTheme {
                 Kind = MiniGameKind.Coffee, Title = "화해의 커피", Place = "CampusCafe", Note = "챕터 5 · 선배와 교수님께 주문대로 커피 내리기", Customers = new[] { "선배", "편집 선배" },
+                Intro = "미디어학과에서는 인터뷰할 때 상대의 말을 정확히 듣고 옮기는 것이 기본이에요. 오늘은 선배와 교수님의 주문을 빠짐없이 듣고 커피를 내려 봐요.", Outro = "스피치와 커뮤니케이션 수업에서 상대의 말을 듣고 요약해 전달하는 연습을 해요.",
                 Replies = new[] {
                     new[] { "주문 틀림! 취재도 화해도 정확히 듣기부터! 재확인!", "내 건 OK! 선배 주문 다시 체크! 빨리!", "올 정답! 깔끔한 마무리. 좋아, 다음 기획!" },
                     new[] { "주문과 다른 잔이 나왔지만, 그 사이로 웃음이 흘렀어요.", "제 잔은 꼭 맞았어요. 선배의 얼굴에도 온기가 번졌네요.", "모든 잔이 제자리를 찾았어요. 화해는 이렇게 조용히 완성되나 봐요." }

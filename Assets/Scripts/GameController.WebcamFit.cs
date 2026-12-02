@@ -69,6 +69,33 @@ public partial class GameController
     };
     Vector2[] WebcamSequence => webcamValidating ? WebcamCheckTargets : WebcamFitTargets;
 
+    // The calibration maps head direction (+ head position across postures) and an eye correction to the screen
+    // (HeadEyePointer). Eye-only webcam gaze was ~310 px off; the head pose is steadier and the eyes refine it.
+    readonly HeadEyePointer webcamHeadEye = new HeadEyePointer();
+    // The head pose is far steadier than eye-only gaze, so it needs much less smoothing: quicker to follow, tiny hold.
+    readonly GazeSmoother webcamHeadEyeSmoother = new GazeSmoother(1.8f, .012f, 1f, 5f);
+    // webcamFitHeadEye: the running fit ends in HeadEyePointer (always, from the gaze test screen); false only if the
+    // older eye-only fit (webcamMapper) is started from code for comparison. webcamHeadEyeMode: the pointer comes from it.
+    bool webcamFitHeadEye, webcamHeadEyeMode;
+
+    /// <summary>{ yaw, pitch, lookX, lookY, headX, headY } for HeadEyePointer; the position is NaN when the metric
+    /// head pose (ResNet context) was missing on that frame.</summary>
+    static double[] HeadEyeSample(double[] f)
+    {
+        double distance = f[GazeMapper.WebDistance];
+        bool position = distance > .15 && distance < 2;
+        return new[] { f[GazeMapper.WebHeadYaw], f[GazeMapper.WebHeadPitch], f[GazeMapper.WebShapeX], f[GazeMapper.WebShapeY],
+            position ? f[GazeMapper.WebHeadX] : double.NaN, position ? f[GazeMapper.WebHeadY] : double.NaN };
+    }
+
+    Vector2 HeadEyeCanvasPoint(double[] features)
+    {
+        double[] s = HeadEyeSample(features);
+        double x, y;
+        webcamHeadEye.Predict(s[0], s[1], s[2], s[3], s[4], s[5], out x, out y);
+        return new Vector2((float)x * 1280f, (float)y * 900f);
+    }
+
     readonly double[][] webcamMeasured = new double[32][];
     readonly List<double[]>[] webcamMeasuredSamples = new List<double[]>[32];
     bool webcamFitting, webcamFitMeasuring, webcamFitted, webcamFitOnlySession, webcamMarkerValid, webcamBlinking, webcamLidsDown;
@@ -153,10 +180,23 @@ public partial class GameController
         // Only accept it when blendshapes confirm a downward look and the eye is not strongly closed.
         bool usableDownwardLook = hasShapes && look.y < -.1f && lids < WebcamBlinkClosed && !webcamBlinking;
         bool usableForFit = complete && (!webcamLidsDown || usableDownwardLook);
-        if (webcamFitMeasuring && usableForFit && Time.unscaledTime <= webcamMeasureAt + WebcamCalibrationCapture.MaximumSeconds)
+        // The head+eye pointer needs only the face mesh (head pose + blendshapes), not the ResNet gaze ray.
+        bool headEyeUsable = IsFiniteWebcamPoint(new Vector2(pose.x, pose.y)) && IsFiniteWebcamPoint(look) &&
+            (!webcamLidsDown || usableDownwardLook);
+        bool captureUsable = (webcamValidating ? webcamHeadEyeMode : webcamFitHeadEye) ? headEyeUsable : usableForFit;
+        if (webcamFitMeasuring && captureUsable && Time.unscaledTime <= webcamMeasureAt + WebcamCalibrationCapture.MaximumSeconds)
             webcamCapture.Add(features);
 
         if (!webcamFitted) return;
+        if (webcamHeadEyeMode)
+        {
+            if (webcamBlinking && webcamMarkerValid) return;   // hold the pointer through a real blink
+            if (!headEyeUsable) { webcamMarkerValid = false; return; }
+            if (!webcamMarkerValid) webcamHeadEyeSmoother.Reset();
+            webcamCanvasGaze = webcamHeadEyeSmoother.Filter(HeadEyeCanvasPoint(features), Time.unscaledTime);
+            webcamMarkerValid = true;
+            return;
+        }
         if (!complete) { webcamMarkerValid = false; return; }
         if (webcamBlinking && webcamMarkerValid) return;   // hold the pointer through a real blink
         Vector2 p = webcamMapper.Predict(features);
@@ -243,9 +283,12 @@ public partial class GameController
         NovelUI.Sound?.Invoke("Select");
     }
 
-    void BeginWebcamFit()
+    void BeginWebcamFit(bool headEye = true)
     {
         StopStarGame();
+        webcamFitHeadEye = headEye;
+        webcamHeadEyeMode = false;
+        webcamHeadEye.Reset();
         BuildWebcamSequence();
         webcamFitOnlySession = true;   // the fit reads raw signals; UnitEye's own calibration is not used
         gazeTracker.onlineDriftCorrection = false;
@@ -284,10 +327,12 @@ public partial class GameController
             return;
         }
         webcamFitting = false;
+        if (webcamFitHeadEye && !webcamValidating) { CompleteWebcamHeadEyeFit(); return; }
         if (webcamValidating)
         {
             webcamValidating = false;
-            float error = LogGazeFit("webcam-check", webcamMapper, WebcamCheckTargets, webcamCheckMeasured, webcamCheckSamples, 0);
+            float error = webcamHeadEyeMode ? HeadEyeError(WebcamCheckTargets, webcamCheckSamples, 0)
+                : LogGazeFit("webcam-check", webcamMapper, WebcamCheckTargets, webcamCheckMeasured, webcamCheckSamples, 0);
             webcamFitStatus = $"정확도 검사 · {WebcamCheckTargets.Length}점 평균 오차 약 {Mathf.RoundToInt(error)}px (로그와 파일에 저장)";
             return;
         }
@@ -305,6 +350,64 @@ public partial class GameController
         webcamFitStatus = $"시선 보정 완료 · {WebcamFitAccuracyText()}";
         LogGazeFit("webcam", webcamMapper, WebcamFitTargets, webcamMeasured, webcamMeasuredSamples, WebcamFitPoints);
         TryCompleteEyeContactPreparation();
+    }
+
+    /// <summary>The head+eye fit over the posture sequence; its last points only check accuracy.</summary>
+    void CompleteWebcamHeadEyeFit()
+    {
+        Vector2[] sequence = WebcamSequence;
+        int fitCount = WebcamFitPoints;   // the last points (posture 5) only check accuracy
+        var samples = new List<double[]>();
+        var targets = new List<double[]>();
+        for (int i = 0; i < fitCount; i++)
+        {
+            List<double[]> chosen = webcamMeasuredSamples[i];
+            if (chosen == null) continue;
+            foreach (double[] f in chosen)
+            {
+                samples.Add(HeadEyeSample(f));
+                targets.Add(new double[] { sequence[i].x, sequence[i].y });
+            }
+        }
+        // A few frames without the metric head pose would switch the position term off for the whole fit: when most
+        // frames have it, fit on those only.
+        int positioned = 0;
+        foreach (double[] s in samples) if (!double.IsNaN(s[4])) positioned++;
+        if (positioned < samples.Count && positioned >= samples.Count * .8f)
+            for (int i = samples.Count - 1; i >= 0; i--)
+                if (double.IsNaN(samples[i][4])) { samples.RemoveAt(i); targets.RemoveAt(i); }
+        if (!webcamHeadEye.Fit(samples, targets))
+        {
+            CancelWebcamFit();
+            webcamFitStatus = "점마다 고개 방향이 충분히 달라지지 않았어요. 고개를 점 쪽으로 조금 더 돌려서 다시 해 주세요.";
+            return;
+        }
+        webcamHeadEyeMode = webcamFitted = true;
+        webcamMarkerValid = false;
+        float error = HeadEyeError(sequence, webcamMeasuredSamples, fitCount);
+        webcamFitStatus = $"시선 보정 완료(고개+눈) · 확인 점 평균 오차 약 {Mathf.RoundToInt(error)}px";
+        Debug.Log($"[webcam head-eye fit] {samples.Count} samples over {fitCount} points; position term {webcamHeadEye.UsesPosition}; {webcamHeadEye.Describe()}");
+        TryCompleteEyeContactPreparation();
+    }
+
+    /// <summary>Mean canvas-pixel error of the head+eye pointer over points from..end (each point's median prediction).</summary>
+    float HeadEyeError(Vector2[] targets, List<double[]>[] samples, int from)
+    {
+        float sum = 0f; int count = 0;
+        var xs = new List<float>(); var ys = new List<float>();
+        for (int i = from; i < targets.Length && i < samples.Length; i++)
+        {
+            if (samples[i] == null || samples[i].Count == 0) continue;
+            xs.Clear(); ys.Clear();
+            foreach (double[] f in samples[i]) { Vector2 p = HeadEyeCanvasPoint(f); xs.Add(p.x); ys.Add(p.y); }
+            xs.Sort(); ys.Sort();
+            Vector2 median = new Vector2(xs[xs.Count / 2], ys[ys.Count / 2]);
+            sum += Vector2.Distance(median, new Vector2(targets[i].x * 1280f, targets[i].y * 900f));
+            count++;
+        }
+        float error = count > 0 ? sum / count : 0f;
+        Debug.Log($"[webcam head-eye check] {count} points, mean error {error:F0}px");
+        return error;
     }
 
     void BeginWebcamCheck()
@@ -329,6 +432,8 @@ public partial class GameController
             return;
         }
         webcamFitting = webcamFitMeasuring = webcamFitted = webcamMarkerValid = false;
+        webcamFitHeadEye = webcamHeadEyeMode = false;
+        webcamHeadEye.Reset();
         webcamFitOnlySession = false;
         if (gazeTracker != null) gazeTracker.onlineDriftCorrection = true;
     }
@@ -343,7 +448,9 @@ public partial class GameController
             return;
         }
         if (DrawGazeTargetScreen(WebcamSequence, webcamFitPoint, webcamFitMeasuring, webcamTargetShownAt, webcamMeasureAt,
-                WebcamSettleSeconds, webcamFitStatus, "분홍 점을 눈으로 바라봐 주세요 · 자세는 그대로 유지해 주세요."))
+                WebcamSettleSeconds, webcamFitStatus, (webcamValidating ? webcamHeadEyeMode : webcamFitHeadEye)
+                    ? "고개를 자연스럽게 돌려 분홍 점을 바라봐 주세요 · 눈도 함께 점을 봐 주세요."
+                    : "분홍 점을 눈으로 바라봐 주세요 · 자세는 그대로 유지해 주세요."))
             CancelWebcamFitByButton();
     }
 
@@ -364,7 +471,9 @@ public partial class GameController
         NovelUI.Label(new Rect(0, 230, 1280, 50), $"자세 {step} / {steps}", NovelUI.Round, 30, NovelUI.Plum, TextAnchor.MiddleCenter);
         NovelUI.Label(new Rect(140, 300, 1000, 60), WebcamPostures[posture], NovelUI.Soft, 27, NovelUI.Berry, TextAnchor.MiddleCenter, FontStyle.Bold);
         string why = posture == 0
-            ? "자세를 몇 번 바꿔 가며 점을 봐요(약 1분). 그래야 게임 중에 몸을 움직여도 시선이 맞아요."
+            ? "자세를 몇 번 바꿔 가며 점을 봐요(약 1분). 고개를 점 쪽으로 자연스럽게 돌리고, 눈도 함께 점을 봐 주세요."
+            : webcamFitHeadEye
+            ? "자세를 잡았으면 그대로 두고, 고개와 눈으로 자연스럽게 점을 따라가 주세요."
             : "자세를 잡았으면 그대로 두고, 눈으로만 점을 따라가 주세요.";
         NovelUI.Label(new Rect(140, 370, 1000, 40), why, NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
         if (NovelUI.Button(new Rect(490, 450, 300, 62), "준비됐어요 (Space)", true, 22)) EndWebcamPostureWait();

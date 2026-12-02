@@ -4,6 +4,7 @@ using System.Collections.Generic;
 // DNA 염기쌍 잇기: 주형 가닥의 염기마다 상보적인 염기를 입력한다.
 // 1라운드는 DNA 복제(A-T, G-C), 2라운드는 mRNA 전사(A→U, T→A, G→C, C→G). 라운드마다 10개, 제한 시간 25초.
 // 틀리면 다음 칸으로 넘어가지 않으므로 시간 안에 언제든 다시 맞힐 수 있다.
+// 비전공자는 짝 규칙을 화면에서 계속 보고, 전공자는 규칙 없이 두 라운드 모두 mRNA 전사를 한다.
 public class BasePairing : MiniGame
 {
     const int Length = 10;
@@ -25,7 +26,8 @@ public class BasePairing : MiniGame
         new[] { "앗, 염기들이 짝꿍을 잃었어요! 다시 하면 금방이에요.", "거의 다 짝꿍 성공! U가 살짝 헷갈렸죠?", "염기쌍 마스터! 복제 효소도 울고 가겠어요!" }
     };
 
-    bool Rna => round == 1;
+    // Majors transcribe in both rounds (20 mRNA bases vs 10); non-majors replicate DNA first, then transcribe.
+    bool Rna => round == 1 || Major;
     char Pair(char b) => b == 'A' ? (Rna ? 'U' : 'T') : b == 'T' ? 'A' : b == 'G' ? 'C' : 'G';
     string[] Keys => Rna ? new[] { "A", "U", "G", "C" } : new[] { "A", "T", "G", "C" };
 
@@ -118,7 +120,11 @@ public class BasePairing : MiniGame
         NovelUI.Label(new Rect(160, 168, 950, 35), (Theme.Header ?? "BASE PAIRING") + "  ·  " + (Done ? "완료" : "라운드 " + (Mathf.Min(round, 1) + 1) + "/2") + "  ·  첫 시도 정답 " + firstTry, NovelUI.Round, 21, NovelUI.Berry);
         if (state == State.Instructions)
         {
-            NovelUI.Label(new Rect(175, 230, 930, 260), "위쪽 주형 가닥의 염기마다 짝이 되는 염기를 이어 주세요.\n1라운드 DNA 복제: A-T, G-C\n2라운드 mRNA 전사: A→U, T→A, G→C, C→G (RNA에는 T 대신 U!)\n키보드 A·T·G·C·U 또는 아래 버튼으로 입력해요. 라운드마다 25초.\n틀리면 그 칸에서 다시 고르면 돼요. 정확하고 빠를수록 좋아요.", NovelUI.Soft, 23, NovelUI.Berry);
+            string rules = Major
+                ? "두 라운드 모두 DNA 주형 가닥을 mRNA로 전사해요.\n짝 규칙은 화면에 나오지 않으니 직접 떠올려 주세요.\n"
+                : "1라운드 DNA 복제: A-T, G-C\n2라운드 mRNA 전사: A→U, T→A, G→C, C→G (RNA에는 T 대신 U!)\n짝 규칙은 게임 내내 위에 보여요.\n";
+            NovelUI.Label(new Rect(175, 230, 930, 260), "위쪽 주형 가닥의 염기마다 짝이 되는 염기를 이어 주세요.\n" + rules + "키보드 A·T·G·C·U 또는 아래 버튼으로 입력해요. 라운드마다 " + Mathf.CeilToInt(Real(RoundTime)) + "초.\n틀리면 그 칸에서 다시 고르면 돼요. 정확하고 빠를수록 좋아요.", NovelUI.Soft, 23, NovelUI.Berry);
+            DrawModeTag(175, 500, "규칙 없이 전사 2회");
             if (GUI.Button(new Rect(440, 560, 400, 75), "시작하기", button)) StartRound();
             return;
         }
@@ -126,7 +132,9 @@ public class BasePairing : MiniGame
 
         if (state == State.Playing) HandleKeys();
 
-        NovelUI.Label(new Rect(170, 215, 940, 35), Rna ? "mRNA 전사 · DNA 주형 가닥 → mRNA" : "DNA 복제 · 주형 가닥 → 새 가닥", NovelUI.Round, 24, NovelUI.Plum, TextAnchor.MiddleCenter);
+        // Non-majors see the pairing rule; majors only see which process this round is.
+        string header = Major ? "mRNA 전사 · DNA 주형 가닥 → mRNA" : Rna ? "mRNA 전사 · A→U, T→A, G→C, C→G" : "DNA 복제 · A-T, G-C";
+        NovelUI.Label(new Rect(170, 215, 940, 35), header, NovelUI.Round, 24, NovelUI.Plum, TextAnchor.MiddleCenter);
         Color[] tint = { NovelUI.Pink, NovelUI.Sky, NovelUI.Mint, NovelUI.Lemon };
         for (int i = 0; i < Length; i++)
         {

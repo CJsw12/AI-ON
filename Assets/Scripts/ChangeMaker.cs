@@ -2,19 +2,24 @@ using UnityEngine;
 
 // 카페 계산대 알바: 영수증에는 단가·개수·할인만 있고 합계는 직접 계산한다.
 // 손님이 낸 돈에서 합계를 빼고 지폐·동전을 눌러 거스름돈을 맞춘다. 손님 다섯 명, 손님마다 20초.
+// 비전공자는 영수증 줄마다 소계와 할인액을 보고, 전공자는 소계 없이 전부 직접 계산한다.
 public class ChangeMaker : MiniGame
 {
-    class Order { public string[] Lines; public int Price, Paid; }
+    class Order { public string[] Lines, Sub; public int Price, Paid; }
     // Paid amounts are odd on purpose: customers hand over coins to get round change back.
+    // Sub is each line's subtotal (discounts negative) for the non-major helper; the subtotals add up to Price.
     static readonly Order[] Orders = {
-        new Order { Lines = new[] { "아메리카노 2,000 × 2", "쿠키 1,800 × 1" }, Price = 5800, Paid = 10000 },
-        new Order { Lines = new[] { "카페라테 3,200 × 3", "텀블러 할인 -300 × 3" }, Price = 8700, Paid = 10200 },
-        new Order { Lines = new[] { "샌드위치 4,500 × 1", "아이스티 2,800 × 1", "쿠폰 -1,000" }, Price = 6300, Paid = 20300 },
-        new Order { Lines = new[] { "바닐라 라떼 3,700 × 2", "머핀 2,600 × 2", "세트 할인 -1,600" }, Price = 11000, Paid = 50000 },
-        new Order { Lines = new[] { "아메리카노 2,000 × 7", "단체 10% 할인" }, Price = 12600, Paid = 15100 }
+        new Order { Lines = new[] { "아메리카노 2,000 × 2", "쿠키 1,800 × 1" }, Sub = new[] { "= 4,000", "= 1,800" }, Price = 5800, Paid = 10000 },
+        new Order { Lines = new[] { "카페라테 3,200 × 3", "텀블러 할인 -300 × 3" }, Sub = new[] { "= 9,600", "= -900" }, Price = 8700, Paid = 10200 },
+        new Order { Lines = new[] { "샌드위치 4,500 × 1", "아이스티 2,800 × 1", "쿠폰 -1,000" }, Sub = new[] { "= 4,500", "= 2,800", "= -1,000" }, Price = 6300, Paid = 20300 },
+        new Order { Lines = new[] { "바닐라 라떼 3,700 × 2", "머핀 2,600 × 2", "세트 할인 -1,600" }, Sub = new[] { "= 7,400", "= 5,200", "= -1,600" }, Price = 11000, Paid = 50000 },
+        new Order { Lines = new[] { "아메리카노 2,000 × 7", "단체 10% 할인" }, Sub = new[] { "= 14,000", "= -1,400" }, Price = 12600, Paid = 15100 }
     };
     static readonly int[] Money = { 10000, 5000, 1000, 500, 100 };
-    const float Limit = 20f;
+    // Seconds per customer on the game clock (shows as 20 s on the non-major 0.75x clock); keeps the run near a minute.
+    // Both modes share it: majors differ by computing without the subtotal helper, not by speed.
+    const float Limit = 15f;
+    const float FeedbackTime = 1.5f;
     enum State { Instructions, Counting, Feedback, Completed }
     State state = State.Instructions;
     int customer, given, correct;
@@ -47,7 +52,7 @@ public class ChangeMaker : MiniGame
     public override void Draw(GUIStyle title, GUIStyle body, GUIStyle button)
     {
         if (state == State.Counting && Now - stateAt >= Limit) Hand();
-        if (state == State.Feedback && Now - stateAt >= 2f)
+        if (state == State.Feedback && Now - stateAt >= FeedbackTime)
         {
             if (++customer >= Orders.Length) { state = State.Completed; Done = true; Delta = correct >= 4 ? 2 : correct >= 3 ? 1 : 0; Summary = "손님 다섯 명 중 " + correct + "명 거스름돈 정확"; }
             else Begin();
@@ -56,7 +61,9 @@ public class ChangeMaker : MiniGame
         NovelUI.Label(new Rect(160, 168, 950, 35), "CASHIER  ·  " + (Done ? "완료" : "손님 " + (Mathf.Min(customer, 4) + 1) + "/5") + "  ·  정확 " + correct, NovelUI.Round, 21, NovelUI.Berry);
         if (state == State.Instructions)
         {
-            NovelUI.Label(new Rect(175, 240, 930, 220), "점심 피크 계산대예요. 포스기가 고장 나서 합계가 안 나와요!\n영수증의 단가·개수·할인으로 합계를 직접 계산하고,\n손님이 낸 돈에서 빼서 거스름돈을 건네세요. 손님마다 20초, 다섯 명이에요.", NovelUI.Soft, 23, NovelUI.Berry);
+            NovelUI.Label(new Rect(175, 240, 930, 220), "점심 피크 계산대예요. 포스기가 고장 나서 합계가 안 나와요!\n영수증의 단가·개수·할인으로 합계를 직접 계산하고,\n손님이 낸 돈에서 빼서 거스름돈을 건네세요. 손님마다 " + Mathf.CeilToInt(Real(Limit)) + "초, 다섯 명이에요.\n"
+                + (Major ? "영수증에 소계가 없어요. 줄마다 직접 곱하고 더해요." : "영수증 줄마다 소계(단가 × 개수)와 할인액이 적혀 있어요."), NovelUI.Soft, 23, NovelUI.Berry);
+            DrawModeTag(175, 470, "소계 없이 직접 계산해요");
             if (GUI.Button(new Rect(440, 560, 400, 75), "시작하기", button)) Begin();
             return;
         }
@@ -64,7 +71,11 @@ public class ChangeMaker : MiniGame
 
         NovelUI.Card(new Rect(170, 220, 450, 190), NovelUI.Blush, 20);
         for (int i = 0; i < Current.Lines.Length; i++)
+        {
             NovelUI.Label(new Rect(195, 230 + i * 32, 410, 32), Current.Lines[i], NovelUI.Soft, 21, NovelUI.Plum);
+            // Non-major helper: the line's subtotal or discount amount. Summing and subtracting stay with the player.
+            if (!Major) NovelUI.Label(new Rect(195, 230 + i * 32, 410, 32), Current.Sub[i], NovelUI.Round, 21, NovelUI.Berry, TextAnchor.UpperRight);
+        }
         NovelUI.Label(new Rect(195, 330, 410, 30), "합계  " + (state == State.Feedback ? Won(Current.Price) : "??? (포스기 고장)"), NovelUI.Soft, 21, NovelUI.Plum);
         NovelUI.Label(new Rect(195, 362, 410, 40), "받은 돈  " + Won(Current.Paid), NovelUI.Round, 28, NovelUI.Berry);
         NovelUI.Card(new Rect(660, 220, 450, 190), Color.white, 20);

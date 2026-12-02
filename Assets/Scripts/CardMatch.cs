@@ -15,6 +15,8 @@ public class CardMatch : MiniGame
     float hideAt;
     string lastMismatch;
     float startedAt, shuffleAt;
+    // Majors get a 12-second preview and a 50-second round; non-majors keep an untimed preview and 60 seconds.
+    float previewEndsAt, limit = 60f;
     bool preview = true, shuffling;
     Texture2D cardBack;
     GUIStyle hiddenButton;
@@ -24,6 +26,13 @@ public class CardMatch : MiniGame
     {
         string[,] pairs = theme.Pairs ?? Pairs;
         for (int i = 0; i < 12; i++) { pairOf[i] = i / 2; isTerm[i] = i % 2 == 0; faces[i] = pairs[i / 2, i % 2]; }
+        if (Major) { previewEndsAt = Now + 12f; limit = 50f; }
+    }
+    void EndPreview()
+    {
+        preview = false;
+        shuffling = true;
+        shuffleAt = Now;
     }
 
     void Shuffle()
@@ -45,6 +54,7 @@ public class CardMatch : MiniGame
     {
         if (cardBack == null) cardBack = Resources.Load<Texture2D>("CardMatch/DTTCardBack");
         if (hiddenButton == null) hiddenButton = new GUIStyle(GUIStyle.none);
+        if (preview && Major && Now >= previewEndsAt) EndPreview();
         if (shuffling && Now - shuffleAt >= 1.8f)
         {
             Shuffle();
@@ -52,22 +62,20 @@ public class CardMatch : MiniGame
             startedAt = Now;
         }
         bool playing = !preview && !shuffling;
-        float remaining = playing ? Mathf.Max(0, 60f - (Now - startedAt)) : 60f;
+        float remaining = playing ? Mathf.Max(0, limit - (Now - startedAt)) : limit;
         if (playing && !Done && remaining <= 0) Finish();
         if (second >= 0 && Now >= hideAt) first = second = -1;
         string instruction = preview ? "짝 번호를 보며 용어와 뜻을 익혀 보세요." : shuffling ? "카드를 뒤집어 섞고 있습니다..." : "같은 개념의 용어와 뜻을 짝지으세요.   틀린 횟수 " + mistakes + "   ·   찾은 짝 " + found + "/6";
         GUI.Label(new Rect(100, 120, 1080, 35), instruction, body);
-        if (preview && GUI.Button(new Rect(450, 715, 380, 50), "준비 완료", button))
-        {
-            preview = false;
-            shuffling = true;
-            shuffleAt = Now;
-        }
+        if (preview && GUI.Button(new Rect(450, 715, 380, 50), "준비 완료", button)) EndPreview();
+        // Left of the ready button, below the last card row (cards end at y 680).
+        if (preview) DrawModeTag(110, 724, "미리보기 12초");
         Color timerColor = remaining < 10 ? Color.Lerp(NovelUI.Pink, Color.red, .5f + .5f * Mathf.Sin(Now * 5)) : NovelUI.Mint;
         // Timer sits at the right end of the instruction row, clear of the longest instruction.
         NovelUI.Fill(new Rect(970, 132, 200, 12), NovelUI.Blush, 6);
-        if (remaining > 0) NovelUI.Fill(new Rect(970, 132, 200 * remaining / 60f, 12), timerColor, 6);
-        GUI.Label(new Rect(790, 120, 165, 35), playing ? "남은 시간 " + Mathf.CeilToInt(Real(remaining)) + "초" : "시작 전", NovelUI.Text(NovelUI.Soft, 18, timerColor, TextAnchor.MiddleRight));
+        if (remaining > 0) NovelUI.Fill(new Rect(970, 132, 200 * remaining / limit, 12), timerColor, 6);
+        string clock = playing ? "남은 시간 " + Mathf.CeilToInt(Real(remaining)) + "초" : preview && Major ? "자동 시작 " + Mathf.CeilToInt(Mathf.Max(0, previewEndsAt - Now)) + "초" : "시작 전";
+        GUI.Label(new Rect(790, 120, 165, 35), clock, NovelUI.Text(NovelUI.Soft, 18, timerColor, TextAnchor.MiddleRight));
         for (int i = 0; i < 12; i++)
         {
             Rect rect = new Rect(110 + (i % 4) * 268, 175 + (i / 4) * 175, 250, 155);
