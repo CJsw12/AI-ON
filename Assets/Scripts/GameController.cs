@@ -246,6 +246,7 @@ public partial class GameController : MonoBehaviour
         if (photoCaptureOpen) { DrawPhotoCapture(); return; }
         if (memorial > 0) { Memorial(); return; }
         if (!introDone) { Intro(); return; }
+        if (majorInfoOpen) { DrawMajorInfo(); return; }
         if (practice != null) { Practice(); return; }
         if (fitReportOpen) { DrawFitReport(); return; }
         if (scene == 0) { StartScreen(); return; }
@@ -842,6 +843,8 @@ public partial class GameController : MonoBehaviour
             if (Tile(new Rect(card.x + 50, card.y + 120, card.width - 100, 110), S.Levels[0], S.LevelNotes[0], true)) { novelAudio.Play("Select"); experienced = true; entryStep = 2; }
             if (Tile(new Rect(card.x + 50, card.y + 250, card.width - 100, 110), S.Levels[1], S.LevelNotes[1], false)) { novelAudio.Play("Select"); experienced = false; entryStep = 2; }
             if (NovelUI.Button(new Rect(card.x + 30, card.yMax - 74, 110, 46), "이전", false, 19)) { novelAudio.Play("Back"); entryStep = 0; }
+            // What this department studies and leads to, before committing to its semester.
+            if (NovelUI.Button(new Rect(card.xMax - 220, card.yMax - 74, 190, 46), "학과 정보 보기", false, 19)) OpenMajorInfo(faculty);
             return;
         }
         Rect panel = new Rect(170, 316, 940, 540);
@@ -957,8 +960,9 @@ public partial class GameController : MonoBehaviour
             NovelUI.Pill(640 - eyeContactWidth / 2, card.y + 482, 34, eyeContactStat, NovelUI.Blush, NovelUI.Berry, 18);
         }
 
-        if (NovelUI.Button(new Rect(410, card.y + 520, 220, 62), "궁합 리포트", true, 24)) { novelAudio.StopVoice(); OpenFitReport(); }
-        if (NovelUI.Button(new Rect(650, card.y + 520, 220, 62), "처음부터", false, 24)) { novelAudio.Play("Select"); ResetRun(); }
+        if (NovelUI.Button(new Rect(300, card.y + 520, 210, 62), "궁합 리포트", true, 24)) { novelAudio.StopVoice(); OpenFitReport(); }
+        if (NovelUI.Button(new Rect(535, card.y + 520, 210, 62), "학과 정보", false, 24)) { novelAudio.StopVoice(); OpenMajorInfo(faculty); }
+        if (NovelUI.Button(new Rect(770, card.y + 520, 210, 62), "처음부터", false, 24)) { novelAudio.Play("Select"); ResetRun(); }
         if (generalEducationCompleted) NovelUI.Pill(445, card.y + 600, 34, "교양 체험 · 몸과 움직임 참여 완료", NovelUI.Mint, NovelUI.Berry, 18);
     }
 
