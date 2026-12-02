@@ -441,6 +441,16 @@ public partial class GameController : MonoBehaviour
             AudioClip clip = string.IsNullOrEmpty(voice) ? null : Resources.Load<AudioClip>("Audio/" + voice);
             if (clip != null) { novelAudio.Speak(new List<AudioClip> { clip }); return; }
         }
+        if (text != null && showResult && professor >= 0 && S.Professors[professor].Voice == ShimHanmoeReactions.Voice)
+        {
+            var recorded = ShimHanmoeReactions.FromKey(resultKey);
+            if (recorded != null)
+            {
+                AudioClip clip = Resources.Load<AudioClip>("Voice/" + ShimHanmoeReactions.Voice + "/" + recorded.File);
+                novelAudio.Speak(clip != null ? new List<AudioClip> { clip } : null);
+                return;
+            }
+        }
         novelAudio.Speak(text == null || professor < 0 ? null : ProfessorVoice.Clips(S.Professors[professor].Voice, text));
     }
     Color SpeakerTag(string speaker) => speaker == ProfessorName ? NovelUI.DeepPink : speaker == "나" ? NovelUI.Sky : speaker == "동기" ? NovelUI.Mint : NovelUI.Lemon;

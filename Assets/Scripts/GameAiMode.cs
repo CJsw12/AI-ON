@@ -129,11 +129,15 @@ public partial class GameController
         Raise(grade.Stat);
         affection += delta;
         Professor p = S.Professors[professor];
-        bool nonsense = (grade.OffTopic || grade.LowEffort) && !string.IsNullOrEmpty(p.NonsenseLine);
+        bool nonsense = (grade.OffTopic || grade.LowEffort || (grade.Rude && p.Voice == ShimHanmoeReactions.Voice))
+            && !string.IsNullOrEmpty(p.NonsenseLine);
         nonsenseResultActive = nonsense;
         React(delta, true, false, nonsense);
-        resultLine = (nonsense ? p.NonsenseLine : grade.Reply) + AffectionLine(delta);
-        resultKey = null;   // A generated reply is new text every time, so skip mode stops on it.
+        // The score is unchanged. Only Shim's result uses the matching recorded reaction after scoring.
+        var recorded = !nonsense && p.Voice == ShimHanmoeReactions.Voice
+            ? ShimHanmoeReactions.Select(affection, delta, UnityEngine.Random.Range(0, 3)) : null;
+        resultLine = (nonsense ? p.NonsenseLine : recorded != null ? recorded.Text : grade.Reply) + AffectionLine(delta);
+        resultKey = recorded != null ? recorded.Key : null; // Known recordings can be recovered from a save.
         showResult = true;
         aiTyped = "";
         if (!nonsense && grade.Valid && AiProfessorVoice.CanSpeak(p.Voice) && GameSettings.Voice > 0)

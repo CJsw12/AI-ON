@@ -270,7 +270,7 @@ public static class AiProfessor
     {
         public int Delta;
         public bool Valid;           // False when the reply lacks the label lines; the caller must not apply it.
-        public bool OffTopic, LowEffort;
+        public bool Rude, OffTopic, LowEffort;
         public char Stat = '-';
         public string Reply = "", Why = "";
     }
@@ -303,6 +303,7 @@ public static class AiProfessor
         int option = g.Valid ? int.Parse(optionText) : -1;
         if (option < 0 || option > scores.Length) { g.Valid = false; g.Why = "형식 오류"; return g; }
         bool rude = manner == "무례";
+        g.Rude = rude;
         bool offTopic = answered == "아니오";
         bool unprepared = basics == "모름";
         bool lowEffort = effort == "낮음" || Regex.Replace(answer ?? "", @"\s", "").Length < 4;

@@ -47,6 +47,9 @@ class Check {
         foreach (var row in rows) Require(row != null && row.Length == count && row.All(x => !string.IsNullOrWhiteSpace(x)), context + ": incomplete reply row");
     }
     static void Main() {
+        var rudeGrade = AiProfessor.GradeAnswer("태도: 무례\n응답: 예\n기본: 앎\n성의: 보통\n선택지: 0\n성향: -\n대답: 다시 이야기해요.", "답변을 무례하게 했습니다", new[] {1,0,-1}, "qti", -1, 1);
+        var rudeFlag = typeof(AiProfessor.Grade).GetField("Rude");
+        Require(rudeGrade.Valid && rudeGrade.Delta == -1 && rudeFlag != null && (bool)rudeFlag.GetValue(rudeGrade), "Rude answers must retain an explicit flag for the recorded nonsense reaction.");
         // Final manual-next buttons must complete each game with the same score thresholds.
         foreach (var type in new[] {typeof(ChordProgression),typeof(MixingBoard),typeof(BehaviorCoding)}) {
             var flags = BindingFlags.Instance | BindingFlags.NonPublic;

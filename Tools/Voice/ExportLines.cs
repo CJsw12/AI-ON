@@ -51,6 +51,9 @@ static class ExportLines
         if (s.Fond != null) lines.Add(s.Fond[p]);
         if (s.Wary != null) lines.Add(s.Wary[p]);
         if (!string.IsNullOrEmpty(s.Professors[p].LookAwayLine)) lines.Add(s.Professors[p].LookAwayLine);
+        // Keep these runtime-selected recordings when generate.py prunes unused voice files.
+        if (s.Professors[p].Voice == ShimHanmoeReactions.Voice)
+            foreach (var reaction in ShimHanmoeReactions.All) lines.Add(reaction.Text);
         if (s == AiSwStory.Data)
         {
             lines.Add(AiSwLectures.ChoicePrompt(p));
