@@ -1,7 +1,0 @@
-agent: asdgg-codex
-task: 로컬 체험 기반 AI 진로 상담
-host: DESKTOP-BVE9KOT
-started: 2026-12-03T05:39:17+0900
-updated: 2026-12-03T05:39:17+0900
-paths:
-- Assets/Scripts/GameController.VoiceChat.cs
