@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $rulesPath = Join-Path $PSScriptRoot '..\Assets\Scripts\PhysicsImpactRules.cs'
 if (-not (Test-Path -LiteralPath $rulesPath)) {
     throw 'PhysicsImpactRules is not defined yet.'
@@ -35,4 +35,77 @@ Assert-True (-not [PhysicsImpactRules]::TryEvaluate(2, [float]::NaN, 1, 1.2, 16,
 Assert-True (-not [PhysicsImpactRules]::TryEvaluate(2, 4, [float]::PositiveInfinity, 1.2, 16, [ref]$force)) 'Infinite cushion should be rejected.'
 Assert-True (-not [PhysicsImpactRules]::TryEvaluate(2, 4, 1, 1.2, -1, [ref]$force)) 'Negative force limit should be rejected.'
 
-'PhysicsImpactRules: 10 assertions passed.'
+# Mode 1: Real-time lens braking (StepBrake) — verify all configured rounds are winnable and conserve J = dp
+$brakeRounds = @(
+    @{ Name = 'Tutorial'; Mass = 4.0; Speed = 2.4; Stop = 5.8; Safe = 4.8 },
+    @{ Name = 'Beg1'; Mass = 4.0; Speed = 2.8; Stop = 5.8; Safe = 5.6 },
+    @{ Name = 'Beg2'; Mass = 6.0; Speed = 2.6; Stop = 5.6; Safe = 7.2 },
+    @{ Name = 'Beg3'; Mass = 5.0; Speed = 3.0; Stop = 6.0; Safe = 7.6 },
+    @{ Name = 'Exp1'; Mass = 5.0; Speed = 2.9; Stop = 5.8; Safe = 6.8 },
+    @{ Name = 'Exp2'; Mass = 7.0; Speed = 2.7; Stop = 5.8; Safe = 8.2 },
+    @{ Name = 'Exp3'; Mass = 6.0; Speed = 3.2; Stop = 6.2; Safe = 9.0 }
+)
+foreach ($r in $brakeRounds) {
+    $pos = [single]0; $vel = [single]$r.Speed; $curF = [single]0; $peak = [single]0; $imp = [single]0
+    $out = [PhysicsBrakeOutcome]::Running
+    $rampUp = [single]($r.Safe * 1.15); $rampDown = [single]($r.Safe * 1.55)
+    for ($step = 0; $step -lt 400 -and $out -eq [PhysicsBrakeOutcome]::Running; $step++) {
+        $braking = ($curF -lt ($r.Safe * 0.85))
+        $out = [PhysicsImpactRules]::StepBrake($r.Mass, $r.Stop, $r.Safe, $rampUp, $rampDown, $braking, 0.02, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp)
+    }
+    Assert-True ($out -eq [PhysicsBrakeOutcome]::SafeStop) "Brake round $($r.Name) should be winnable (got $out, pos=$pos, peak=$peak)"
+    Assert-True ($peak -le $r.Safe) "Brake round $($r.Name) peak force must stay within SafeForce"
+    Assert-Near $imp ($r.Mass * $r.Speed) "Brake round $($r.Name) impulse J should match momentum change m*v0"
+}
+
+# Holding brake continuously must exceed SafeForce
+$pos = [single]0; $vel = [single]2.8; $curF = [single]0; $peak = [single]0; $imp = [single]0
+$out = [PhysicsBrakeOutcome]::Running
+for ($step = 0; $step -lt 100 -and $out -eq [PhysicsBrakeOutcome]::Running; $step++) {
+    $out = [PhysicsImpactRules]::StepBrake(4.0, 5.8, 5.6, (5.6 * 1.15), (5.6 * 1.55), $true, 0.02, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp)
+}
+Assert-True ($out -eq [PhysicsBrakeOutcome]::OverForce) 'Continuous braking must trigger OverForce.'
+
+# Never braking must overshoot StopDistance
+$pos = [single]0; $vel = [single]2.8; $curF = [single]0; $peak = [single]0; $imp = [single]0
+$out = [PhysicsBrakeOutcome]::Running
+for ($step = 0; $step -lt 200 -and $out -eq [PhysicsBrakeOutcome]::Running; $step++) {
+    $out = [PhysicsImpactRules]::StepBrake(4.0, 5.8, 5.6, (5.6 * 1.15), (5.6 * 1.55), $false, 0.02, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp)
+}
+Assert-True ($out -eq [PhysicsBrakeOutcome]::OverDistance) 'No braking must trigger OverDistance.'
+
+# Invalid StepBrake input
+$invOut = [PhysicsImpactRules]::StepBrake(0, 5.8, 5.6, 5.0, 5.0, $true, 0.02, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp)
+Assert-True ($invOut -eq [PhysicsBrakeOutcome]::Invalid) 'Zero mass in StepBrake must return Invalid.'
+
+# Mode 2: Festival energy-work launch (EvaluateEnergyLaunch & TryEnergySpeedWindow)
+$launchRounds = @(
+    @{ Name = 'Tutorial'; Mass = 2.0; Stop = 1.4; Safe = 18.0; MinE = 9.0; BestPad = 1.2; BadPad = 1.6 },
+    @{ Name = 'Beg1'; Mass = 2.0; Stop = 1.3; Safe = 18.0; MinE = 9.0; BestPad = 1.2; BadPad = 1.6 },
+    @{ Name = 'Beg2'; Mass = 3.0; Stop = 1.1; Safe = 24.0; MinE = 12.0; BestPad = 1.0; BadPad = 1.4 },
+    @{ Name = 'Beg3'; Mass = 4.0; Stop = 1.6; Safe = 25.0; MinE = 18.0; BestPad = 1.6; BadPad = 0.0 },
+    @{ Name = 'Exp1'; Mass = 2.0; Stop = 1.3; Safe = 16.0; MinE = 10.0; BestPad = 1.2; BadPad = 1.6 },
+    @{ Name = 'Exp2'; Mass = 3.0; Stop = 1.1; Safe = 22.0; MinE = 13.5; BestPad = 1.0; BadPad = 1.4 },
+    @{ Name = 'Exp3'; Mass = 4.0; Stop = 1.6; Safe = 22.0; MinE = 20.0; BestPad = 1.6; BadPad = 0.0 }
+)
+foreach ($r in $launchRounds) {
+    $vMin = [single]0; $vMax = [single]0
+    Assert-True ([PhysicsImpactRules]::TryEnergySpeedWindow($r.Mass, $r.BestPad, $r.Stop, $r.Safe, $r.MinE, [ref]$vMin, [ref]$vMax)) "Launch round $($r.Name) best cushion should have a valid speed window."
+    Assert-True ($vMin -ge 1.5 -and $vMax -le 5.5 -and ($vMax - $vMin) -ge 0.7) "Launch round $($r.Name) speed window [$vMin, $vMax] must fit gauge comfortably."
+    $midV = [single](0.5 * ($vMin + $vMax))
+    $k = [single]0; $f = [single]0
+    $eOut = [PhysicsImpactRules]::EvaluateEnergyLaunch($r.Mass, $midV, $r.BestPad, $r.Stop, $r.Safe, $r.MinE, [ref]$k, [ref]$f)
+    Assert-True ($eOut -eq [PhysicsEnergyOutcome]::Safe) "Launch round $($r.Name) midpoint launch should be Safe (got $eOut)."
+    if ($r.BadPad -gt 0) {
+        $badOut = [PhysicsImpactRules]::EvaluateEnergyLaunch($r.Mass, $midV, $r.BadPad, $r.Stop, $r.Safe, $r.MinE, [ref]$k, [ref]$f)
+        Assert-True ($badOut -eq [PhysicsEnergyOutcome]::OverDistance) "Launch round $($r.Name) over-length cushion should return OverDistance."
+    }
+}
+
+$k = [single]0; $f = [single]0
+Assert-True (([PhysicsImpactRules]::EvaluateEnergyLaunch(2.0, 2.0, 1.2, 1.4, 18.0, 9.0, [ref]$k, [ref]$f)) -eq [PhysicsEnergyOutcome]::TooSlow) 'Energy below MinEnergy should return TooSlow.'
+Assert-Near $k 4.0 'Kinetic energy for 2 kg at 2 m/s is 4 J.'
+Assert-True (([PhysicsImpactRules]::EvaluateEnergyLaunch(2.0, 5.2, 1.2, 1.4, 18.0, 9.0, [ref]$k, [ref]$f)) -eq [PhysicsEnergyOutcome]::OverForce) 'Average force above SafeForce should return OverForce.'
+Assert-True (([PhysicsImpactRules]::EvaluateEnergyLaunch(0, 3.5, 1.2, 1.4, 18.0, 9.0, [ref]$k, [ref]$f)) -eq [PhysicsEnergyOutcome]::Invalid) 'Invalid mass in EvaluateEnergyLaunch should return Invalid.'
+
+'PhysicsImpactRules: Mode 0 (cushion), Mode 1 (brake F-t), and Mode 2 (energy-work launch) assertions passed.'

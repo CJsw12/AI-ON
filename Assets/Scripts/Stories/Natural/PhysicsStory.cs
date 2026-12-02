@@ -167,7 +167,7 @@ public static class PhysicsStory
         new Slot {
             Stat = 't',
             Game = new MiniGameTheme {
-                Kind = MiniGameKind.ImpactLab, Title = "멈춰라, 운동량! · 강의실 시연", Place = "PhysicsLectureHall", Note = "챕터 2 · 카트의 운동량을 안전하게 멈춰요", ImpactVariant = 0,
+                Kind = MiniGameKind.ImpactLab, Title = "쿠션 설계 · 강의실 시연", Place = "PhysicsLectureHall", Note = "챕터 2 · 완충 쿠션 길이를 골라 카트를 안전하게 멈춰요", ImpactVariant = 0,
                 Replies = new[] { new[] { "세 번 모두 기준을 넘었군요. 실패도 우리에게 무언가를 말해 줍니다. 허용 힘과 정지 구간부터 다시 계산해 봅시다.", "절반은 안전했습니다. 운동량과 쿠션 길이의 관계를 다시 대조해 보세요. 나머지 절반이 무엇을 말하는지도요.", "완벽합니다. 조건과 결과가 서로를 증명하는군요. 이 일치가 주는 고요함을 기억하세요." }, new[] { "하하, 카트가 한 번도 안 멈췄네! 나 신입 때랑 똑같다. 쿠션 길이부터 다시 굴려 보자!", "반은 성공! 긴 쿠션이랑 힘 관계만 다시 보자. 거의 다 왔어!", "세 번 다 성공! 오, 나보다 낫다. 축제 시연 준비 끝!" } }
             }
         },
@@ -203,7 +203,7 @@ public static class PhysicsStory
         new Slot {
             Stat = 'i',
             Game = new MiniGameTheme {
-                Kind = MiniGameKind.ImpactLab, Title = "멈춰라, 운동량! · 렌즈 운반", Place = "PhysicsOpticsLab", Note = "챕터 4 · 렌즈 상자를 싣고 안전하게 정지", ImpactVariant = 1,
+                Kind = MiniGameKind.ImpactLab, Title = "렌즈 제동 · F-t 그래프", Place = "PhysicsOpticsLab", Note = "챕터 4 · 실시간 브레이크로 허용 힘 안에서 렌즈를 지켜요", ImpactVariant = 1,
                 Replies = new[] { new[] { "렌즈의 허용 힘을 매번 넘었군요. 깨질 수 있는 것을 다룬다는 의미를 생각해 봅시다. 질량과 속도부터 다시 확인하세요.", "조건 일부가 맞지 않습니다. 질량과 평균 힘을 함께 보세요. 하나만 보면 다른 하나를 잃습니다.", "세 라운드 모두 안전합니다. 빛을 모으는 유리가 무사하군요. 기록을 보고서에 옮기세요." }, new[] { "으악, 렌즈 위험했다! 나 그거 깨서 한 달 청소했다니까. 다음엔 긴 쿠션도 굴려 보자!", "아깝다! 한 번만 더 비교해 보면 원인 보일 거야!", "성공! 렌즈 무사! 내 렌즈 깬 기록은 영원히 나만의 것으로 남겠군. 하하." } }
             }
         },
@@ -239,7 +239,7 @@ public static class PhysicsStory
         new Slot {
             Stat = 't',
             Game = new MiniGameTheme {
-                Kind = MiniGameKind.ImpactLab, Title = "멈춰라, 운동량! · 축제 무대", Place = "PhysicsResearchLounge", Note = "챕터 6 · 축제 마지막 카트 시연", ImpactVariant = 2,
+                Kind = MiniGameKind.ImpactLab, Title = "에너지 발사 · 축제 무대", Place = "PhysicsResearchLounge", Note = "챕터 6 · 쿠션과 발사 속도를 맞춰 일-에너지 균형을 시연해요", ImpactVariant = 2,
                 Replies = new[] { new[] { "최종 조건을 하나도 통과하지 못했군요. 무대 위의 실패도 하나의 기록입니다. 시연 전에 안전 기준을 다시 돌아봅시다.", "마지막 한계값을 놓쳤습니다. 끝에서 흔들리는 이유를 생각해 보고, 안전 기준부터 다시 확인하세요.", "재현 가능한 결과입니다. 이 결과가 무엇을 말하는지, 관객에게 데이터와 함께 들려주세요." }, new[] { "관객 앞이라 떨렸지? 괜찮아, 나 첫 시연 땐 카트를 거꾸로 놨어. 리허설 때 다시 굴리자!", "아깝다! 마지막 판은 원래 떨려. 침착하게 다시 보면 돼.", "완벽한 시연! 관객들 다 물리 재밌다고 했어. 사고 하나 없이! 나보다 낫다." } }
             }
         },
