@@ -1,0 +1,8 @@
+agent: asdgg-codex
+task: 수어 교양 연출 main 반영
+host: DESKTOP-BVE9KOT
+started: 2026-12-03T05:13:09+0900
+updated: 2026-12-03T05:13:09+0900
+paths:
+- Assets/Scripts/GameController.GazeHighlight.cs
+- Assets/Scripts/GameController.GeneralEducation.cs
