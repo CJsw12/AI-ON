@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Antigravity] 2026-12-02 물리학과 렌즈 제동(F-t) 미니게임 난이도 소폭 완화**: 출발 전 0.65초 준비 대기, 허용 힘 초과 과부하 유예(비전공 0.22초/전공 0.15초), 제동 상승 속도 0.88×허용 힘/초, 권장 구간 55~88%, 정지선·허용 힘 소폭 상향(`PhysicsImpactRules.cs`·`ImpactLab.cs`).
+  - **플레이 방법**: 미니게임 → 자연과학부 → 물리학과 → `렌즈 제동 · F-t 그래프` (클릭 유지/Space/전환 버튼).
+  - 검증: `Tests/*.ps1` 전체 exit 0(순간 스파이크 생존·지속 과부하 실패 검증 추가), `git diff --check` 통과. 미검증: Unity Play 실플레이 조작감·Windows 빌드.
 - **[Antigravity] 2026-12-02 물리학과 미니게임 3종 플레이 차별화**: `ImpactLab` 3슬롯(`ImpactVariant` 0·1·2)의 동일 쿠션 선택을 쿠션 설계(0)·실시간 브레이크 F-t 제어(1)·경사대 발사 일-에너지 시연(2)으로 분리(`PhysicsImpactRules.cs`·`ImpactLab.cs`·`PhysicsStory.cs`).
   - 기존 `MiniGameKind.ImpactLab` 3슬롯·녹음된 교수 `Replies`·저장 호환 유지, 3모드 모두 전공자/비전공자 난이도·실패 복습·스킵 지원.
   - **플레이 방법**: 미니게임 → 자연과학부 → 물리학과 → 3종(`쿠션 설계`/`렌즈 제동 · F-t 그래프`/`에너지 발사 · 축제 무대`) 또는 스토리 챕터 2·4·6.

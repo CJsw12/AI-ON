@@ -27,8 +27,8 @@ public class ImpactLab : MiniGame
         public BrakeRound(string setup, float mass, float speed, float stopDistance, float safeForce)
         {
             Setup = setup; Mass = mass; Speed = speed; StopDistance = stopDistance; SafeForce = safeForce;
-            RampUp = safeForce * 1.15f;
-            RampDown = safeForce * 1.55f;
+            RampUp = safeForce * 0.88f;
+            RampDown = safeForce * 1.45f;
         }
     }
 
@@ -60,17 +60,18 @@ public class ImpactLab : MiniGame
         new CushionRound("실험 3 · 축제 준비", 3, 4, 1.5f, 16)
     };
 
-    // Mode 1: Real-Time Lens Braking rounds (each verified winnable with comfortable F-t margin)
-    static readonly BrakeRound BrakeTutorial = new BrakeRound("연습 · 기본 렌즈 카트", 4f, 2.4f, 5.8f, 4.8f);
+    // Mode 1: Real-Time Lens Braking rounds (balanced tension with brief grace & start ready)
+    const float BrakeReadySeconds = 0.65f;
+    static readonly BrakeRound BrakeTutorial = new BrakeRound("연습 · 기본 렌즈 카트", 4f, 2.3f, 6.0f, 5.1f);
     static readonly BrakeRound[] BeginnerBrakeRounds = {
-        new BrakeRound("실험 1 · 표준 렌즈 상자", 4f, 2.8f, 5.8f, 5.6f),
-        new BrakeRound("실험 2 · 무거운 광학 벤치", 6f, 2.6f, 5.6f, 7.2f),
-        new BrakeRound("실험 3 · 빠른 렌즈 카트", 5f, 3.0f, 6.0f, 7.6f)
+        new BrakeRound("실험 1 · 표준 렌즈 상자", 4f, 2.65f, 6.0f, 5.8f),
+        new BrakeRound("실험 2 · 무거운 광학 벤치", 6f, 2.5f, 5.9f, 7.5f),
+        new BrakeRound("실험 3 · 빠른 렌즈 카트", 5f, 2.85f, 6.2f, 7.9f)
     };
     static readonly BrakeRound[] ExperiencedBrakeRounds = {
-        new BrakeRound("광학 조 1 · 표준 렌즈 상자", 5f, 2.9f, 5.8f, 6.8f),
-        new BrakeRound("광학 조 2 · 중량 프리즘 함", 7f, 2.7f, 5.8f, 8.2f),
-        new BrakeRound("광학 조 3 · 정밀 렌즈 고속 시험", 6f, 3.2f, 6.2f, 9.0f)
+        new BrakeRound("광학 조 1 · 표준 렌즈 상자", 5f, 2.8f, 6.0f, 7.0f),
+        new BrakeRound("광학 조 2 · 중량 프리즘 함", 7f, 2.6f, 6.0f, 8.5f),
+        new BrakeRound("광학 조 3 · 정밀 렌즈 고속 시험", 6f, 3.05f, 6.4f, 9.2f)
     };
 
     // Mode 2: Festival Ramp Launch & Work-Energy Balance rounds
@@ -106,11 +107,12 @@ public class ImpactLab : MiniGame
     string feedback = "";
 
     // Mode 1 (Braking) live simulation state (no per-frame allocations)
-    float brakePos, brakeVel, brakeForce, brakePeak, brakeImpulse, brakeLastTick, brakeSampleTimer;
+    float brakePos, brakeVel, brakeForce, brakePeak, brakeImpulse, brakeOverload, brakeReadyUntil, brakeLastTick, brakeSampleTimer;
     bool mouseBraking, keyBraking, toggleBraking;
     PhysicsBrakeOutcome brakeOutcome;
     readonly float[] forceHistory = new float[120];
     int forceHistoryCount;
+    float BrakeOverloadGrace => experienced ? 0.15f : 0.22f;
 
     // Mode 2 (Energy Launch) state
     float launchStartAt, launchedSpeed, launchedEnergy;
@@ -171,7 +173,9 @@ public class ImpactLab : MiniGame
             brakeForce = 0f;
             brakePeak = 0f;
             brakeImpulse = 0f;
-            brakeLastTick = Now;
+            brakeOverload = 0f;
+            brakeReadyUntil = Now + BrakeReadySeconds;
+            brakeLastTick = brakeReadyUntil;
             brakeSampleTimer = 0f;
             forceHistoryCount = 0;
             brakeOutcome = PhysicsBrakeOutcome.Running;
@@ -228,7 +232,7 @@ public class ImpactLab : MiniGame
             {
                 ExplainFailure(
                     "3번의 렌즈 제동 실험에서 안전 정지 횟수가 0회였어요.\n브레이크를 오래 누르면 힘이 허용 한계를 넘어 렌즈가 위험해지고, 너무 약하게 밟으면 정지선을 넘어가요.",
-                    "힘-시간(F-t) 제동 원리 (J = ∫F dt = Δp):\n1. 브레이크를 누르고 있으면 제동력이 커지고, 떼면 다시 내려가요.\n2. 그래프의 초록 권장 구간(허용 힘의 60~90%)을 유지하도록 짧게 눌렀다 떼기를 반복하세요.\n3. 피크 힘이 빨간 허용선을 넘지 않게 조절하면 정지선 안에서 렌즈를 안전하게 멈출 수 있어요."
+                    "힘-시간(F-t) 제동 원리 (J = ∫F dt = Δp):\n1. 브레이크를 누르고 있으면 제동력이 커지고, 떼면 빠르게 내려가요.\n2. 그래프의 초록 권장 구간(허용 힘의 55~88%)을 유지하도록 짧게 눌렀다 떼기를 반복하세요.\n3. 빨간 허용선을 넘으면 과부하 경고가 뜨니 바로 떼어 렌즈를 보호하세요."
                 );
             }
             else if (variant == 2)
@@ -450,13 +454,16 @@ public class ImpactLab : MiniGame
 
         if (state == State.Active)
         {
+            bool waiting = Now < brakeReadyUntil;
             bool braking = mouseBraking || keyBraking || toggleBraking;
-            Color holdColor = braking
-                ? (brakeForce >= r.SafeForce * .82f ? NovelUI.DeepPink : NovelUI.Mint)
+            Color holdColor = waiting ? NovelUI.Sky
+                : braking ? (brakeForce >= r.SafeForce * .82f ? NovelUI.DeepPink : NovelUI.Mint)
                 : NovelUI.Pink;
             NovelUI.Card(holdRect, holdColor, 18, NovelUI.Berry, 2);
-            NovelUI.Label(holdRect, braking ? "브레이크 작동 중! (떼면 제동력 감소)" : "브레이크 밟기  (마우스 누르기 · Space)",
-                NovelUI.Round, 22, Color.white, TextAnchor.MiddleCenter);
+            string holdText = waiting
+                ? "준비… 곧 출발합니다! (여기에 마우스를 올려두세요)"
+                : braking ? "브레이크 작동 중! (떼면 제동력 감소)" : "브레이크 밟기  (마우스 누르기 · Space)";
+            NovelUI.Label(holdRect, holdText, NovelUI.Round, 21, Color.white, TextAnchor.MiddleCenter);
 
             if (NovelUI.Button(new Rect(755, 560, 335, 74), toggleBraking ? "전환: 브레이크 ON" : "전환: 브레이크 OFF", toggleBraking, 20))
             {
@@ -464,11 +471,15 @@ public class ImpactLab : MiniGame
                 NovelUI.Sound?.Invoke("Toggle");
             }
 
-            string hint = brakeForce >= r.SafeForce * .82f
-                ? "⚠ 허용 힘에 가까워요! 브레이크를 살짝 떼세요!"
-                : "초록 권장 구간 안에서 눌렀다 떼며 정지선 전에 멈추세요.";
+            string hint = waiting
+                ? "잠시 후 카트가 출발해요! 초록 권장 구간(55~88%)에 맞춰 제동하세요."
+                : brakeOverload > 0f
+                    ? "⚠ 과부하 위험! 지금 바로 브레이크를 떼세요! (" + Mathf.RoundToInt((1f - Mathf.Clamp01(brakeOverload / BrakeOverloadGrace)) * 100f) + "%)"
+                    : brakeForce >= r.SafeForce * .82f
+                        ? "⚠ 허용 힘에 가까워요! 브레이크를 살짝 떼세요!"
+                        : "초록 권장 구간 안에서 눌렀다 떼며 정지선 전에 멈추세요.";
             NovelUI.Label(new Rect(190, 648, 900, 30), hint, NovelUI.Round, 19,
-                brakeForce >= r.SafeForce * .82f ? NovelUI.DeepPink : NovelUI.Plum, TextAnchor.MiddleCenter);
+                (brakeOverload > 0f || brakeForce >= r.SafeForce * .82f) ? NovelUI.DeepPink : NovelUI.Plum, TextAnchor.MiddleCenter);
         }
         else if (state == State.Feedback)
         {
@@ -509,6 +520,11 @@ public class ImpactLab : MiniGame
 
     void StepBrakeSimulation(BrakeRound r)
     {
+        if (Now < brakeReadyUntil)
+        {
+            brakeLastTick = Now;
+            return;
+        }
         float dt = Now - brakeLastTick;
         if (dt <= 0f) return;
         brakeLastTick = Now;
@@ -521,8 +537,8 @@ public class ImpactLab : MiniGame
             remaining -= step;
             brakeOutcome = PhysicsImpactRules.StepBrake(
                 r.Mass, r.StopDistance, r.SafeForce, r.RampUp, r.RampDown,
-                braking, step,
-                ref brakePos, ref brakeVel, ref brakeForce, ref brakePeak, ref brakeImpulse);
+                braking, step, BrakeOverloadGrace,
+                ref brakePos, ref brakeVel, ref brakeForce, ref brakePeak, ref brakeImpulse, ref brakeOverload);
 
             brakeSampleTimer += step;
             if (brakeSampleTimer >= 0.04f)
@@ -561,7 +577,9 @@ public class ImpactLab : MiniGame
         lastOk = outcome == PhysicsBrakeOutcome.SafeStop;
         if (lastOk)
         {
-            feedback = "렌즈 무사 정지! 최대 힘 " + brakePeak.ToString("0.#") + " N (허용 " + r.SafeForce.ToString("0.#") + " N 이내)";
+            feedback = brakePeak <= r.SafeForce
+                ? "렌즈 무사 정지! 최대 힘 " + brakePeak.ToString("0.#") + " N (허용 " + r.SafeForce.ToString("0.#") + " N 이내)"
+                : "아슬아슬하게 렌즈를 지켰어요! (최대 힘 " + brakePeak.ToString("0.#") + " N · 과부하 회피)";
             Judge(true, new Vector2(850, 340), "렌즈 보호 성공!");
             if (!tutorial) passed++;
         }
@@ -604,10 +622,10 @@ public class ImpactLab : MiniGame
         NovelUI.Fill(plot, NovelUI.Alpha(NovelUI.Blush, .55f), 8);
 
         float maxY = r.SafeForce * 1.25f;
-        // Recommended sweet-spot band (60% ~ 90% of SafeForce)
-        float bandTop = plot.yMax - (r.SafeForce * .90f / maxY) * plot.height;
-        float bandBot = plot.yMax - (r.SafeForce * .60f / maxY) * plot.height;
-        NovelUI.Fill(new Rect(plot.x, bandTop, plot.width, bandBot - bandTop), NovelUI.Alpha(NovelUI.Mint, .35f), 4);
+        // Recommended sweet-spot band (55% ~ 88% of SafeForce)
+        float bandTop = plot.yMax - (r.SafeForce * .88f / maxY) * plot.height;
+        float bandBot = plot.yMax - (r.SafeForce * .55f / maxY) * plot.height;
+        NovelUI.Fill(new Rect(plot.x, bandTop, plot.width, bandBot - bandTop), NovelUI.Alpha(NovelUI.Mint, .36f), 4);
 
         // SafeForce red threshold line
         float limitY = plot.yMax - (r.SafeForce / maxY) * plot.height;
@@ -625,7 +643,7 @@ public class ImpactLab : MiniGame
             float h = Mathf.Clamp01(f / maxY) * plot.height;
             if (h < 1f) continue;
             Color c = f > r.SafeForce ? NovelUI.DeepPink
-                : f >= r.SafeForce * .60f ? NovelUI.Mint
+                : f >= r.SafeForce * .55f ? NovelUI.Mint
                 : NovelUI.Sky;
             Box(new Rect(plot.x + i * barW, plot.yMax - h, Mathf.Max(2f, barW - 1f), h), c);
         }

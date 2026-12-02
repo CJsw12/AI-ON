@@ -37,45 +37,52 @@ Assert-True (-not [PhysicsImpactRules]::TryEvaluate(2, 4, 1, 1.2, -1, [ref]$forc
 
 # Mode 1: Real-time lens braking (StepBrake) — verify all configured rounds are winnable and conserve J = dp
 $brakeRounds = @(
-    @{ Name = 'Tutorial'; Mass = 4.0; Speed = 2.4; Stop = 5.8; Safe = 4.8 },
-    @{ Name = 'Beg1'; Mass = 4.0; Speed = 2.8; Stop = 5.8; Safe = 5.6 },
-    @{ Name = 'Beg2'; Mass = 6.0; Speed = 2.6; Stop = 5.6; Safe = 7.2 },
-    @{ Name = 'Beg3'; Mass = 5.0; Speed = 3.0; Stop = 6.0; Safe = 7.6 },
-    @{ Name = 'Exp1'; Mass = 5.0; Speed = 2.9; Stop = 5.8; Safe = 6.8 },
-    @{ Name = 'Exp2'; Mass = 7.0; Speed = 2.7; Stop = 5.8; Safe = 8.2 },
-    @{ Name = 'Exp3'; Mass = 6.0; Speed = 3.2; Stop = 6.2; Safe = 9.0 }
+    @{ Name = 'Tutorial'; Mass = 4.0; Speed = 2.3; Stop = 6.0; Safe = 5.1; Grace = 0.22 },
+    @{ Name = 'Beg1'; Mass = 4.0; Speed = 2.65; Stop = 6.0; Safe = 5.8; Grace = 0.22 },
+    @{ Name = 'Beg2'; Mass = 6.0; Speed = 2.5; Stop = 5.9; Safe = 7.5; Grace = 0.22 },
+    @{ Name = 'Beg3'; Mass = 5.0; Speed = 2.85; Stop = 6.2; Safe = 7.9; Grace = 0.22 },
+    @{ Name = 'Exp1'; Mass = 5.0; Speed = 2.8; Stop = 6.0; Safe = 7.0; Grace = 0.15 },
+    @{ Name = 'Exp2'; Mass = 7.0; Speed = 2.6; Stop = 6.0; Safe = 8.5; Grace = 0.15 },
+    @{ Name = 'Exp3'; Mass = 6.0; Speed = 3.05; Stop = 6.4; Safe = 9.2; Grace = 0.15 }
 )
 foreach ($r in $brakeRounds) {
-    $pos = [single]0; $vel = [single]$r.Speed; $curF = [single]0; $peak = [single]0; $imp = [single]0
+    $pos = [single]0; $vel = [single]$r.Speed; $curF = [single]0; $peak = [single]0; $imp = [single]0; $ov = [single]0
     $out = [PhysicsBrakeOutcome]::Running
-    $rampUp = [single]($r.Safe * 1.15); $rampDown = [single]($r.Safe * 1.55)
-    for ($step = 0; $step -lt 400 -and $out -eq [PhysicsBrakeOutcome]::Running; $step++) {
-        $braking = ($curF -lt ($r.Safe * 0.85))
-        $out = [PhysicsImpactRules]::StepBrake($r.Mass, $r.Stop, $r.Safe, $rampUp, $rampDown, $braking, 0.02, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp)
+    $rampUp = [single]($r.Safe * 0.88); $rampDown = [single]($r.Safe * 1.45)
+    for ($step = 0; $step -lt 450 -and $out -eq [PhysicsBrakeOutcome]::Running; $step++) {
+        $braking = ($curF -lt ($r.Safe * 0.78))
+        $out = [PhysicsImpactRules]::StepBrake($r.Mass, $r.Stop, $r.Safe, $rampUp, $rampDown, $braking, 0.02, $r.Grace, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp, [ref]$ov)
     }
     Assert-True ($out -eq [PhysicsBrakeOutcome]::SafeStop) "Brake round $($r.Name) should be winnable (got $out, pos=$pos, peak=$peak)"
     Assert-True ($peak -le $r.Safe) "Brake round $($r.Name) peak force must stay within SafeForce"
     Assert-Near $imp ($r.Mass * $r.Speed) "Brake round $($r.Name) impulse J should match momentum change m*v0"
 }
 
-# Holding brake continuously must exceed SafeForce
-$pos = [single]0; $vel = [single]2.8; $curF = [single]0; $peak = [single]0; $imp = [single]0
+# Brief momentary overload inside grace window should survive and recover when released
+$pos = [single]0; $vel = [single]2.65; $curF = [single]5.7; $peak = [single]5.7; $imp = [single]0; $ov = [single]0
+$out = [PhysicsImpactRules]::StepBrake(4.0, 6.0, 5.8, (5.8 * 0.88), (5.8 * 1.45), $true, 0.05, 0.22, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp, [ref]$ov)
+Assert-True ($out -eq [PhysicsBrakeOutcome]::Running -and $curF -gt 5.8 -and $ov -gt 0) 'Momentary spike inside grace window should warn without instant failure.'
+$out = [PhysicsImpactRules]::StepBrake(4.0, 6.0, 5.8, (5.8 * 0.88), (5.8 * 1.45), $false, 0.05, 0.22, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp, [ref]$ov)
+Assert-True ($out -eq [PhysicsBrakeOutcome]::Running -and $curF -lt 5.8) 'Releasing brake immediately drops force below SafeForce.'
+
+# Holding brake continuously must exceed grace window and trigger OverForce
+$pos = [single]0; $vel = [single]2.65; $curF = [single]0; $peak = [single]0; $imp = [single]0; $ov = [single]0
 $out = [PhysicsBrakeOutcome]::Running
-for ($step = 0; $step -lt 100 -and $out -eq [PhysicsBrakeOutcome]::Running; $step++) {
-    $out = [PhysicsImpactRules]::StepBrake(4.0, 5.8, 5.6, (5.6 * 1.15), (5.6 * 1.55), $true, 0.02, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp)
+for ($step = 0; $step -lt 150 -and $out -eq [PhysicsBrakeOutcome]::Running; $step++) {
+    $out = [PhysicsImpactRules]::StepBrake(4.0, 6.0, 5.8, (5.8 * 0.88), (5.8 * 1.45), $true, 0.02, 0.22, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp, [ref]$ov)
 }
 Assert-True ($out -eq [PhysicsBrakeOutcome]::OverForce) 'Continuous braking must trigger OverForce.'
 
 # Never braking must overshoot StopDistance
-$pos = [single]0; $vel = [single]2.8; $curF = [single]0; $peak = [single]0; $imp = [single]0
+$pos = [single]0; $vel = [single]2.65; $curF = [single]0; $peak = [single]0; $imp = [single]0; $ov = [single]0
 $out = [PhysicsBrakeOutcome]::Running
-for ($step = 0; $step -lt 200 -and $out -eq [PhysicsBrakeOutcome]::Running; $step++) {
-    $out = [PhysicsImpactRules]::StepBrake(4.0, 5.8, 5.6, (5.6 * 1.15), (5.6 * 1.55), $false, 0.02, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp)
+for ($step = 0; $step -lt 250 -and $out -eq [PhysicsBrakeOutcome]::Running; $step++) {
+    $out = [PhysicsImpactRules]::StepBrake(4.0, 6.0, 5.8, (5.8 * 0.88), (5.8 * 1.45), $false, 0.02, 0.22, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp, [ref]$ov)
 }
 Assert-True ($out -eq [PhysicsBrakeOutcome]::OverDistance) 'No braking must trigger OverDistance.'
 
 # Invalid StepBrake input
-$invOut = [PhysicsImpactRules]::StepBrake(0, 5.8, 5.6, 5.0, 5.0, $true, 0.02, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp)
+$invOut = [PhysicsImpactRules]::StepBrake(0, 6.0, 5.8, 5.0, 5.0, $true, 0.02, 0.22, [ref]$pos, [ref]$vel, [ref]$curF, [ref]$peak, [ref]$imp, [ref]$ov)
 Assert-True ($invOut -eq [PhysicsBrakeOutcome]::Invalid) 'Zero mass in StepBrake must return Invalid.'
 
 # Mode 2: Festival energy-work launch (EvaluateEnergyLaunch & TryEnergySpeedWindow)

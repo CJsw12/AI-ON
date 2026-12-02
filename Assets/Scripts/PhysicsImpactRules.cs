@@ -41,19 +41,22 @@ public static class PhysicsImpactRules
         return cushionMeters <= stopDistanceMeters && averageForceNewtons <= maxForceNewtons;
     }
 
-    // Mode 1 (Optics Lab): real-time brake pressure control with live F-t impulse tracking.
+    // Mode 1 (Optics Lab): real-time brake pressure control with live F-t impulse tracking
+    // and a brief overload grace window so tiny momentary spikes warn instead of instant-failing.
     public static PhysicsBrakeOutcome StepBrake(
         float massKg, float stopDistanceMeters, float maxForceNewtons,
         float rampUpNps, float rampDownNps, bool braking, float dtSeconds,
+        float overloadGraceSeconds,
         ref float positionMeters, ref float speedMps, ref float currentForceNewtons,
-        ref float peakForceNewtons, ref float impulseNs)
+        ref float peakForceNewtons, ref float impulseNs, ref float overloadSeconds)
     {
         if (!IsFinite(massKg) || !IsFinite(stopDistanceMeters) || !IsFinite(maxForceNewtons) ||
             !IsFinite(rampUpNps) || !IsFinite(rampDownNps) || !IsFinite(dtSeconds) ||
+            !IsFinite(overloadGraceSeconds) || !IsFinite(overloadSeconds) ||
             !IsFinite(positionMeters) || !IsFinite(speedMps) || !IsFinite(currentForceNewtons) ||
             !IsFinite(peakForceNewtons) || !IsFinite(impulseNs) ||
             massKg <= 0 || stopDistanceMeters <= 0 || maxForceNewtons <= 0 ||
-            rampUpNps <= 0 || rampDownNps <= 0 || dtSeconds < 0)
+            rampUpNps <= 0 || rampDownNps <= 0 || dtSeconds < 0 || overloadGraceSeconds < 0)
             return PhysicsBrakeOutcome.Invalid;
 
         if (dtSeconds == 0)
@@ -62,7 +65,7 @@ public static class PhysicsImpactRules
         double dt = dtSeconds > 0.05f ? 0.05 : (double)dtSeconds;
         double f0 = currentForceNewtons;
         double f1 = f0 + (braking ? (double)rampUpNps : -(double)rampDownNps) * dt;
-        double cap = (double)maxForceNewtons * 1.4;
+        double cap = (double)maxForceNewtons * 1.35;
         if (f1 < 0.0) f1 = 0.0;
         if (f1 > cap) f1 = cap;
 
@@ -72,7 +75,16 @@ public static class PhysicsImpactRules
         peakForceNewtons = (float)peak;
 
         if (f1 > (double)maxForceNewtons)
-            return PhysicsBrakeOutcome.OverForce;
+        {
+            overloadSeconds = (float)(overloadSeconds + dt);
+            if (overloadSeconds >= overloadGraceSeconds)
+                return PhysicsBrakeOutcome.OverForce;
+        }
+        else if (overloadSeconds > 0f)
+        {
+            double next = overloadSeconds - dt * 1.5;
+            overloadSeconds = next > 0.0 ? (float)next : 0f;
+        }
 
         double decel = fAvg / (double)massKg;
         double v0 = speedMps;
