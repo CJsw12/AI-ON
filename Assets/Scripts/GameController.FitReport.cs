@@ -99,9 +99,10 @@ public partial class GameController
         FitText(new Rect(d.x+20,d.y+12,510,36),fitReport.LevelIndex==2?"비슷한 학과":"이런 학과는 어때요?",22);
         for(int j=0;j<2;j++) if(NovelUI.Button(new Rect(d.x+25,d.y+58+j*70,500,58),fitReport.Recommendations[j],false,19)) { string name=fitReport.Recommendations[j]; int index=Array.FindIndex(Stories.All, story => story.Name==name); if(index>=0) { ResetRun(); faculty=index; titleCollege=Stories.CollegeOf(index); entryStep=1; menu=Menu.None; } return; }
         FitText(new Rect(100,635,1080,70),"게임 속 선택으로 본 참고용이에요. 실제 진로는 학과 설명회·교수님·선배와 꼭 이야기해 보세요.",19);
-        if(NovelUI.Button(new Rect(220,780,250,58),"다시 듣기",false,21)) { StartFitPresentation(false); }
-        if(NovelUI.Button(new Rect(515,780,250,58),"엔딩 도감",false,21)) { fitReportOpen=false; fitCommentPending=null; if(!fitReportFromGallery) { galleryFaculty=fitReport.Faculty; galleryCollege=Stories.CollegeOf(fitReport.Faculty); galleryProfessor=fitReport.Professor; } menu=Menu.Gallery; menuAt=Time.unscaledTime; }
-        if(NovelUI.Button(new Rect(810,780,250,58),"타이틀",true,21)) { ResetRun(); menu=Menu.None; }
+        if(NovelUI.Button(new Rect(70,780,250,58),"다시 듣기",false,21)) { StartFitPresentation(false); }
+        if(NovelUI.Button(new Rect(365,780,250,58),"결과지 QR",false,21)) { OpenResultQr(fitReport.Major + " · 체험 결과지", FitResultText(fitReport)); return; }
+        if(NovelUI.Button(new Rect(660,780,250,58),"엔딩 도감",false,21)) { fitReportOpen=false; fitCommentPending=null; if(!fitReportFromGallery) { galleryFaculty=fitReport.Faculty; galleryCollege=Stories.CollegeOf(fitReport.Faculty); galleryProfessor=fitReport.Professor; } menu=Menu.Gallery; menuAt=Time.unscaledTime; }
+        if(NovelUI.Button(new Rect(955,780,250,58),"타이틀",true,21)) { ResetRun(); menu=Menu.None; }
     }
     void DrawFitConsultation()
     {

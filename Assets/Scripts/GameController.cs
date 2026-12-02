@@ -246,7 +246,9 @@ public partial class GameController : MonoBehaviour
         if (photoCaptureOpen) { DrawPhotoCapture(); return; }
         if (memorial > 0) { Memorial(); return; }
         if (!introDone) { Intro(); return; }
+        if (resultQrOpen) { DrawResultQr(); return; }
         if (majorInfoOpen) { DrawMajorInfo(); return; }
+        if (tasteOpen && practice == null) { DrawTaste(); return; }
         if (practice != null) { Practice(); return; }
         if (fitReportOpen) { DrawFitReport(); return; }
         if (scene == 0) { StartScreen(); return; }
@@ -818,6 +820,8 @@ public partial class GameController : MonoBehaviour
             if (NovelUI.Button(new Rect(card.x + 514, card.yMax - 66, 116, 46), "설정", false, 19)) OpenMenu(Menu.Settings);
             if (NovelUI.Button(new Rect(990, 810, 250, 54), "시선 추적 테스트", false, 20)) OpenGazeTest();
             if (NovelUI.Button(new Rect(990, 740, 250, 54), "교수님께 질문하기", true, 20)) OpenVoiceChat();
+            // About five minutes per department: intro, its own minigame, one problem, department info.
+            if (NovelUI.Button(new Rect(40, 740, 200, 54), "학과 맛보기", true, 20)) OpenTaste();
             int college = NovelUI.Segmented(new Rect(card.x + 40, card.y + 80, card.width - 80, 48), Stories.Colleges, titleCollege, 18);
             if (college != titleCollege) { novelAudio.Play("Toggle"); titleCollege = college; }
             int[] faculties = Stories.In(titleCollege);

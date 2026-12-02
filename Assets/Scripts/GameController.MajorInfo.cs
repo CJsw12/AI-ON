@@ -32,11 +32,11 @@ public partial class GameController
     }
 
     /// <summary>A black-on-white QR texture (point-filtered so it stays sharp when scaled), or null if encoding fails.</summary>
-    static Texture2D MakeQr(string text)
+    static Texture2D MakeQr(string text, QRCoder.QRCodeGenerator.ECCLevel level = QRCoder.QRCodeGenerator.ECCLevel.M)
     {
         try
         {
-            using (var data = QRCoder.QRCodeGenerator.GenerateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M))
+            using (var data = QRCoder.QRCodeGenerator.GenerateQrCode(text, level))
             {
                 int n = data.ModuleMatrix.Count;
                 var qr = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };

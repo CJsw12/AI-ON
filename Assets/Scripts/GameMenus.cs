@@ -607,6 +607,7 @@ public partial class GameController
     }
     void EndPractice()
     {
+        if (tasteOpen) { FinishTasteGame(); return; }   // 학과 맛보기 goes on to its problem, not the practice menu
         novelAudio.StopVoice();
         if (miniGame is StretchPractice stretchGame) stretchGame.Release();
         if (miniGame is CodeTutorPractice tutor) tutor.Release();
