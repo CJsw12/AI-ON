@@ -1,0 +1,28 @@
+agent: asdgg-codex
+task: 웹캠 보정 정체 수정 + 공통 교양 스트레칭 커밋
+host: DESKTOP-BVE9KOT
+started: 2026-12-02T18:32:16+0900
+updated: 2026-12-02T18:32:16+0900
+paths:
+- Assets/Scripts/GameController.EyeContact.cs
+- Assets/Scripts/GameController.IPhoneGaze.cs
+- Assets/Scripts/GameController.WebcamFit.cs
+- Assets/Scripts/GameController.cs
+- Assets/Scripts/GameMenus.cs
+- Assets/Scripts/GameSave.cs
+- Assets/Scripts/StretchPoseSource.cs
+- Assets/Scripts/StretchPractice.cs
+- Assets/Scripts/GameController.GeneralEducation.cs
+- Assets/Scripts/GameController.GeneralEducation.cs.meta
+- Assets/Scripts/GeneralEducation.cs
+- Assets/Scripts/GeneralEducation.cs.meta
+- Assets/Scripts/WebcamCalibrationCapture.cs
+- Assets/Scripts/WebcamCalibrationCapture.cs.meta
+- Packages/de.uniulm.uniteye/Scripts/Runtime/GazeProvider/CompositeGazeBackbone.cs
+- Packages/de.uniulm.uniteye/Scripts/Runtime/GazeProvider/GazeEstimationRunner.cs
+- Packages/de.uniulm.uniteye/Scripts/Runtime/Utility/HomulerEyeMURunner.cs
+- Packages/de.uniulm.uniteye/Scripts/Runtime/Utility/GazeOutputReadback.cs
+- Packages/de.uniulm.uniteye/Scripts/Runtime/Utility/GazeOutputReadback.cs.meta
+- Tests/GazeReadback.Tests.ps1
+- Tests/GeneralEducation.Tests.ps1
+- Tests/WebcamCalibrationCapture.Tests.ps1
