@@ -88,6 +88,28 @@ public static class SignRuleClassifier
         return letter;
     }
 
+    public static bool MatchesTarget(float[] features, string target, bool lenient)
+    {
+        if (!lenient) return target != null && Classify(features) == target;
+        if (features == null || features.Length != SignFeatures.FeatureCount || target == null) return false;
+        foreach (float value in features) if (float.IsNaN(value) || float.IsInfinity(value)) return false;
+        bool te = Extended(features, 0), ie = Extended(features, 1), me = Extended(features, 2), re = Extended(features, 3), pe = Extended(features, 4);
+        bool ib = Bent(features, 1), mb = Bent(features, 2), rb = Bent(features, 3), pb = Bent(features, 4);
+        HandDirection direction = Direction(features);
+        switch (target)
+        {
+            case "ㅂ": return ie && me && re && pe && State(features, 0) != FingerState.Extended && direction == HandDirection.Up;
+            case "ㅇ": return me && re && pe && State(features, 1) != FingerState.Extended && direction == HandDirection.Up && TipGap(features, 4, 8) < 0.35;
+            case "ㅎ": return te && ib && mb && rb && pb && features[9] < features[5];
+            case "ㄹ": return ie && me && re && pb && direction == HandDirection.Side && IndexMiddleGapDegrees(features) < SignVote.LenientRDegrees;
+            case "ㅅ": return ie && me && rb && pb && direction == HandDirection.Down && ThumbSpreadDegrees(features) < SignVote.LenientSDegrees;
+            default: return false;
+        }
+    }
+    private static double FingerDegrees(float[] f, int finger) { int start=42+3*finger; return (f[start]+f[start+1]+f[start+2])*RadiansToDegrees; }
+    private static bool Extended(float[] f, int finger) { return FingerDegrees(f, finger) >= ExtendedDegrees-SignVote.LenientFingerMarginDegrees; }
+    private static bool Bent(float[] f, int finger) { return FingerDegrees(f, finger) <= BentDegrees+SignVote.LenientFingerMarginDegrees; }
+
     public static double IndexMiddleGapDegrees(float[] f) { return AngleBetween(f, 5, 8, 9, 12); }
 
     public static double ThumbSpreadDegrees(float[] f) { return AngleBetween(f, 5, 4, 5, 8); }

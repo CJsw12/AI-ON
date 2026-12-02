@@ -4,12 +4,13 @@ using System.Collections.Generic;
 public sealed class SignGameSession
 {
     public enum Stage { Intro, Practice, Challenge, Result }
-    public sealed class Answer { public string Label; public bool Correct; public long ElapsedMs; public int WrongAttempts; }
+    public sealed class Answer { public string Label; public bool Correct; public bool NearMiss; public long ElapsedMs; public int WrongAttempts; }
     readonly List<string> letters = new List<string>();
     readonly List<string> challenge = new List<string>();
     readonly List<Answer> answers = new List<Answer>();
     readonly long limitMs;
     readonly long practiceLimitMs;
+    bool lenient; float maxTargetProgress;
     int index; long started, lastTime; bool armed = true, hasLastTime;
     public Stage CurrentStage { get; private set; }
     public string CurrentLabel { get { var current = CurrentStage == Stage.Challenge ? challenge : letters; return CurrentStage != Stage.Result && index < current.Count ? current[index] : null; } }
@@ -19,7 +20,7 @@ public sealed class SignGameSession
     public int WrongAttempts { get; private set; }
     public long RemainingMs(long time)
     {
-        long limit = CurrentStage == Stage.Practice ? practiceLimitMs : limitMs;
+        long limit = CurrentStage == Stage.Practice ? practiceLimitMs : (lenient ? SignVote.LenientLimitMs : limitMs);
         return hasLastTime ? Math.Max(0, limit - Math.Max(0, time - started)) : limit;
     }
     public SignGameSession(SignLabels labels, long limitMs = 8000, int seed = 17, long practiceLimitMs = 15000)
@@ -34,6 +35,8 @@ public sealed class SignGameSession
         for (int i = challenge.Count - 1; i > 0; i--) { int j = random.Next(i + 1); string t = challenge[i]; challenge[i] = challenge[j]; challenge[j] = t; }
         if (challenge.Count > 5) challenge.RemoveRange(5, challenge.Count - 5);
     }
+    public void SetLenient(bool value) { lenient = value; maxTargetProgress = 0; }
+    public void ObserveTargetProgress(float progress) { if (CurrentStage == Stage.Challenge && !float.IsNaN(progress)) maxTargetProgress = Math.Max(maxTargetProgress, progress); }
     public void BeginPractice() { if (CurrentStage == Stage.Intro) { CurrentStage = Stage.Practice; index = 0; armed = true; } }
     public void SkipPracticeLetter()
     {
@@ -75,12 +78,14 @@ public sealed class SignGameSession
             return;
         }
         long elapsed = Math.Max(0, time - started);
-        if (elapsed >= limitMs || (confirmed && confirmedLabel == CurrentLabel))
+        long challengeLimit = lenient ? SignVote.LenientLimitMs : limitMs;
+        if (elapsed >= challengeLimit || (confirmed && confirmedLabel == CurrentLabel))
         {
-            bool correct = elapsed < limitMs && confirmedLabel == CurrentLabel;
-            answers.Add(new Answer { Label = CurrentLabel, Correct = correct, ElapsedMs = Math.Min(elapsed, limitMs), WrongAttempts = WrongAttempts });
+            bool nearMiss = lenient && elapsed >= challengeLimit && maxTargetProgress >= SignVote.LenientNearMissProgress;
+            bool correct = nearMiss || (elapsed < challengeLimit && confirmedLabel == CurrentLabel);
+            answers.Add(new Answer { Label = CurrentLabel, Correct = correct, NearMiss = nearMiss, ElapsedMs = Math.Min(elapsed, challengeLimit), WrongAttempts = WrongAttempts });
             if (correct) CorrectCount++;
-            index++; started = time; WrongAttempts = 0; LastWrongLabel = null;
+            index++; started = time; maxTargetProgress = 0; WrongAttempts = 0; LastWrongLabel = null;
             if (index == challenge.Count) CurrentStage = Stage.Result;
         }
         else if (confirmed) { LastWrongLabel = confirmedLabel; WrongAttempts++; }

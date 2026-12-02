@@ -48,7 +48,10 @@ try {
     Assert ($null -eq $noHand.expected -and $null -eq $noHand.handedness -and $null -eq $noHand.handednessScore -and $null -eq $noHand.landmarks -and $null -eq $noHand.rule -and $null -eq $noHand.confirmed) 'no-hand null values'
 
     Assert ([SignPlayLog]::TryOpen($directory, $localTime, 1000, [ref]$secondLog)) 'open again in the same second'
+    Assert ($secondLog.TryWriteFrame(1200, 'A', 640, 480, 'Right', 1, $landmarks, 'challenge', 'knn', $nullText, 'A', 'lenient', 'B', 1)) 'write strict prediction'
     Assert ($secondLog.TryClose()) 'close second log'
+    $extended = Get-Content -LiteralPath (Join-Path $directory '20261127-143046.jsonl') -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert ($extended.leniency -ceq 'lenient' -and $extended.strictPrediction -ceq 'B' -and $extended.strictPredictionCode -eq 1 -and $extended.confirmed -ceq 'A') 'strict prediction preserved'
     Assert ((Test-Path -LiteralPath (Join-Path $directory '20261127-143046.jsonl')) -and [IO.File]::ReadAllLines($path).Length -eq 3) 'separate file without overwriting'
     $failed = $null
     Assert (-not [SignPlayLog]::TryOpen($path, $localTime, 0, [ref]$failed) -and $null -eq $failed) 'bad directory returns failure'

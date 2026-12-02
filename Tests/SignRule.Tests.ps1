@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$sources = @('SignFeatures.cs', 'SignRuleClassifier.cs') | ForEach-Object { Join-Path $repo "Assets/Scripts/Sign/$_" }
+$sources = @('SignFeatures.cs', 'SignVote.cs', 'SignRuleClassifier.cs') | ForEach-Object { Join-Path $repo "Assets/Scripts/Sign/$_" }
 Add-Type -Path $sources
 
 function Assert-Label($context, $expected, $actual) {

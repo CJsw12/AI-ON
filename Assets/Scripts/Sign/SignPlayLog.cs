@@ -54,7 +54,7 @@ public sealed class SignPlayLog
     }
 
     public bool TryWriteFrame(long timeMs, string expected, int width, int height, string handedness,
-        float handednessScore, float[] landmarks, string stage, string mode, string rule, string confirmed)
+        float handednessScore, float[] landmarks, string stage, string mode, string rule, string confirmed, string leniency = null, string strictPrediction = null, int? strictPredictionCode = null)
     {
         if (writer == null) return false;
         line.Clear();
@@ -83,6 +83,13 @@ public sealed class SignPlayLog
         AppendText(",\"mode\":", mode);
         AppendText(",\"rule\":", rule);
         AppendText(",\"confirmed\":", confirmed);
+        if (leniency != null)
+        {
+            AppendText(",\"leniency\":", leniency);
+            AppendText(",\"strictPrediction\":", strictPrediction);
+            line.Append(",\"strictPredictionCode\":");
+            if (strictPredictionCode.HasValue) line.Append(strictPredictionCode.Value.ToString(Invariant)); else line.Append("null");
+        }
         line.Append('}');
         try
         {

@@ -111,7 +111,7 @@ public partial class GameController
     SignVote signVote;
     SignVote.Result signVoteResult;
     SignPlayLog signPlayLog;
-    bool signUseKnn, signRecordOther;
+    bool signUseKnn, signRecordOther, signLenient;
     long signOtherStarted, signOtherElapsed;
     long signNextTimingUpdate;
     string signTiming, signDebugTiming, signLogError;
@@ -143,6 +143,7 @@ public partial class GameController
         if (handProbe != null) { handProbe.Release(); Destroy(handProbe); handProbe = null; }
         menu = Menu.None; handProbeOpen = true;
         signDebug = signBrowse = signUseKnn = false;
+        signLenient = PlayerPrefs.GetInt("AION.SignLenient", 1) != 0;
         signBrowseIndex = 0; signError = signLogError = null; signData = null;
         signSession = null; signClassifier = null; signVote = new SignVote();
         signOtherElapsed = signNextTimingUpdate = 0;
@@ -177,6 +178,7 @@ public partial class GameController
     void RestartSignSession(int seed = 17)
     {
         signSession = new SignGameSession(ActiveSignLabels, seed: seed);
+        signSession.SetLenient(signLenient);
         signScoreScroll = Vector2.zero;
         signFeedback = null;
         signFeedbackUntil = 0;
@@ -261,6 +263,7 @@ public partial class GameController
         signFrameCount = handProbe.DetectionStats.FrameCount; signFrameTime = now; signGapCleared = false;
         int prediction = SignVote.NoHand;
         string rule = null;
+        int strictPrediction = SignVote.NoHand;
         float[] points = null;
         signClassificationTimer.Reset();
         bool left; float[] features;
@@ -269,6 +272,7 @@ public partial class GameController
             points = signLandmarks;
             for (int i = 0; i < 21; i++) { points[i * 3] = handProbe.Landmarks[i].x; points[i * 3 + 1] = handProbe.Landmarks[i].y; points[i * 3 + 2] = handProbe.Landmarks[i].z; }
             if (!signUseKnn) prediction = SignVote.Unknown;
+            strictPrediction = prediction;
             if (SignHandedness.TryIsLeft(handProbe.Handedness, SignLabelsAreMirrored, out left) &&
                 SignFeatures.TryCompute(points, handProbe.FrameWidth, handProbe.FrameHeight, left, out features))
             {
@@ -278,23 +282,30 @@ public partial class GameController
                     var scores = signClassifier.Classify(features);
                     signRatios = scores.LabelScores;
                     prediction = scores.PredictedLabel;
+                    strictPrediction = prediction;
+                    int target = ActiveSignLabels.IndexOf(signSession.CurrentLabel);
+                    if (signLenient && !signRecordOther && target >= 0 && scores.LabelVotes != null && scores.LabelVotes[target] >= SignVote.LenientTargetVotes) prediction = target;
                 }
                 else
                 {
                     rule = SignRuleClassifier.Classify(features);
                     prediction = rule == null ? SignVote.Unknown : ActiveSignLabels.IndexOf(rule);
+                    strictPrediction = prediction;
+                    if (signLenient && !signRecordOther && SignRuleClassifier.MatchesTarget(features, signSession.CurrentLabel, true)) prediction = ActiveSignLabels.IndexOf(signSession.CurrentLabel);
                 }
                 signClassificationTimer.Stop();
                 if (signUseKnn && signPlayLog != null) rule = SignRuleClassifier.Classify(features);
             }
         }
         if (prediction == SignVote.NoHand) signRatios = null;
+        signVote.SetTarget(ActiveSignLabels.IndexOf(signSession.CurrentLabel), signLenient && !signRecordOther);
         signVoteResult = signVote.Add(now, prediction);
+        if (!signRecordOther && signVoteResult.Label == ActiveSignLabels.IndexOf(signSession.CurrentLabel)) signSession.ObserveTargetProgress(signVoteResult.HoldProgress);
         string confirmed = signVoteResult.Confirmed && signVoteResult.Label >= 0 ? ActiveSignLabels[signVoteResult.Label] : null;
         bool recordingOther = signRecordOther;
         if (signPlayLog != null && !signPlayLog.TryWriteFrame(now, recordingOther ? SignLabels.Other : signSession.CurrentLabel,
             handProbe.FrameWidth, handProbe.FrameHeight, handProbe.Handedness, handProbe.HandednessScore, points,
-            stage == SignGameSession.Stage.Practice ? "practice" : "challenge", SignMode, rule, confirmed))
+            stage == SignGameSession.Stage.Practice ? "practice" : "challenge", SignMode, rule, confirmed, signLenient ? "lenient" : "strict", strictPrediction >= 0 ? ActiveSignLabels[strictPrediction] : null, strictPrediction))
         {
             StopSignRecording();
             signLogError = "기록 파일 저장에 실패했습니다.";
@@ -391,7 +402,7 @@ public partial class GameController
             else if (signSession.CurrentStage == SignGameSession.Stage.Result)
             {
                 string result = signLines[4] + "\n정답 " + signSession.CorrectCount + " / " + signSession.Answers.Count;
-                foreach (var answer in signSession.Answers) result += $"\n{answer.Label}: {(answer.Correct ? "정답" : "오답")} {answer.ElapsedMs / 1000f:F1}초{(answer.WrongAttempts > 0 ? $" · 틀린 시도 {answer.WrongAttempts}회" : "")}";
+                foreach (var answer in signSession.Answers) result += $"\n{answer.Label}: {(answer.Correct ? "정답" : "오답")}{(answer.NearMiss ? " · 아깝게 인정" : "")} {answer.ElapsedMs / 1000f:F1}초{(answer.WrongAttempts > 0 ? $" · 틀린 시도 {answer.WrongAttempts}회" : "")}";
                 NovelUI.Label(new Rect(650, 290, 470, 260), result, NovelUI.Soft, 19, NovelUI.Plum, TextAnchor.UpperLeft);
                 if (signFeedback != null && SignTimeMs < signFeedbackUntil) NovelUI.Label(new Rect(650, 555, 470, 30), signFeedback, NovelUI.Soft, 16, NovelUI.Plum, TextAnchor.MiddleLeft);
                 if (NovelUI.Button(new Rect(740, 600, 250, 45), "다시 하기", true, 19)) RestartSignSession(System.Environment.TickCount);
@@ -463,6 +474,13 @@ public partial class GameController
             NovelUI.Label(new Rect(120, 689, 1040, 28), signTiming, NovelUI.Soft, 16, NovelUI.Plum, TextAnchor.MiddleCenter);
         if (signLogError != null)
             NovelUI.Label(new Rect(120, 800, 1040, 28), signLogError, NovelUI.Soft, 16, NovelUI.Berry, TextAnchor.MiddleCenter);
+        if (NovelUI.Button(new Rect(120, 730, 250, 44), signLenient ? "판정: 너그럽게" : "판정: 정확하게", false, 18))
+        {
+            signLenient = !signLenient;
+            PlayerPrefs.SetInt("AION.SignLenient", signLenient ? 1 : 0);
+            PlayerPrefs.Save();
+            RestartSignSession();
+        }
         Rect modeButton = new Rect(930, 730, 220, 44);
         string modeText = signUseKnn ? "인식 방식: k-NN" : "인식 방식: 규칙";
         if (SignHasKnn)
