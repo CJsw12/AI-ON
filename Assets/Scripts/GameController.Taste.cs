@@ -19,11 +19,84 @@ public partial class GameController
     MiniGameTheme tasteTheme;
     Quiz tasteQuiz;
     readonly List<TasteRecord> tasteRecords = new List<TasteRecord>();
+    bool tasteMapOpen;
+    int tasteMapSelected;
+    Vector2 tasteMapScroll;
+    readonly HashSet<string> tasteMapRecommendations = new HashSet<string>();
+    string tasteMapRecommendationSource;
+
+    void OpenTasteMap()
+    {
+        tasteMapOpen = true;
+        tasteMapScroll = Vector2.zero;
+        tasteMapSelected = Mathf.Clamp(tasteFaculty, 0, Stories.All.Length - 1);
+        tasteMapRecommendations.Clear();
+        tasteMapRecommendationSource = null;
+        // Prefer the selected department's saved report; otherwise use the first available one.
+        var report = ReadComparisonReport(tasteMapSelected);
+        if (report == null) for (int j = 0; j < Stories.All.Length; j++)
+        {
+            report = ReadComparisonReport(j);
+            if (report != null) break;
+        }
+        if (report?.Recommendations != null)
+        {
+            tasteMapRecommendationSource = report.Major;
+            foreach (string name in report.Recommendations) tasteMapRecommendations.Add(name);
+        }
+        novelAudio.Play("Select");
+    }
+
+    string MapStatus(int index)
+    {
+        bool tasted = tasteRecords.Exists(r => r.Department == Stories.All[index].Name);
+        return MapCompleted(index) ? (tasted ? "맛보기 · 스토리 완료" : "스토리 완료") : tasted ? "맛보기 완료" : "아직 미체험";
+    }
+    void DrawTasteMap()
+    {
+        Rect panel = new Rect(65, 30, 1150, 840);
+        NovelUI.Card(panel, NovelUI.Cream, 30, NovelUI.Pink);
+        int count = 0;
+        for (int j = 0; j < Stories.All.Length; j++)
+            if (MapCompleted(j) || tasteRecords.Exists(r => r.Department == Stories.All[j].Name)) count++;
+        NovelUI.Label(new Rect(100, 48, 1080, 50), "나의 학과 체험 지도 · " + count + " / " + Stories.All.Length + "곳", NovelUI.Round, 30, NovelUI.Berry, TextAnchor.MiddleCenter);
+        NovelUI.Label(new Rect(100, 105, 1080, 45), "학부별 학과를 눌러 다음 체험을 골라요. 맛보기는 이번 실행, 스토리 완료는 저장된 엔딩 기록이에요.", NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
+        Rect view = new Rect(95, 165, 1090, 440);
+        float rows = Mathf.Ceil(Stories.Colleges.Length / 2f);
+        int maxDepartments = 0;
+        for (int c = 0; c < Stories.Colleges.Length; c++) maxDepartments = Mathf.Max(maxDepartments, Stories.In(c).Length);
+        float groupHeight = 60 + maxDepartments * 62;
+        tasteMapScroll = GUI.BeginScrollView(view, tasteMapScroll, new Rect(0, 0, 1060, rows * (groupHeight + 20)));
+        for (int c = 0; c < Stories.Colleges.Length; c++)
+        {
+            Rect group = new Rect((c % 2) * 540, (c / 2) * (groupHeight + 20), 520, groupHeight);
+            NovelUI.Card(group, Color.white, 20, NovelUI.Blush, 2);
+            NovelUI.Label(new Rect(group.x + 20, group.y + 10, 480, 35), Stories.Colleges[c], NovelUI.Round, 22, NovelUI.Berry);
+            int[] departments = Stories.In(c);
+            for (int k = 0; k < departments.Length; k++)
+            {
+                int index = departments[k];
+                string name = Stories.All[index].Name;
+                string label = name + " · " + MapStatus(index) + (tasteMapRecommendations.Contains(name) ? " · 추천" : "");
+                if (NovelUI.Button(new Rect(group.x + 15, group.y + 52 + k * 62, 490, 54), label, tasteMapSelected == index, 18))
+                { tasteMapSelected = index; novelAudio.Play("Toggle"); }
+            }
+        }
+        GUI.EndScrollView();
+        string selectedName = Stories.All[tasteMapSelected].Name;
+        NovelUI.Label(new Rect(115, 620, 1050, 38), selectedName + " · " + MapStatus(tasteMapSelected), NovelUI.Round, 24, NovelUI.Berry, TextAnchor.MiddleCenter);
+        string recommendation = tasteMapRecommendationSource == null ? "저장된 궁합 리포트가 생기면 다음 탐색 학과도 표시해요." : tasteMapRecommendationSource + " 궁합 리포트의 탐색 추천이에요. 적성이나 학과 순위를 뜻하지 않아요.";
+        NovelUI.Label(new Rect(115, 663, 1050, 42), recommendation, NovelUI.Soft, 17, NovelUI.Plum, TextAnchor.MiddleCenter);
+        if (NovelUI.Button(new Rect(135, 725, 290, 55), "이 학과 맛보기", true, 21)) { tasteMapOpen = false; BeginTaste(tasteMapSelected); }
+        if (NovelUI.Button(new Rect(495, 725, 290, 55), "학과 정보 · 비교", false, 21)) OpenMajorInfo(tasteMapSelected);
+        if (NovelUI.Button(new Rect(855, 725, 290, 55), "맛보기 목록으로", false, 21) || Pressed(KeyCode.Escape)) { tasteMapOpen = false; tasteStep = TasteStep.Pick; }
+    }
 
     void OpenTaste()
     {
         novelAudio.Play("Select");
         tasteOpen = true;
+        tasteMapOpen = false;
         tasteStep = TasteStep.Pick;
         tasteCollege = titleCollege;
     }
@@ -121,6 +194,7 @@ public partial class GameController
     void DrawTaste()
     {
         Dreamy(.5f);
+        if (tasteMapOpen) { DrawTasteMap(); return; }
         Rect card = new Rect(170, 60, 940, 780);
         NovelUI.Card(card, NovelUI.Alpha(NovelUI.Cream, .97f), 34, NovelUI.Pink);
         switch (tasteStep)
@@ -149,6 +223,7 @@ public partial class GameController
         if (tasteRecords.Count > 0 && NovelUI.Button(new Rect(card.center.x - 150, card.yMax - 150, 300, 56), "맛본 학과 결과지 QR", false, 20))
             OpenResultQr("학과 맛보기 결과지", TasteResultText());
         if (NovelUI.Button(new Rect(card.x + 30, card.yMax - 76, 150, 50), "타이틀로", false, 20)) CloseTaste();
+        if (NovelUI.Button(new Rect(card.xMax - 290, card.yMax - 76, 250, 50), "학과 체험 지도", true, 20)) OpenTasteMap();
     }
 
     void DrawTasteIntro(Rect card)
@@ -207,6 +282,7 @@ public partial class GameController
         if (NovelUI.Button(new Rect(card.center.x - 200, card.y + 380, 400, 64), "다른 학과 맛보기", false, 24)) { novelAudio.Play("Select"); tasteStep = TasteStep.Pick; }
         if (NovelUI.Button(new Rect(card.center.x - 200, card.y + 460, 400, 64), "맛본 학과 결과지 QR (" + tasteRecords.Count + "곳)", false, 22))
             OpenResultQr("학과 맛보기 결과지", TasteResultText());
+        if (NovelUI.Button(new Rect(card.center.x - 200, card.y + 540, 400, 60), "학과 체험 지도", false, 22)) OpenTasteMap();
         if (NovelUI.Button(new Rect(card.x + 30, card.yMax - 76, 150, 50), "타이틀로", false, 20)) CloseTaste();
     }
 }

@@ -1,9 +1,0 @@
-agent: asdgg-codex
-task: 학과 탐색 기능 main 통합
-host: DESKTOP-BVE9KOT
-started: 2026-12-03T05:49:17+0900
-updated: 2026-12-03T05:49:17+0900
-paths:
-- Assets/Scripts/GameController.MajorInfo.cs
-- Assets/Scripts/GameController.Taste.cs
-- Assets/Scripts/GameController.VoiceChat.cs

@@ -8,6 +8,11 @@ public partial class GameController
     bool majorInfoOpen;
     int majorInfoFaculty;
     Texture2D majorInfoQr;
+    bool majorCompareOpen;
+    bool MapCompleted(int index) => EndingBook.Count(index, 0) + EndingBook.Count(index, 1) > 0;
+    int compareLeft, compareRight;
+    Vector2 compareLeftScroll, compareRightScroll;
+    MajorFitReport compareLeftReport, compareRightReport;
 
     void OpenMajorInfo(int facultyIndex)
     {
@@ -23,6 +28,7 @@ public partial class GameController
     {
         novelAudio.Play("Back");
         majorInfoOpen = false;
+        majorCompareOpen = false;
         CloseMajorInfoQr();
     }
 
@@ -54,6 +60,7 @@ public partial class GameController
 
     void DrawMajorInfo()
     {
+        if (majorCompareOpen) { DrawMajorComparison(); return; }
         Story story = Stories.All[majorInfoFaculty];
         if (!MajorInfo.TryGet(story.Name, out MajorInfo.Entry info)) { majorInfoOpen = false; return; }
         Dreamy(.55f);
@@ -88,9 +95,71 @@ public partial class GameController
             GUI.DrawTexture(new Rect(qr.x + 6, qr.y + 6, qr.width - 12, qr.height - 12), majorInfoQr, ScaleMode.ScaleToFit, false);
         }
 
-        if (NovelUI.Button(new Rect(card.center.x - 130, card.yMax - 82, 260, 60), "닫기", true, 22)
+        if (NovelUI.Button(new Rect(card.center.x - 290, card.yMax - 82, 280, 60), "다른 학과와 비교", false, 22))
+        {
+            compareLeft = majorInfoFaculty;
+            compareRight = (compareLeft + 1) % Stories.All.Length;
+            compareLeftScroll = compareRightScroll = Vector2.zero;
+            RefreshComparison();
+            majorCompareOpen = true;
+        }
+        if (NovelUI.Button(new Rect(card.center.x + 20, card.yMax - 82, 260, 60), "닫기", true, 22)
             || Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
             CloseMajorInfo();
+    }
+
+    MajorFitReport ReadComparisonReport(int index)
+    {
+        if (fitReport != null && fitReport.Major == Stories.All[index].Name) return fitReport;
+        try
+        {
+            var report = JsonUtility.FromJson<MajorFitReport>(PlayerPrefs.GetString(FitReportKey(index), ""));
+            return report != null && report.Major == Stories.All[index].Name ? report : null;
+        }
+        catch (System.Exception) { return null; }
+    }
+    void RefreshComparison()
+    {
+        compareLeftReport = ReadComparisonReport(compareLeft);
+        compareRightReport = ReadComparisonReport(compareRight);
+    }
+    void ChangeComparison(ref int selected, int other, int direction, ref Vector2 scroll)
+    {
+        if (Stories.All.Length < 2) return;
+        do { selected = (selected + direction + Stories.All.Length) % Stories.All.Length; } while (selected == other);
+        scroll = Vector2.zero;
+        RefreshComparison();
+        novelAudio.Play("Toggle");
+    }
+    void DrawMajorComparison()
+    {
+        Dreamy(.55f);
+        NovelUI.Card(new Rect(60, 30, 1160, 840), NovelUI.Cream, 30, NovelUI.Pink);
+        NovelUI.Label(new Rect(100, 45, 1080, 50), "학과 비교 · 나에게 궁금한 두 학과", NovelUI.Round, 30, NovelUI.Berry, TextAnchor.MiddleCenter);
+        NovelUI.Label(new Rect(100, 100, 1080, 40), "양쪽 화살표로 학과를 바꿔 보세요. 각 카드 안에서 스크롤할 수 있어요.", NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
+        DrawComparisonColumn(new Rect(90, 155, 530, 565), ref compareLeft, compareRight, ref compareLeftScroll, compareLeftReport);
+        DrawComparisonColumn(new Rect(660, 155, 530, 565), ref compareRight, compareLeft, ref compareRightScroll, compareRightReport);
+        NovelUI.Label(new Rect(105, 735, 1070, 52), "궁합은 게임 속 체험을 바탕으로 한 참고 정보예요. 맛보기는 이번 실행 기록이며, 주요 과목과 진로는 대학마다 달라요.", NovelUI.Soft, 17, NovelUI.Plum, TextAnchor.MiddleCenter);
+        if (NovelUI.Button(new Rect(490, 795, 300, 52), "학과 정보로 돌아가기", true, 21) || Pressed(KeyCode.Escape)) majorCompareOpen = false;
+    }
+    void DrawComparisonColumn(Rect card, ref int index, int other, ref Vector2 scroll, MajorFitReport report)
+    {
+        NovelUI.Card(card, Color.white, 20, NovelUI.Blush, 2);
+        if (NovelUI.Button(new Rect(card.x + 12, card.y + 12, 54, 45), "◀", false, 20)) ChangeComparison(ref index, other, -1, ref scroll);
+        NovelUI.Label(new Rect(card.x + 72, card.y + 10, card.width - 144, 48), Stories.All[index].Name, NovelUI.Round, 25, NovelUI.Berry, TextAnchor.MiddleCenter);
+        if (NovelUI.Button(new Rect(card.xMax - 66, card.y + 12, 54, 45), "▶", false, 20)) ChangeComparison(ref index, other, 1, ref scroll);
+        // Resolve again after a selection change so the heading and result always agree.
+        report = index == compareLeft ? compareLeftReport : compareRightReport;
+        MajorInfo.TryGet(Stories.All[index].Name, out MajorInfo.Entry info);
+        string department = Stories.All[index].Name;
+        TasteRecord taste = tasteRecords.Find(r => r.Department == department);
+        string result = "스토리 체험: " + (EndingBook.Count(index, 0) + EndingBook.Count(index, 1) > 0 ? "엔딩 도달" : "완료 기록 없음");
+        result += "\n궁합: " + (report == null ? "저장된 리포트 없음" : report.Level + "\n학습 스타일: " + report.Style);
+        result += "\n맛보기: " + (taste == null ? "체험 기록 없음" : (taste.Skipped ? "미니게임 건너뜀" : "미니게임 " + new string('★', taste.Stars + 1)) + " · 문제 " + (taste.QuizRight ? "정답" : "오답"));
+        string text = "[내 체험 기록]\n" + result + "\n\n[무엇을 배우나요?]\n" + (info?.Summary ?? "학과 정보를 준비 중이에요.")
+            + "\n\n[주요 과목]\n" + info?.Courses + "\n\n[졸업 후 진로]\n" + info?.Careers
+            + "\n\n[도움이 되는 고교 과목]\n" + info?.HighSchool + "\n\n[이런 활동을 좋아한다면]\n" + info?.FitFor + "\n\n[출처]\n" + info?.Source;
+        FitScroll(new Rect(card.x + 20, card.y + 75, card.width - 40, card.height - 95), text, ref scroll, 19);
     }
 
     static void DrawMajorInfoSection(Rect r, string heading, string text)
