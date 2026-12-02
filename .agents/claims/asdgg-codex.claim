@@ -1,0 +1,10 @@
+agent: asdgg-codex
+task: 설정 아이콘과 TTS 지연 음량 보완
+host: DESKTOP-BVE9KOT
+started: 2026-12-03T06:22:54+0900
+updated: 2026-12-03T06:22:55+0900
+paths:
+- Assets/Scripts/NovelUI.cs
+- Assets/Scripts/AiProfessorVoice.cs
+- Assets/Scripts/AiProfessor.cs
+- Assets/Scripts/NovelAudio.cs
