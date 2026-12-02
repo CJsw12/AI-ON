@@ -186,16 +186,13 @@ public partial class GameController
         novelAudio.StopVoice();
         skip = false;
         signEducationActive = true;
-        if (!gazeUseIphone && (gazeObject != null || requestingCamera)) StopWebcamTracking();
-        StartHandProbe();
+        signClassPage = 0;
+        ResetEyeContactProgress();
     }
     void FinishSignEducation()
     {
         CloseHandProbe();
-        signEducationActive = false;
-        signEducationCompleted = true;
-        novelAudio.Play("Chapter");
-        ShowToast("수어 교양 체험을 마쳤어요");
+        signClassPage = 1;
     }
     System.Collections.IEnumerator StartSignCameraNextFrame()
     {

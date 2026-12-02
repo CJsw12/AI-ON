@@ -8,7 +8,8 @@ public partial class GameController
     bool generalEducationCompleted, generalEducationWebcam;
     int generalClosingLine, generalPassedPoses;
     StretchPractice generalStretch;
-    bool GeneralEducationActive => generalClassPhase != GeneralClassPhase.None;
+    int signClassPage;
+    bool GeneralEducationActive => generalClassPhase != GeneralClassPhase.None || (signEducationActive && !handProbeOpen);
     static readonly MiniGameTheme GeneralStretchTheme = new MiniGameTheme {
         Title = "교양 · 몸과 움직임", Place = "CampusExterior", Note = "공통 교양 수업 · 스트레칭 체험"
     };
@@ -55,6 +56,7 @@ public partial class GameController
 
     void DrawGeneralEducation()
     {
+        if (signEducationActive) { DrawSignClassCard(); return; }
         eyeContactFaceDrawn = false;
         eyeContactFaceFrame = -1;
         GUI.matrix = Canvas;
@@ -104,6 +106,42 @@ public partial class GameController
             if (!closing) StartGeneralStretch();
             else if (generalClosingLine < 2) generalClosingLine++;
             else FinishGeneralEducation();
+        }
+        if (NovelUI.IconButton(new Rect(1228, 10, 44, 44), "IconSettings", null)) OpenMenu(Menu.Settings);
+    }
+
+    void DrawSignClassCard()
+    {
+        GUI.matrix = Canvas;
+        Texture2D background = Load("CampusExterior");
+        if (background != null) GUI.DrawTexture(new Rect(0, 0, 1280, 900), background, ScaleMode.ScaleAndCrop);
+        NovelUI.Tint(new Color(.15f, .08f, .13f, .35f));
+        NovelUI.Card(new Rect(110, 95, 1060, 700), NovelUI.Alpha(NovelUI.Cream, .98f), 34, NovelUI.Pink, 3);
+        NovelUI.Pill(155, 130, 42, "공통 교양 · 소통과 공감", NovelUI.Mint, NovelUI.Berry, 21);
+        NovelUI.Label(new Rect(170, 215, 940, 60), signClassPage == 0 ? "손으로 만나는 새로운 소통" : "오늘의 교양 수업을 마치며", NovelUI.Round, 32, NovelUI.Berry);
+        string text = signClassPage == 0
+            ? "2장 수업을 마친 뒤, 동기들과 공통 교양 강의실에 모였다.\n\n교양 강사: 오늘은 손 모양으로 한글 자모를 표현하는 지문자를 만나 볼게요. 지문자는 수어의 일부이며, 수어에는 고유한 문법과 다양한 표현이 있어요.\n\n예시를 살펴보고 손 모양을 하나씩 따라 해 보세요. 빠르게 맞히기보다 새로운 소통 방식을 경험하는 시간이에요."
+            : signClassPage == 1
+            ? "교양 강사: 수고했어요. 잘 안 된 모양이 있어도 괜찮아요. 손의 방향과 손가락 모양을 주의 깊게 살펴본 경험이 중요해요.\n\n동기: 같은 손인데 모양을 정확히 전하려니 생각보다 어렵네.\n\n나: 상대방이 알아볼 수 있도록 표현하는 것도 소통의 한 부분이구나."
+            : "소통과 공감 · 수어 지문자 체험을 마쳤어요.\n\n오늘의 배움: 지문자로 한글 자모를 표현하고, 상대방의 표현을 주의 깊게 살펴보기.\n\n이번 활동은 수어 입문 체험이며 전공 성적이나 호감도에 반영되지 않아요.\n\n우리는 다음 전공 수업을 들으러 강의실을 나섰다.";
+        NovelUI.Label(new Rect(175, 305, 925, 310), text, NovelUI.Soft, 24, NovelUI.Berry, TextAnchor.UpperLeft);
+        if (signClassPage == 0) NovelUI.Label(new Rect(175, 625, 920, 35), "웹캠으로 손을 따라 해요. 연결이 어려우면 안내를 확인하고 수업을 마칠 수 있어요.", NovelUI.Soft, 18, NovelUI.Plum);
+        if (NovelUI.Button(new Rect(660, 700, 390, 60), signClassPage == 0 ? "수어 교양 체험 시작" : signClassPage == 1 ? "오늘의 배움 정리" : "3장 이야기로 돌아가기", true, 23))
+        {
+            if (signClassPage == 0)
+            {
+                if (!gazeUseIphone && (gazeObject != null || requestingCamera)) StopWebcamTracking();
+                StartHandProbe();
+            }
+            else if (signClassPage == 1) signClassPage++;
+            else
+            {
+                signEducationActive = false;
+                signEducationCompleted = true;
+                ResetEyeContactProgress();
+                novelAudio.Play("Chapter");
+                ShowToast("수어 교양 체험 참여를 기록했어요");
+            }
         }
         if (NovelUI.IconButton(new Rect(1228, 10, 44, 44), "IconSettings", null)) OpenMenu(Menu.Settings);
     }
