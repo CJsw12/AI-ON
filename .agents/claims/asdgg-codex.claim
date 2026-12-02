@@ -1,0 +1,8 @@
+agent: asdgg-codex
+task: 수어 교양 도입과 마무리 연출
+host: DESKTOP-BVE9KOT
+started: 2026-12-03T05:06:48+0900
+updated: 2026-12-03T05:06:48+0900
+paths:
+- Assets/Scripts/GameController.GazeHighlight.cs
+- Assets/Scripts/GameController.GeneralEducation.cs
