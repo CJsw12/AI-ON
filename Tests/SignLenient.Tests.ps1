@@ -46,7 +46,3 @@ foreach($progress in @(0.5,0.4)) {
 }
 $g=[SignGameSession]::new($labels); $g.BeginPractice(); $g.Update(0,$null); $g.SkipPracticeLetter(); $g.SkipPracticeLetter(); $g.ObserveTargetProgress(0.9); $g.Update(8000,$null); Assert (-not $g.Answers[0].Correct) 'strict timeout'
 Write-Output 'Sign leniency tests passed'
-
-
-
-
