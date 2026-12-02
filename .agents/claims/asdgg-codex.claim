@@ -1,7 +1,0 @@
-agent: asdgg-codex
-task: 로컬 학과 비교 화면
-host: DESKTOP-BVE9KOT
-started: 2026-12-03T05:33:22+0900
-updated: 2026-12-03T05:33:22+0900
-paths:
-- Assets/Scripts/GameController.MajorInfo.cs
