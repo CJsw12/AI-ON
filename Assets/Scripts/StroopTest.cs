@@ -14,6 +14,8 @@ public class StroopTest : MiniGame
     const float Gap = .45f;
     // Majors answer within 2.0s per trial instead of 2.5s; the 1.2s mean for the top grade stays reachable.
     readonly float limit;
+    bool colorAssistUsed;
+    bool paletteUsed;
     enum State { Instructions, Trial, Feedback, Completed }
     State state = State.Instructions;
     int trial, correct, wrong, congruentHits, incongruentHits;
@@ -31,7 +33,7 @@ public class StroopTest : MiniGame
     int Ink => Trials[trial, 1];
     bool Congruent => Word == Ink;
 
-    void Begin() { state = State.Trial; stateAt = Now; }
+    void Begin() { colorAssistUsed |= GameSettings.ColorAssist; paletteUsed |= GameColorPalette.Active; state = State.Trial; stateAt = Now; }
     void Answer(int pick)
     {
         float rt = (Now - stateAt) / (Easy ? .75f : 1);   // Real seconds: beginner mode runs Now at 0.75x.
@@ -52,6 +54,8 @@ public class StroopTest : MiniGame
         float mean = hits > 0 ? (congruentRt + incongruentRt) / hits : 0;
         Delta = correct >= 17 && mean < (Easy ? 1.6f : 1.2f) ? 2 : correct >= 12 ? 1 : 0;
         Summary = "정확도 " + correct + "/20 · 평균 반응 시간 " + (hits > 0 ? mean.ToString("0.00") + "초" : "-");
+        if (colorAssistUsed) Summary += " · 색 구분 보조 사용";
+        if (paletteUsed) Summary += " · 보조 팔레트 사용";
         if (Delta == 0)
         {
             ExplainFailure(
@@ -75,6 +79,8 @@ public class StroopTest : MiniGame
         {
             NovelUI.Label(new Rect(175, 240, 930, 260), "화면에 색 이름이 나타나요. 그런데 글자와 잉크 색이 다를 수 있어요!\n글자를 읽지 말고, 글자가 칠해진 <b>잉크 색</b>을 고르세요.\n키보드 1 빨강 · 2 파랑 · 3 초록 · 4 노랑 (버튼도 돼요)\n20시행, 시행마다 " + Real(limit).ToString("0.#") + "초. 틀린 반응도 기록돼요.", NovelUI.Soft, 23, NovelUI.Berry);
             DrawModeTag(175, 470, "시행마다 2초");
+            if (GameSettings.ColorAssist) NovelUI.Label(new Rect(175, 510, 930, 52), "색 구분 보조: 표시된 잉크 색 이름과 같은 보기를 고르세요.\n보조 단서를 사용한 반응 시간은 일반 모드와 직접 비교하지 않아요.", NovelUI.Soft, 18, NovelUI.Plum);
+            else if (GameColorPalette.Active) NovelUI.Label(new Rect(175, 510, 930, 48), "보조 팔레트: 잉크와 아래 보기의 표시색을 비교하세요.\n보정된 기록은 일반 모드의 반응 시간과 직접 비교하지 않아요.", NovelUI.Soft, 18, NovelUI.Plum);
             if (GUI.Button(new Rect(440, 560, 400, 75), "시작하기", button)) Begin();
             return;
         }
@@ -84,18 +90,33 @@ public class StroopTest : MiniGame
             string fact = congruentHits > 0 && incongruentHits > 0
                 ? "일치 시행 " + (congruentRt / congruentHits).ToString("0.00") + "초 · 불일치 시행 " + (incongruentRt / incongruentHits).ToString("0.00") + "초\n차이 " + ((incongruentRt / incongruentHits - congruentRt / congruentHits) * 1000).ToString("0") + "ms, 이것이 나의 스트룹 효과예요!"
                 : "일치·불일치 시행을 비교할 기록이 부족해요.";
+            if (colorAssistUsed) fact = "색 구분 보조를 사용한 학습용 기록이에요.\n색 이름 단서가 있어 일반 모드의 스트룹 효과·반응 시간과 직접 비교할 수 없어요.";
+            else if (paletteUsed) fact = "보조 팔레트를 사용한 학습용 기록이에요.\n표시색이 달라 일반 모드의 스트룹 효과·반응 시간과 직접 비교할 수 없어요.";
             NovelUI.Label(new Rect(170, 390, 940, 120), fact + "\n글자 읽기는 너무 자동이라 멈추기가 어려워요.", NovelUI.Soft, 22, NovelUI.Plum, TextAnchor.MiddleCenter);
             return;
         }
 
         // Stimulus on a dark card so all four inks (yellow too) stay readable.
-        NovelUI.Card(new Rect(390, 225, 500, 230), NovelUI.Berry, 24);
+        Color ink = GameColorPalette.Resolve(Names[Ink], Inks[Ink]);
+        // Keep the whole card fixed: changing its brightness with the answer would reveal a shortcut.
+        Color stimulusBackground = GameColorPalette.Active ? Color.black : NovelUI.Berry;
+        NovelUI.Card(new Rect(390, 225, 500, 230), stimulusBackground, 24);
         if (state == State.Trial)
-            NovelUI.Label(new Rect(390, 225, 500, 230), Names[Word], NovelUI.Round, 96, Inks[Ink], TextAnchor.MiddleCenter);
+        {
+            paletteUsed |= GameColorPalette.Active;
+            NovelUI.Label(new Rect(390, 225, 500, 230), Names[Word], NovelUI.Round, 96, ink, TextAnchor.MiddleCenter);
+            if (GameSettings.ColorAssist)
+            {
+                colorAssistUsed = true;
+                NovelUI.Label(new Rect(500, 395, 280, 42), "잉크 색: " + Names[Ink], NovelUI.Round, 23,
+                    NovelUI.Cream, TextAnchor.MiddleCenter);
+            }
+        }
         else
             NovelUI.Label(new Rect(390, 225, 500, 230), lastOk ? "+" : "×", NovelUI.Round, 72, lastOk ? NovelUI.Mint : NovelUI.Pink, TextAnchor.MiddleCenter);
         // Non-majors keep a one-line reminder of the task and the effect, below the answer buttons (y 520-622).
-        if (!Major) NovelUI.Label(new Rect(160, 655, 960, 40), "글자 뜻이 아니라 글자 색을 고르세요 · 뜻과 색이 다르면 느려지는 게 스트룹 효과예요", NovelUI.Soft, 20, NovelUI.Plum, TextAnchor.MiddleCenter);
+        if (GameColorPalette.Active) NovelUI.Label(new Rect(160, 655, 960, 40), "보조 팔레트 적용 중 · 글자 뜻 대신 잉크와 보기의 표시색을 비교하세요", NovelUI.Soft, 19, NovelUI.Plum, TextAnchor.MiddleCenter);
+        else if (!Major) NovelUI.Label(new Rect(160, 655, 960, 40), "글자 뜻이 아니라 글자 색을 고르세요 · 뜻과 색이 다르면 느려지는 게 스트룹 효과예요", NovelUI.Soft, 20, NovelUI.Plum, TextAnchor.MiddleCenter);
 
         if (state != State.Trial) return;
         float left = Mathf.Clamp01(1 - (Now - stateAt) / limit);
@@ -121,7 +142,7 @@ public class StroopTest : MiniGame
         for (int i = 0; i < 4; i++)
         {
             Rect r = new Rect(190 + i * 230, 520, 210, 80);
-            Box(new Rect(r.x + 15, r.y + 92, r.width - 30, 10), Inks[i]);
+            Box(new Rect(r.x + 15, r.y + 92, r.width - 30, 10), GameColorPalette.Resolve(Names[i], Inks[i]));
             if (NovelUI.Button(r, (i + 1) + "  " + Names[i], false, 24)) { Answer(i); return; }
         }
     }

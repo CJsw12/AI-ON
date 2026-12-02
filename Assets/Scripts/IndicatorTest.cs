@@ -87,8 +87,15 @@ public class IndicatorTest : MiniGame
             float x = 200 + i * 230;
             Rect tube = new Rect(x + 50, 285, 90, 190);
             NovelUI.Card(new Rect(tube.x - 6, tube.y - 6, tube.width + 12, tube.height + 12), NovelUI.Blush, 22);
-            Color liquid = dropped[i] < 0 ? new Color(.92f, .95f, 1f) : Colors[dropped[i], truth[i]];
+            Color liquid = dropped[i] < 0 ? new Color(.92f, .95f, 1f)
+                : GameColorPalette.Resolve(ColorNames[dropped[i], truth[i]], Colors[dropped[i], truth[i]]);
             NovelUI.Fill(new Rect(tube.x + 8, tube.y + 70, tube.width - 16, tube.height - 80), liquid, 18);
+            if (GameSettings.ColorAssist && dropped[i] >= 0)
+            {
+                Rect colorLabel = new Rect(tube.center.x - 56, tube.y + 110, 112, 42);
+                NovelUI.Fill(colorLabel, NovelUI.Cream, 12);
+                NovelUI.Label(colorLabel, ColorNames[dropped[i], truth[i]], NovelUI.Round, 19, NovelUI.Berry, TextAnchor.MiddleCenter);
+            }
             NovelUI.Label(new Rect(x, 255, 190, 30), "용액 " + (char)('A' + i), NovelUI.Round, 20, NovelUI.Berry, TextAnchor.MiddleCenter);
             string seen = dropped[i] < 0 ? "아직 안 넣음" : Indicators[dropped[i]] + " → " + ColorNames[dropped[i], truth[i]];
             NovelUI.Label(new Rect(x - 15, 485, 220, 30), seen, NovelUI.Soft, 16, NovelUI.Plum, TextAnchor.MiddleCenter);
@@ -107,14 +114,20 @@ public class IndicatorTest : MiniGame
                 {
                     bool right = truth[i] == c;
                     if (on || right) NovelUI.Fill(r, right ? NovelUI.Mint : NovelUI.DeepPink, 12);
-                    NovelUI.Label(r, Classes[c], NovelUI.Round, 16, on || right ? Color.white : NovelUI.Plum, TextAnchor.MiddleCenter);
+                    string result = GameSettings.ColorAssist ? (right ? "정답 " : on ? "선택 " : "") + Classes[c] : Classes[c];
+                    NovelUI.Label(r, result, NovelUI.Round, GameSettings.ColorAssist ? 12 : 16, on || right ? Color.white : NovelUI.Plum, TextAnchor.MiddleCenter);
                     continue;
                 }
                 if (NovelUI.Button(r, Classes[c], on, 16)) { guess[i] = c; NovelUI.Sound?.Invoke("Select"); }
+                if (GameSettings.ColorAssist && on) NovelUI.Ring(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), NovelUI.Berry, 10, 2);
             }
         }
         if (play)
         {
+            if (GameColorPalette.Active)
+                NovelUI.Label(new Rect(170, 575, 940, 24), "색약 보조 팔레트 적용 중 · 실제 변색과 표시 색이 다를 수 있어요. 원래 색 이름과 참고 표를 이용하세요.", NovelUI.Soft, 16, NovelUI.Berry);
+            else if (GameSettings.ColorAssist)
+                NovelUI.Label(new Rect(170, 575, 940, 24), "색 구분 보조 켜짐 · 관찰한 색 이름을 표시해요. 용액의 성질은 직접 판단하세요.", NovelUI.Soft, 16, NovelUI.Berry);
             NovelUI.Label(new Rect(170, 605, 600, 60), left == 0 ? "지시약을 다 썼어요. 본 색으로 분류를 마치세요." : Major ? "본 색을 근거로 액성을 판별하세요." : "BTB 한 방울이면 세 가지를 한 번에 가를 수 있어요.", NovelUI.Soft, 20, NovelUI.Plum);
             if (!Major) DrawChart();
             GUI.enabled = AllGuessed;
@@ -129,15 +142,17 @@ public class IndicatorTest : MiniGame
         for (int k = 0; k < 3; k++)
         {
             float x = 160 + k * 320;
-            NovelUI.Label(new Rect(x, 672, 100, 36), Indicators[k], NovelUI.Round, k == 1 ? 14 : 17, NovelUI.Berry, TextAnchor.MiddleCenter);
+            const float chartY = 672;
+            NovelUI.Label(new Rect(x, chartY, 100, 36), Indicators[k], NovelUI.Round, k == 1 ? 14 : 17, NovelUI.Berry, TextAnchor.MiddleCenter);
             for (int c = 0; c < 3; c++)
             {
-                Rect r = new Rect(x + 102 + c * 71, 672, 68, 36);
-                Color col = Colors[k, c];
+                Rect r = new Rect(x + 102 + c * 71, chartY, 68, 36);
+                Color col = GameColorPalette.Resolve(ColorNames[k, c], Colors[k, c]);
                 NovelUI.Fill(r, col, 10);
                 if (k == 1 && c < 2) NovelUI.Ring(r, NovelUI.Alpha(NovelUI.Plum, .35f), 10, 1);   // Colourless swatches need an outline.
-                bool dark = col.r * .3f + col.g * .59f + col.b * .11f < .6f;
-                NovelUI.Label(r, SwatchText[k, c], NovelUI.Soft, 14, dark ? Color.white : NovelUI.Berry, TextAnchor.MiddleCenter);
+                Color textColor = GameColorPalette.Active ? GameColorPalette.Foreground(col)
+                    : col.r * .3f + col.g * .59f + col.b * .11f < .6f ? Color.white : NovelUI.Berry;
+                NovelUI.Label(r, SwatchText[k, c], NovelUI.Soft, 14, textColor, TextAnchor.MiddleCenter);
             }
         }
     }

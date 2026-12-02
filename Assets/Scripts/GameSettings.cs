@@ -9,7 +9,8 @@ public static class GameSettings
     static readonly float[] Waits = { 2.6f, 1.6f, .9f };
 
     public static int TextSpeed = 1, AutoSpeed = 1;
-    public static bool Auto, Effects = true, MiniGameSkip;
+    public static int ColorVisionMode;
+    public static bool Auto, Effects = true, MiniGameSkip, ColorAssist;
     public static float Music = .8f, Sfx = .9f, Voice = 1f;
 
     public static float LettersPerSecond => Letters[Mathf.Clamp(TextSpeed, 0, Letters.Length - 1)];
@@ -23,6 +24,8 @@ public static class GameSettings
         Auto = PlayerPrefs.GetInt("AION.Auto", 0) == 1;
         Effects = PlayerPrefs.GetInt("AION.Effects", 1) == 1;
         MiniGameSkip = PlayerPrefs.GetInt("AION.MiniGameSkip", 0) == 1;
+        ColorAssist = PlayerPrefs.GetInt("AION.ColorAssist", 0) == 1;
+        ColorVisionMode = ColorVisionPalette.NormalizeMode(PlayerPrefs.GetInt("AION.ColorVisionMode", 0));
         Music = Mathf.Clamp01(PlayerPrefs.GetFloat("AION.Music", .8f));
         Sfx = Mathf.Clamp01(PlayerPrefs.GetFloat("AION.Sfx", .9f));
         Voice = Mathf.Clamp01(PlayerPrefs.GetFloat("AION.Voice", 1f));
@@ -34,6 +37,9 @@ public static class GameSettings
         PlayerPrefs.SetInt("AION.Auto", Auto ? 1 : 0);
         PlayerPrefs.SetInt("AION.Effects", Effects ? 1 : 0);
         PlayerPrefs.SetInt("AION.MiniGameSkip", MiniGameSkip ? 1 : 0);
+        PlayerPrefs.SetInt("AION.ColorAssist", ColorAssist ? 1 : 0);
+        ColorVisionMode = ColorVisionPalette.NormalizeMode(ColorVisionMode);
+        PlayerPrefs.SetInt("AION.ColorVisionMode", ColorVisionMode);
         PlayerPrefs.SetFloat("AION.Music", Music);
         PlayerPrefs.SetFloat("AION.Sfx", Sfx);
         PlayerPrefs.SetFloat("AION.Voice", Voice);
