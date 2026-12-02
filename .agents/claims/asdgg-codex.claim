@@ -1,0 +1,15 @@
+agent: asdgg-codex
+task: 학과 맛보기 + 결과지 QR
+host: DESKTOP-BVE9KOT
+started: 2026-12-02T23:12:52+0900
+updated: 2026-12-02T23:12:53+0900
+paths:
+- Assets/Scripts/GameController.FitReport.cs
+- Assets/Scripts/GameController.MajorInfo.cs
+- Assets/Scripts/GameController.cs
+- Assets/Scripts/GameMenus.cs
+- Assets/Scripts/GameController.ResultQr.cs
+- Assets/Scripts/GameController.ResultQr.cs.meta
+- Assets/Scripts/GameController.Taste.cs
+- Assets/Scripts/GameController.Taste.cs.meta
+- Tests/TasteMode.Tests.ps1
