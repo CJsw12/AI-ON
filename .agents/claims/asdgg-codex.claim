@@ -1,7 +1,8 @@
 agent: asdgg-codex
-task: 로컬 학과 체험 지도
+task: 로컬 학과 체험 지도 읽기 연결
 host: DESKTOP-BVE9KOT
 started: 2026-12-03T05:42:09+0900
-updated: 2026-12-03T05:42:09+0900
+updated: 2026-12-03T05:44:18+0900
 paths:
 - Assets/Scripts/GameController.Taste.cs
+- Assets/Scripts/GameController.MajorInfo.cs
