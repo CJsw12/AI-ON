@@ -1,0 +1,9 @@
+agent: asdgg-codex
+task: 빌드 음성 입력 동봉과 TTS 진단
+host: DESKTOP-BVE9KOT
+started: 2026-12-03T06:15:00+0900
+updated: 2026-12-03T06:15:00+0900
+paths:
+- Assets/Scripts/AiProfessorVoice.cs
+- Assets/Scripts/GameAiMode.cs
+- Assets/Scripts/LocalSpeechWorker.cs
