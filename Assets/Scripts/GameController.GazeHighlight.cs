@@ -167,6 +167,7 @@ public partial class GameController
     }
     void CloseHandProbe(bool showNotice = true)
     {
+        ReleaseSignExamples();
         handProbeOpen = false; handProbeConfirm = false;
         StopSignRecording();
         if (signStartCamera != null) { StopCoroutine(signStartCamera); signStartCamera = null; }
@@ -351,6 +352,11 @@ public partial class GameController
             SkipHandProbeAsSuccess();
             return;
         }
+        bool examplePractice = !signBrowse && signError == null && !SignCameraFailed && signSession != null && signSession.CurrentStage == SignGameSession.Stage.Practice;
+        if (examplePractice) DrawSignExamples();
+        else
+        {
+        StopSignExamplePlayback();
         Rect view = new Rect(120, 130, 500, 375);
         if (handProbe != null && handProbe.CameraTexture != null && handProbe.FrameWidth > 32)
         {
@@ -374,7 +380,7 @@ public partial class GameController
         string stage = signSession == null ? "안내" : signSession.CurrentStage == SignGameSession.Stage.Intro ? "소개" : signSession.CurrentStage == SignGameSession.Stage.Practice ? "연습" : signSession.CurrentStage == SignGameSession.Stage.Challenge ? "도전" : "결과";
         NovelUI.Label(new Rect(650, 130, 480, 55), signBrowse ? "참고 그림 보기" : stage, NovelUI.Round, 25, NovelUI.Berry, TextAnchor.MiddleCenter);
         NovelUI.Label(new Rect(650, 190, 480, 80), label ?? "", NovelUI.Round, 48, NovelUI.Plum, TextAnchor.MiddleCenter);
-        if (label != null && (signBrowse || (signError == null && !cameraFailed)))
+        if (label != null && (signBrowse || (signSession != null && signSession.CurrentStage == SignGameSession.Stage.Intro && signError == null && !cameraFailed)))
         {
             Texture2D reference = Load("Sign/" + label);
             if (reference != null) GUI.DrawTexture(new Rect(930, 265, 180, 140), reference, ScaleMode.ScaleToFit);
@@ -440,6 +446,8 @@ public partial class GameController
                 NovelUI.Fill(new Rect(650, 545, 260 * signVoteResult.HoldProgress, 12), NovelUI.Pink, 3);
             }
         }
+        }
+        bool sharedCameraFailed = SignCameraFailed;
         bool debug = SignToggle(new Rect(120, 525, 160, 30), signDebug, "디버그 보기");
         if (debug != signDebug)
         {
@@ -452,7 +460,7 @@ public partial class GameController
         if (Application.isEditor || Debug.isDebugBuild)
         {
             bool wasEnabled = GUI.enabled;
-            GUI.enabled = wasEnabled && signError == null && !cameraFailed;
+            GUI.enabled = wasEnabled && signError == null && !sharedCameraFailed;
             bool record = SignToggle(new Rect(300, 525, 90, 30), signPlayLog != null, "기록");
             GUI.enabled = wasEnabled;
             if (record && signPlayLog == null)
