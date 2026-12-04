@@ -1,8 +1,0 @@
-agent: home-codex-stretch
-task: 스트레칭 웹캠 관절 표시
-host: ccom
-started: 2026-12-05T03:54:20+0900
-updated: 2026-12-05T03:54:20+0900
-paths:
-- Assets/Scripts/StretchPractice.cs
-- Tests/StretchPosePreview.Tests.ps1

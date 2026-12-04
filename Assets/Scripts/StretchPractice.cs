@@ -24,6 +24,14 @@ public sealed class StretchPractice : MiniGame
     float leanAngle;
     int dragging = -1;
     static readonly int[] ArmJoints = { 13, 14, 15, 16 };
+    static readonly int[] PoseJoints = { 0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28 };
+    static readonly int[] PoseBones = {
+        0, 7, 0, 8, 7, 11, 8, 12,
+        11, 12, 11, 13, 13, 15, 12, 14, 14, 16,
+        11, 23, 12, 24, 23, 24, 23, 25, 25, 27, 24, 26, 26, 28
+    };
+    readonly Vector2[] webcamJoints = new Vector2[33];
+    readonly bool[] webcamJointVisible = new bool[33];
     void ResetModel()
     {
         leanAngle=0; dragging=-1;
@@ -168,9 +176,11 @@ public sealed class StretchPractice : MiniGame
         return new Vector2(p.x * aspect, p.y);
     }
     float Elbow(int a, int b, int c) => Vector2.Angle(Point(a)-Point(b), Point(c)-Point(b));
+    bool HasLivePose => source != null && source.IsPoseDetected && Time.unscaledTime - source.LastFrameAt <= .5f;
+
     bool Check()
     {
-        if (!manual && (source == null || !source.IsPoseDetected || Time.unscaledTime - source.LastFrameAt > .5f))
+        if (!manual && !HasLivePose)
         { cue = source == null ? "웹캠을 시작해 주세요." : source.Status; return false; }
         int[] ids = { 11,12,13,14,15,16,23,24 };
         if(!manual) foreach (int i in ids)
@@ -208,6 +218,55 @@ public sealed class StretchPractice : MiniGame
         if(ok) cue = who == 0 ? "좋다. 그대로, 호흡은 편하게!" : "좋아요. 천천히 호흡해요.";
         return ok;
     }
+    void DrawWebcamPose(Rect area)
+    {
+        if (!NovelUI.Repaint || source == null) return;
+        Texture texture = source.CameraTexture;
+        if (texture == null || texture.width < 32 || texture.height < 32) return;
+        if (source.State != StretchSourceState.Running)
+        {
+            GUI.DrawTexture(area, texture, ScaleMode.ScaleToFit);
+            return;
+        }
+
+        float scale = Mathf.Min(area.width / texture.width, area.height / texture.height);
+        Vector2 size = new Vector2(texture.width * scale, texture.height * scale);
+        Rect frame = new Rect(area.center - size * .5f, size);
+        // 미리보기 방향을 MediaPipe에 전달한 영상에 맞춘다.
+        bool flipH = source.FrameFlipH, flipV = source.FrameFlipV;
+        Rect uv = new Rect(flipH ? 1 : 0, flipV ? 0 : 1, flipH ? -1 : 1, flipV ? 1 : -1);
+        GUI.DrawTextureWithTexCoords(frame, texture, uv);
+        if (!HasLivePose) return;
+
+        foreach (int joint in PoseJoints)
+        {
+            Vector3 point = source.Landmarks[joint];
+            webcamJointVisible[joint] = source.Visibility[joint] >= .4f &&
+                point.x >= 0f && point.x <= 1f && point.y >= 0f && point.y <= 1f;
+            webcamJoints[joint] = new Vector2(point.x * size.x, point.y * size.y);
+        }
+
+        GUI.BeginGroup(frame);
+        Matrix4x4 matrix = GUI.matrix;
+        for (int i = 0; i < PoseBones.Length; i += 2)
+        {
+            int from = PoseBones[i], to = PoseBones[i + 1];
+            if (!webcamJointVisible[from] || !webcamJointVisible[to]) continue;
+            Vector2 start = webcamJoints[from];
+            Vector2 delta = webcamJoints[to] - start;
+            NovelUI.RotateAround(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, start);
+            NovelUI.Fill(new Rect(start.x, start.y - 2, delta.magnitude, 4), NovelUI.Mint, 2);
+            GUI.matrix = matrix;
+        }
+        foreach (int joint in PoseJoints)
+        {
+            if (!webcamJointVisible[joint]) continue;
+            Vector2 point = webcamJoints[joint];
+            NovelUI.Fill(new Rect(point.x - 4, point.y - 4, 8, 8), NovelUI.Pink, 4);
+        }
+        GUI.EndGroup();
+    }
+
     void DrawPose(Rect area)
     {
         Texture2D image = pictures[stage];
@@ -279,8 +338,7 @@ public sealed class StretchPractice : MiniGame
         }
         Rect camera=new Rect(180,185,780,480);
         NovelUI.Fill(camera,new Color(.08f,.08f,.1f),12);
-        if(source!=null && source.CameraTexture!=null)
-            GUI.DrawTexture(camera,source.CameraTexture,ScaleMode.ScaleToFit);
+        DrawWebcamPose(camera);
         if(pictures[stage]!=null) DrawPose(new Rect(990,190,150,230));
         bool correct=Check();
         if(source!=null && !source.IsPoseDetected && now-attemptAt<5) stageAt=now;
