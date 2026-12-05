@@ -1,0 +1,11 @@
+agent: asdgg-codex
+task: 명지전문대학 학과 안내 QR
+host: DESKTOP-BVE9KOT
+started: 2026-12-06T07:37:53+0900
+updated: 2026-12-06T07:37:54+0900
+paths:
+- Assets/Scripts/MajorInfo.cs
+- Assets/Scripts/GameController.MajorInfo.cs
+- Assets/Scripts/GameController.ResultQr.cs
+- Assets/Scripts/GameController.Taste.cs
+- Tests/MajorInfo.Tests.ps1
