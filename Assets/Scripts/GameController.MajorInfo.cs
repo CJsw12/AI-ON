@@ -21,7 +21,7 @@ public partial class GameController
         majorInfoFaculty = facultyIndex;
         majorInfoOpen = true;
         CloseMajorInfoQr();
-        if (!string.IsNullOrEmpty(info.Url)) majorInfoQr = MakeQr(info.Url);
+        majorInfoQr = MakeQr(MajorInfo.CollegeLink(Stories.All[facultyIndex].Name).Url);
     }
 
     void CloseMajorInfo()
@@ -84,7 +84,7 @@ public partial class GameController
         float textWidth = more.width - (majorInfoQr != null ? 200 : 40);
         NovelUI.Label(new Rect(more.x + 20, more.y + 12, textWidth, 30), "더 알아보기", NovelUI.Round, 20, NovelUI.DeepPink);
         string sourceLine = string.IsNullOrEmpty(info.Source) ? "출처: 일반적인 대학 교육과정 안내" : "출처: " + info.Source;
-        string searchLine = string.IsNullOrEmpty(info.Search) ? "" : "\n휴대폰으로 QR을 찍거나, 검색창에 '" + info.Search + "'를 검색해 보세요.";
+        string searchLine = "\nQR 연결 · " + MajorInfo.CollegeLink(story.Name).Label;
         NovelUI.Label(new Rect(more.x + 20, more.y + 46, textWidth, 70), sourceLine + searchLine, NovelUI.Soft, 16, NovelUI.Berry);
         NovelUI.Label(new Rect(more.x + 20, more.y + 122, textWidth, 36),
             "※ 전국 대학을 아우르는 안내예요. 대학마다 교과목과 진로는 다를 수 있어요.", NovelUI.Soft, 15, NovelUI.Plum);

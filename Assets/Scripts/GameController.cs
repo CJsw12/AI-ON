@@ -834,6 +834,7 @@ public partial class GameController : MonoBehaviour
             if (NovelUI.Button(new Rect(990, 740, 250, 54), "교수님께 질문하기", true, 20)) OpenVoiceChat();
             // About five minutes per department: intro, its own minigame, one problem, department info.
             if (NovelUI.Button(new Rect(40, 740, 200, 54), "학과 맛보기", true, 20)) OpenTaste();
+            if (NovelUI.Button(new Rect(40, 670, 200, 54), "전공 관심도 체크", false, 19)) { OpenTaste(); OpenInterestCheck(); return; }
             int college = NovelUI.Segmented(new Rect(card.x + 40, card.y + 80, card.width - 80, 48), Stories.Colleges, titleCollege, 18);
             if (college != titleCollege) { novelAudio.Play("Toggle"); titleCollege = college; }
             int[] faculties = Stories.In(titleCollege);

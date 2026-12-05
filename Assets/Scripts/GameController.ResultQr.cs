@@ -54,8 +54,8 @@ public partial class GameController
             b.Append(r.LevelIndex == 2 ? "비슷한 학과: " : "추천 학과: ").Append(r.Recommendations[0]).Append(", ").Append(r.Recommendations[1]).Append('\n');
         if (r.Study != null)
             for (int i = 0; i < r.Study.Length && i < 2; i++) b.Append("복습: ").Append(Clip(r.Study[i], 48)).Append('\n');
-        if (MajorInfo.TryGet(r.Major, out MajorInfo.Entry info) && !string.IsNullOrEmpty(info.Url)) b.Append("학과 정보: ").Append(info.Url);
-        else b.Append("학과 정보: 커리어넷에서 학과 이름을 검색해 보세요");
+        var link = MajorInfo.CollegeLink(r.Major);
+        b.Append(link.Label).Append(": ").Append(link.Url);
         return b.ToString();
     }
 

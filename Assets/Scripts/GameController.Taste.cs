@@ -10,7 +10,7 @@ using UnityEngine;
 public partial class GameController
 {
     enum TasteStep { Pick, Intro, Quiz, Result }
-    sealed class TasteRecord { public string Department; public int Stars; public bool Skipped, QuizRight; }
+    sealed class TasteRecord { public string Department; public int Stars; public bool Skipped, QuizRight; public int Interest = -1; }
 
     bool tasteOpen;
     TasteStep tasteStep;
@@ -97,6 +97,7 @@ public partial class GameController
         novelAudio.Play("Select");
         tasteOpen = true;
         tasteMapOpen = false;
+        interestOpen = false;
         tasteStep = TasteStep.Pick;
         tasteCollege = titleCollege;
     }
@@ -169,10 +170,12 @@ public partial class GameController
 
     void RecordTaste()
     {
-        tasteRecords.RemoveAll(r => r.Department == Stories.All[tasteFaculty].Name);
+        string department = Stories.All[tasteFaculty].Name;
+        int previousInterest = tasteRecords.Find(r => r.Department == department)?.Interest ?? -1;
+        tasteRecords.RemoveAll(r => r.Department == department);
         tasteRecords.Add(new TasteRecord
         {
-            Department = Stories.All[tasteFaculty].Name, Stars = tasteStars, Skipped = tasteSkipped,
+            Department = department, Stars = tasteStars, Skipped = tasteSkipped, Interest = previousInterest,
             QuizRight = tasteQuiz != null && tastePick == tasteQuiz.Answer,
         });
     }
@@ -184,16 +187,16 @@ public partial class GameController
         foreach (TasteRecord r in tasteRecords)
             b.Append("• ").Append(r.Department).Append(": 미니게임 ").Append(r.Skipped ? "건너뜀" : new string('★', r.Stars + 1) + new string('☆', 2 - r.Stars))
              .Append(" · 문제 ").Append(r.QuizRight ? "정답" : "오답").Append('\n');
-        TasteRecord last = tasteRecords.Count > 0 ? tasteRecords[tasteRecords.Count - 1] : null;
-        if (last != null && MajorInfo.TryGet(last.Department, out MajorInfo.Entry info) && !string.IsNullOrEmpty(info.Url))
-            b.Append(last.Department).Append(" 정보: ").Append(info.Url);
-        else b.Append("학과 정보: 커리어넷에서 학과 이름을 검색해 보세요");
+        string latestDepartment = tasteRecords.Count > 0 ? tasteRecords[tasteRecords.Count - 1].Department : null;
+        var link = MajorInfo.CollegeLink(latestDepartment);
+        b.Append(link.Label).Append(": ").Append(link.Url);
         return b.ToString();
     }
 
     void DrawTaste()
     {
         Dreamy(.5f);
+        if (interestOpen) { DrawInterestCheck(); return; }
         if (tasteMapOpen) { DrawTasteMap(); return; }
         Rect card = new Rect(170, 60, 940, 780);
         NovelUI.Card(card, NovelUI.Alpha(NovelUI.Cream, .97f), 34, NovelUI.Pink);
@@ -224,6 +227,7 @@ public partial class GameController
             OpenResultQr("학과 맛보기 결과지", TasteResultText());
         if (NovelUI.Button(new Rect(card.x + 30, card.yMax - 76, 150, 50), "타이틀로", false, 20)) CloseTaste();
         if (NovelUI.Button(new Rect(card.xMax - 290, card.yMax - 76, 250, 50), "학과 체험 지도", true, 20)) OpenTasteMap();
+        if (NovelUI.Button(new Rect(card.center.x - 125, card.yMax - 76, 250, 50), "전공 관심도 체크", false, 20)) OpenInterestCheck();
     }
 
     void DrawTasteIntro(Rect card)
@@ -283,6 +287,7 @@ public partial class GameController
         if (NovelUI.Button(new Rect(card.center.x - 200, card.y + 460, 400, 64), "맛본 학과 결과지 QR (" + tasteRecords.Count + "곳)", false, 22))
             OpenResultQr("학과 맛보기 결과지", TasteResultText());
         if (NovelUI.Button(new Rect(card.center.x - 200, card.y + 540, 400, 60), "학과 체험 지도", false, 22)) OpenTasteMap();
+        DrawTasteInterestFeedback(card);
         if (NovelUI.Button(new Rect(card.x + 30, card.yMax - 76, 150, 50), "타이틀로", false, 20)) CloseTaste();
     }
 }
