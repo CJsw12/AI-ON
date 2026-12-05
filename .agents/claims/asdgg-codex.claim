@@ -1,8 +1,0 @@
-agent: asdgg-codex
-task: 첫 학과 목록 위에 관심도 체크 배치
-host: DESKTOP-BVE9KOT
-started: 2026-12-06T08:08:31+0900
-updated: 2026-12-06T08:08:31+0900
-paths:
-- Assets/Scripts/GameController.cs
-- Assets/Scripts/GameController.Interests.cs
