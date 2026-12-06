@@ -69,6 +69,10 @@ const voices = JSON.parse(fs.readFileSync('Server/ai-proxy/voices.json', 'utf8')
 let source = fs.readFileSync('Server/ai-proxy/worker.js', 'utf8')
   .replace(/import \{ DurableObject \} from "cloudflare:workers";/, 'class DurableObject { constructor(ctx, env) { this.ctx=ctx; this.env=env; } }')
   .replace(/import voices from "\.\/voices.json"[^;]*;/, `const voices = ${JSON.stringify(voices)};`);
+const { pathToFileURL } = require('node:url');
+const workerUrl = pathToFileURL('Server/ai-proxy/worker.js');
+source = source.replace(/\bfrom\s+"(\.\.?\/[^"]+)"/g,
+  (_, specifier) => 'from ' + JSON.stringify(new URL(specifier, workerUrl).href));
 const mod = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 const request = body => new Request('https://offline/tts', {method:'POST', headers:{'X-AION-Client':'dugeun-campus'}, body:JSON.stringify(body)});
 for (const body of [{voice:'ShimHanmoe',text:'test'}, {voice:'unknown',text:'test'}, {voice:'LeeMyeonghee',text:'a'.repeat(301)}, {voice:'LeeMyeonghee',text:' '}]) {

@@ -202,6 +202,7 @@ public partial class GameController
     }
     void CloseHandProbe(bool showNotice = true)
     {
+        FinishAnalyticsGame(ref analyticsSign, "abandon");
         ReleaseSignExamples();
         handProbeOpen = false; handProbeConfirm = false;
         StopSignRecording();
@@ -355,6 +356,8 @@ public partial class GameController
         var previousStage = signSession.CurrentStage;
         string previousLabel = signSession.CurrentLabel;
         signSession.Update(now, confirmed);
+        if (previousStage != SignGameSession.Stage.Result && signSession.CurrentStage == SignGameSession.Stage.Result && analyticsSign != null)
+            FinishAnalyticsSign();
         if (previousStage != signSession.CurrentStage || previousLabel != signSession.CurrentLabel) ResetSignVote();
         if (signSession.Answers.Count > previousAnswers)
         {
@@ -369,6 +372,8 @@ public partial class GameController
     static readonly Rect SignSkipRect = new Rect(1090, 67, 86, 36);
     void SkipHandProbeAsSuccess()
     {
+        if (analyticsSign == null) StartAnalyticsSign();
+        FinishAnalyticsGame(ref analyticsSign, "skip");
         signSession?.SkipAsCorrect();
         ResetSignVote();
         if (signEducationActive) { FinishSignEducation(); return; }
@@ -435,6 +440,7 @@ public partial class GameController
                 NovelUI.Label(new Rect(650, 420, 480, 55), signLines[0], NovelUI.Soft, 19, NovelUI.Plum, TextAnchor.MiddleCenter);
                 if (NovelUI.Button(new Rect(730, 480, 260, 50), "연습 시작", true, 20))
                 {
+                    StartAnalyticsSign();
                     signSession.BeginPractice();
                     if (handProbe != null) signFrameCount = handProbe.DetectionStats.FrameCount;
                     if (!signRecordOther) signSession.Update(SignSessionTime(SignTimeMs), null);
@@ -554,6 +560,9 @@ public partial class GameController
         menu = Menu.None;
         gazeSession = game;
         gazeSessionStory = story;
+        FinishAnalyticsGame(ref analyticsGaze, "abandon");
+        analyticsGaze = BeginAnalyticsGame(story ? faculty : -1, story ? "story" : "practice",
+            game == GazeGame.Match ? "눈빛 맞추기" : "눈빛 피하기");
         gazeSessionSawResult = gazeSessionSawGame = false;
         gazeSessionGain = 0;
         bool alreadyOpen = gazeTestOpen;
@@ -630,6 +639,7 @@ public partial class GameController
         bool left = !gazeTestOpen || (gazeSessionSawGame && !open);
         if (!left) return;
 
+        FinishAnalyticsGame(ref analyticsGaze, gazeSessionSawResult ? AnalyticsGameOutcome(gazeSessionGain) : "abandon");
         bool story = gazeSessionStory;
         int gain = gazeSessionSawResult ? gazeSessionGain : 0;
         gazeSession = GazeGame.None;

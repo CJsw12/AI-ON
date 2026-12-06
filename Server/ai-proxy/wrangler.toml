@@ -21,8 +21,30 @@ namespace_id = "1001"
 name = "RELAY"
 class_name = "GeminiRelay"
 
+[[durable_objects.bindings]]
+name = "ANALYTICS"
+class_name = "AnalyticsRelay"
+
+[[ratelimits]]
+name = "ANALYTICS_UPLOAD_LIMITER"
+namespace_id = "1002"
+[ratelimits.simple]
+limit = 180
+period = 60
+
+[[ratelimits]]
+name = "ANALYTICS_LOGIN_LIMITER"
+namespace_id = "1003"
+[ratelimits.simple]
+limit = 10
+period = 60
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["GeminiRelay"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AnalyticsRelay"]
 
 # The Gemini key is a secret, set once with `npx wrangler secret put GEMINI_API_KEY`; it is never in this file.

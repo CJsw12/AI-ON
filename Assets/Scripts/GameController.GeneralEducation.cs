@@ -69,6 +69,7 @@ public partial class GameController
             NovelUI.Pill(100, 58, 44, "교양 수업", NovelUI.Mint, NovelUI.Berry, 20);
             NovelUI.Label(new Rect(290, 58, 800, 44), "몸과 움직임 · 서진호 교수", NovelUI.Round, 26, NovelUI.Cream);
             generalStretch.Render(NovelUI.MiniTitle, NovelUI.MiniBody, NovelUI.MiniButton);
+            ObserveAnalyticsMini();
             if (generalStretch.Done && NovelUI.Button(new Rect(940, 790, 250, 50), "수업 마무리", true, 21))
             {
                 generalPassedPoses = generalStretch.PassedPoses;

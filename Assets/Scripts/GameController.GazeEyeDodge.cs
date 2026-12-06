@@ -309,6 +309,7 @@ public partial class GameController
 
     void SkipDodgeAsSuccess()
     {
+        FinishAnalyticsGame(ref analyticsGaze, "skip");
         dodgeAlive = Mathf.Max(dodgeAlive, DodgeGreatSeconds);
         FinishDodgeGame(false);
         if (gazeSession == GazeGame.Dodge)

@@ -104,6 +104,7 @@ public partial class GameController
 
     void CloseTaste()
     {
+        FinishPlayMetric(ref analyticsTaste, "abandon");
         novelAudio.Play("Back");
         tasteOpen = false;
     }
@@ -145,6 +146,7 @@ public partial class GameController
 
     void StartTasteGame()
     {
+        BeginAnalyticsTaste();
         if (tasteTheme == null) { tasteStep = TasteStep.Quiz; return; }
         novelAudio.Play("Select");
         practice = tasteTheme;
@@ -170,6 +172,9 @@ public partial class GameController
 
     void RecordTaste()
     {
+        if (tasteQuiz != null && tastePick >= 0)
+            QueueMetric("quiz", tasteFaculty, "taste", "맛보기 문제", tastePick == tasteQuiz.Answer ? "right" : "wrong");
+        FinishPlayMetric(ref analyticsTaste, "complete");
         string department = Stories.All[tasteFaculty].Name;
         int previousInterest = tasteRecords.Find(r => r.Department == department)?.Interest ?? -1;
         tasteRecords.RemoveAll(r => r.Department == department);

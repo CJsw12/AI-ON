@@ -34,7 +34,7 @@ public partial class GameController
         novelAudio.Play("Open");
         ReadLog.Flush();
         menu = next;
-        if (next == Menu.Settings) colorAccessibilitySettings = false;
+        if (next == Menu.Settings) colorAccessibilitySettings = analyticsSettingsOpen = false;
         menuAt = Time.unscaledTime;
         confirmSlot = -1;
         confirmTitle = false;
@@ -114,6 +114,7 @@ public partial class GameController
         Rect card = new Rect(270, 18, 740, 864);
         if (!Panel(card, "IconSettings", "설정")) return;
         if (colorAccessibilitySettings) { DrawColorAccessibilitySettings(card); return; }
+        if (analyticsSettingsOpen) { DrawAnalyticsSettings(card); return; }
         float x = card.x + 242, width = card.width - 286, y = card.y + 88;
         const float row = 50;
 
@@ -154,9 +155,10 @@ public partial class GameController
         RowLabel(card, y, "화면 효과");
         GameSettings.Effects = Changed(NovelUI.Segmented(new Rect(x, y, width, 44), OffOn, GameSettings.Effects ? 1 : 0), GameSettings.Effects ? 1 : 0) == 1;
         y += row;
-        RowLabel(card, y, "색약·색 이름 보조", 20);
-        if (NovelUI.Button(new Rect(x, y, width, 44), "접근성 설정 열기", false, 20)) colorAccessibilitySettings = true;
-        NovelUI.Label(new Rect(x, y + 44, width, 22), "색상 보정과 색 이름 표시를 따로 설정", NovelUI.Soft, 14, NovelUI.Plum, TextAnchor.MiddleLeft);
+        RowLabel(card, y, "접근성·통계 공유", 20);
+        float halfWidth = (width - 12) * .5f;
+        if (NovelUI.Button(new Rect(x, y, halfWidth, 44), "접근성 설정", false, 18)) colorAccessibilitySettings = true;
+        if (NovelUI.Button(new Rect(x + halfWidth + 12, y, halfWidth, 44), "플레이 통계 공유", false, 18)) analyticsSettingsOpen = true;
         y += 70;
         RowLabel(card, y, "화면 모드");
         int full = Screen.fullScreen ? 1 : 0;
@@ -303,6 +305,7 @@ public partial class GameController
         matchEventDone = (data.GazeEvents & 1) != 0;
         dodgeEventDone = (data.GazeEvents & 2) != 0;
         experienced = data.Experienced; showResult = data.ShowResult; resultLine = data.ResultLine; resultKey = data.ResultKey; wrongPick = data.WrongPick; aiMode = data.AiMode && AiProfessor.Supported;
+        if (scene >= 1 && scene <= 6) BeginAnalyticsStory("resume");
         // The story may have changed since the save was made, so keep the line inside the chapter.
         dialogueIndex = Mathf.Clamp(data.Line, 0, S.Lines(scene, choiceStage) - 1);
         // Claim this slot now so AiSync keeps the saved count instead of resetting it to 0.
@@ -578,6 +581,7 @@ public partial class GameController
     }
     void EndPractice()
     {
+        ObserveAnalyticsMini();
         if (tasteOpen) { FinishTasteGame(); return; }   // 학과 맛보기 goes on to its problem, not the practice menu
         novelAudio.StopVoice();
         if (miniGame is StretchPractice stretchGame) stretchGame.Release();

@@ -584,6 +584,7 @@ public partial class GameController
 
     void SkipEyeMatchAsSuccess()
     {
+        FinishAnalyticsGame(ref analyticsGaze, "skip");
         rhythmDragging = false;
         matchHit = Mathf.Max(matchHit, MatchGoal);
         matchShyCount = Mathf.Max(matchShyCount, 1);

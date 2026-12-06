@@ -37,6 +37,7 @@ public partial class GameController
     }
     void OnPlayerHeartPacket(HeartRatePacket packet, double now)
     {
+        RecordAnalyticsHeart(packet, now);
         if (!playerHeartActive) return;
         if (playerHeartCounting && now >= playerHeartDeadline) EndPlayerHeartCountdown();
         bool chance = playerHeartOpportunity || now <= playerHeartChanceUntil;

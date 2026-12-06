@@ -51,6 +51,8 @@ public partial class GameController
 
     void StartStarGame()
     {
+        FinishAnalyticsGame(ref analyticsStar, "abandon");
+        analyticsStar = BeginAnalyticsGame(-1, "practice", "시선 별잡기");
         dodgeAfterCalibration = matchAfterCalibration = false;   // the player chose the star game instead of the title's pick
         if (starBest < 0) starBest = PlayerPrefs.GetInt(StarBestPref, 0);
         starGameActive = true;
@@ -66,6 +68,7 @@ public partial class GameController
 
     void StopStarGame()
     {
+        FinishAnalyticsGame(ref analyticsStar, "abandon");
         if (gazeTracker != null) gazeTracker.RemovePursuitTarget("star");
         starGameActive = starGameFinished = false;
         StopDodgeGame();   // every place that stops the gaze games (tracker stop, recalibration) also ends 눈빛 피하기
@@ -169,6 +172,12 @@ public partial class GameController
 
     void FinishStarGame(bool recordBest = true)
     {
+        if (recordBest && analyticsStar != null)
+        {
+            QueueMetric("score", -1, "practice", "시선 별잡기 점수", "record", value: starScore);
+            QueueMetric("score", -1, "practice", "시선 별잡기 잡은 별", "record", value: starCaught);
+        }
+        FinishAnalyticsGame(ref analyticsStar, recordBest ? "completed" : "skip");
         starGameActive = false;
         starGameFinished = true;
         if (gazeTracker != null) gazeTracker.RemovePursuitTarget("star");

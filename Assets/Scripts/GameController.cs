@@ -64,6 +64,7 @@ public partial class GameController : MonoBehaviour
         novelAudio.SetMood(DodgeScreenOpen ? "Darkness" : S.Mood(scene, choiceStage));   // tense music for the gaze-dodge game
         AiImeUpdate();
         TickVoiceInput();
+        TickAnalytics();
         if (menu == Menu.None && (miniGame == null || !miniGame.Reviewing)) MiniGame.Tick(Time.unscaledDeltaTime);
         if (menu == Menu.None && miniGame is ArCodeLab arCodeLab) arCodeLab.Tick();
     }
@@ -98,7 +99,7 @@ public partial class GameController : MonoBehaviour
     void OnApplicationPause(bool paused) { if (paused) { CancelStoryDictation(); ReadLog.Flush(); GameSettings.Save(); } }
     void OnDestroy() { ResetGeneralEducation(); DisposeHeartHud(); CloseVoiceChat(); DisposeSpeechInput(); if (miniGame is CodeTutorPractice tutor) tutor.Release(); if (miniGame is ArCodeLab arCode) arCode.Release(); }
 
-    void OnApplicationQuit() { DisposeHeartHud(); CloseHandProbe(false); CloseGazeTest(); ReadLog.Flush(); GameSettings.Save(); }
+    void OnApplicationQuit() { StopAnalyticsRuns(); DisposeHeartHud(); CloseHandProbe(false); CloseGazeTest(); ReadLog.Flush(); GameSettings.Save(); }
     void QuitGame()
     {
         novelAudio.Play("Close");
@@ -632,6 +633,8 @@ public partial class GameController : MonoBehaviour
         wrongPick = -1;
         int wrongReply = quiz.ShortAnswer ? 0 : (retried ? firstWrong : reply);
         string answer = quiz.ShortAnswer ? (quiz.Accepted.Length > 0 ? quiz.Accepted[0] : "") : quiz.Options[quiz.Answer];
+        QueueMetric("quiz", faculty, "story", scene + "장 " + (choiceStage + 1) + "단계",
+            correct ? (retried ? "retryRight" : "right") : (retried ? "retryWrong" : "wrong"));
         fitRun.Quizzes.Add(new FitQuizRecord { Prompt = quiz.Prompt, Answer = answer, Reason = correct && !retried ? "" : quiz.Replies[professor][wrongReply], Result = correct ? (retried ? 1 : 2) : 0 });
         int delta = correct ? (retried ? 1 : 2) : 0;
         if (correct) Raise(S.Slot(scene, choiceStage).Stat);
@@ -669,6 +672,7 @@ public partial class GameController : MonoBehaviour
             Event.current.Use();
             novelAudio.StopVoice();
             miniGame.SkipAsCorrect();
+            ObserveAnalyticsMini();
             fitGameSkipped = practice == null;
             if (practice != null) EndPractice();
             else FinishMiniGame();
@@ -676,6 +680,7 @@ public partial class GameController : MonoBehaviour
         }
         if (miniGame is Lecture lecture && NovelUI.Repaint) lecture.SpeakOnce(novelAudio);
         miniGame.Render(NovelUI.MiniTitle, NovelUI.MiniBody, NovelUI.MiniButton);
+        ObserveAnalyticsMini();
         if (!miniGame.Done || miniGame.Reviewing || !NovelUI.Button(new Rect(980, 790, 210, 50), practice != null ? "돌아가기" : "결과 보기", true, 20)) return;
         if (practice != null) EndPractice();
         else FinishMiniGame();
@@ -878,6 +883,7 @@ public partial class GameController : MonoBehaviour
         AiReset();
         novelAudio.Play("Bonus");
         professor = chosen; scene = 1;
+        BeginAnalyticsStory();
         backlog.Clear();   // A different professor reuses the same line keys.
         portraitAlpha = 0; lineKey = null; chapterShown = 0;
         ResetEyeContactRun();
@@ -944,6 +950,7 @@ public partial class GameController : MonoBehaviour
         if (!endingRecorded)
         {
             endingRecorded = true;
+            FinishPlayMetric(ref analyticsStory, "complete");
             endingNew = EndingBook.Unlock(faculty, professor, ending);
             if (endingNew) novelAudio.Play("Unlock");
         }
@@ -988,6 +995,7 @@ public partial class GameController : MonoBehaviour
     // Back to the title screen with a fresh first semester.
     void ResetRun()
     {
+        StopAnalyticsRuns();
         ResetGeneralEducation();
         if (handProbeOpen) CloseHandProbe(false);
         signEducationActive = signEducationCompleted = false;

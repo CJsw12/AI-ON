@@ -146,6 +146,8 @@ public partial class GameController
                 string option = i == 4 ? "아직 모르겠어요" : InterestOptions[interestQuestion][i];
                 if (!NovelUI.Button(new Rect(295, 300 + i * 74, 690, 57), option, interestAnswers[interestQuestion] == i, 21)) continue;
                 interestAnswers[interestQuestion++] = i;
+                if (interestQuestion == InterestQuestions.Length)
+                    QueueMetric("engagement", -1, "taste", "interests", "complete");
                 novelAudio.Play("Select");
                 if (interestQuestion == InterestQuestions.Length) ShowInterestRecommendations();
                 return;
@@ -163,7 +165,11 @@ public partial class GameController
         if (record == null) return;
         NovelUI.Label(new Rect(card.x + 155, card.y + 608, 630, 30), "방금 학과 체험은 어땠나요? · 선택 사항", NovelUI.Soft, 17, NovelUI.Plum, TextAnchor.MiddleCenter);
         int choice = NovelUI.Segmented(new Rect(card.x + 155, card.y + 641, 630, 45), TasteInterestOptions, record.Interest, 17);
-        if (choice >= 0) record.Interest = choice;
+        if (choice >= 0 && choice != record.Interest)
+        {
+            record.Interest = choice;
+            QueueMetric("engagement", tasteFaculty, "taste", "tasteInterest", choice == 0 ? "positive" : choice == 1 ? "neutral" : "negative");
+        }
         if (NovelUI.Button(new Rect(card.xMax - 285, card.yMax - 76, 245, 50), "다음 추천 보기", false, 20)) ShowInterestRecommendations();
     }
 }
