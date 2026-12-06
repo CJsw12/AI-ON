@@ -1,15 +1,14 @@
 using System;
-using System.Collections;
+using System.IO;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
-using UnityEngine.Networking;
 
 public partial class GameController
 {
     const string AnalyticsConsentKey = "AION.Analytics.Consent";
     const string AnalyticsQueueKey = "AION.Analytics.Pending";
-    const int AnalyticsBatchSize = 24;
+    static readonly Encoding AnalyticsEncoding = new UTF8Encoding(false);
 
     [Serializable] sealed class PlayMetric
     {
@@ -30,8 +29,9 @@ public partial class GameController
     }
 
     PlayMetricBatch analyticsPending;
-    UnityWebRequest analyticsRequest;
-    double analyticsSendAt, analyticsNextHeartAt;
+    double analyticsSaveAt, analyticsNextHeartAt;
+    bool analyticsSaveFailed;
+    static string AnalyticsFolder => Path.Combine(Application.persistentDataPath, "PlayAnalytics");
     bool analyticsSettingsOpen, analyticsShareHeart;
     bool analyticsConsent => PlayerPrefs.GetInt(AnalyticsConsentKey, 0) == 1;
     bool analyticsHeartConsent => analyticsConsent && analyticsShareHeart;
@@ -56,8 +56,7 @@ public partial class GameController
     {
         if (!analyticsConsent) return;
         var events = PendingMetrics.events;
-        // ponytail: bounded local queue, use disk-backed batches if offline venues routinely exceed 480 events.
-        if (events.Count >= 480 && analyticsRequest != null) return;
+        // ponytail: keep recent metrics in memory if the local disk is unavailable.
         if (events.Count >= 480) events.RemoveAt(0);
         events.Add(new PlayMetric {
             id = Guid.NewGuid().ToString("N"), day = DateTime.UtcNow.AddHours(9).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
@@ -68,36 +67,39 @@ public partial class GameController
 
     void SavePendingMetrics()
     {
-        if (!analyticsConsent || analyticsPending == null) return;
-        var offline = new PlayMetricBatch { events = analyticsPending.events.FindAll(metric => metric.kind != "heart") };
-        if (offline.events.Count == 0) PlayerPrefs.DeleteKey(AnalyticsQueueKey);
-        else PlayerPrefs.SetString(AnalyticsQueueKey, JsonUtility.ToJson(offline));
+        if (!analyticsConsent || analyticsPending == null || analyticsPending.events.Count == 0) return;
+        try
+        {
+            Directory.CreateDirectory(AnalyticsFolder);
+            string month = DateTime.UtcNow.AddHours(9).ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+            var lines = new StringBuilder();
+            // Separate a previous interrupted write from the first complete line of this batch.
+            lines.Append('\n');
+            foreach (var metric in analyticsPending.events) lines.Append(JsonUtility.ToJson(metric)).Append('\n');
+            File.AppendAllText(Path.Combine(AnalyticsFolder, "play-" + month + ".jsonl"), lines.ToString(), AnalyticsEncoding);
+            analyticsPending.events.Clear();
+            PlayerPrefs.DeleteKey(AnalyticsQueueKey);
+            analyticsSaveFailed = false;
+        }
+        catch (IOException) { analyticsSaveFailed = true; }
+        catch (UnauthorizedAccessException) { analyticsSaveFailed = true; }
     }
 
-    IEnumerator SendMetrics()
+    void OpenAnalyticsFolder()
     {
-        List<PlayMetric> pending = PendingMetrics.events;
-        var batch = new PlayMetricBatch { events = pending.GetRange(0, Mathf.Min(AnalyticsBatchSize, pending.Count)) };
-        string endpoint = AiProfessor.ProxyEndpoint.TrimEnd('/') + "/analytics/events";
-        using (var request = new UnityWebRequest(endpoint, UnityWebRequest.kHttpVerbPOST))
+        if (analyticsConsent)
         {
-            analyticsRequest = request;
-            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(batch)));
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
-            request.SetRequestHeader("X-AION-Client", "dugeun-campus");
-            request.timeout = 8;
-            yield return request.SendWebRequest();
-            if (analyticsConsent && request.result == UnityWebRequest.Result.Success)
-            {
-                var sent = new HashSet<string>();
-                foreach (var metric in batch.events) sent.Add(metric.id);
-                pending.RemoveAll(metric => sent.Contains(metric.id));
-            }
-            analyticsSendAt = Time.realtimeSinceStartupAsDouble + (request.result == UnityWebRequest.Result.Success ? 12 : 60);
-            analyticsRequest = null;
+            FlushAnalyticsHeart();
+            _ = PendingMetrics;
             SavePendingMetrics();
         }
+        try
+        {
+            Directory.CreateDirectory(AnalyticsFolder);
+            Application.OpenURL(new Uri(AnalyticsFolder + Path.DirectorySeparatorChar).AbsoluteUri);
+        }
+        catch (IOException) { analyticsSaveFailed = true; }
+        catch (UnauthorizedAccessException) { analyticsSaveFailed = true; }
     }
 
     AnalyticsAttempt StartMetric(string kind, int major, string mode, string item, string outcome = "start")
@@ -157,6 +159,12 @@ public partial class GameController
         return AnalyticsGameOutcome(game.Delta);
     }
 
+    void QueueAnalyticsRounds(AnalyticsAttempt attempt, int right, int wrong)
+    {
+        if (right > 0) QueueMetric("round", attempt.Major, attempt.Mode, attempt.Item, "right", count: right);
+        if (wrong > 0) QueueMetric("round", attempt.Major, attempt.Mode, attempt.Item, "wrong", count: wrong);
+    }
+
     void ObserveAnalyticsMini()
     {
         if (!analyticsConsent) return;
@@ -177,8 +185,27 @@ public partial class GameController
         if (current != null && current.Done && analyticsMini != null)
         {
             string outcome = AnalyticsMiniOutcome(current);
-            if (outcome != "skip" && current is StretchPractice stretch)
-                QueueMetric("score", analyticsMini.Major, analyticsMini.Mode, "스트레칭 성공 자세 수", "record", value: stretch.PassedPoses);
+            if (outcome != "skip")
+            {
+                switch (current)
+                {
+                    case BugHunt bugs:
+                        QueueAnalyticsRounds(analyticsMini, bugs.CorrectRounds, bugs.IncorrectRounds);
+                        break;
+                    case CircuitProbe circuit:
+                        QueueAnalyticsRounds(analyticsMini, circuit.CorrectRounds, circuit.IncorrectRounds);
+                        break;
+                    case StroopTest stroop:
+                        QueueAnalyticsRounds(analyticsMini, stroop.CorrectRounds, stroop.IncorrectRounds);
+                        break;
+                    case CardMatch cards:
+                        QueueAnalyticsRounds(analyticsMini, cards.CorrectRounds, cards.IncorrectRounds);
+                        break;
+                    case StretchPractice stretch:
+                        QueueMetric("score", analyticsMini.Major, analyticsMini.Mode, "스트레칭 성공 자세 수", "record", value: stretch.PassedPoses);
+                        break;
+                }
+            }
             FinishAnalyticsGame(ref analyticsMini, outcome);
         }
     }
@@ -215,8 +242,11 @@ public partial class GameController
         ObserveAnalyticsFeature(fitReportOpen, ref analyticsSawFitReport, "fit", faculty, "story");
         ObserveAnalyticsFeature(tasteMapOpen, ref analyticsSawTasteMap, "map", -1, "taste");
         ObserveAnalyticsFeature(interestOpen, ref analyticsSawInterests, "interests", -1, "taste");
-        if (analyticsRequest == null && Time.realtimeSinceStartupAsDouble >= analyticsSendAt && PendingMetrics.events.Count > 0)
-            StartCoroutine(SendMetrics());
+        if (Time.realtimeSinceStartupAsDouble >= analyticsSaveAt && PendingMetrics.events.Count > 0)
+        {
+            analyticsSaveAt = Time.realtimeSinceStartupAsDouble + 5;
+            SavePendingMetrics();
+        }
     }
 
     void StartAnalyticsSign()
@@ -278,20 +308,19 @@ public partial class GameController
 
     void DrawAnalyticsSettings(Rect card)
     {
-        NovelUI.Label(new Rect(card.x + 44, 110, card.width - 88, 54), "플레이 통계 공유", NovelUI.Round, 26, NovelUI.Berry);
+        NovelUI.Label(new Rect(card.x + 44, 110, card.width - 88, 54), "플레이 통계 기록", NovelUI.Round, 26, NovelUI.Berry);
         NovelUI.Label(new Rect(card.x + 44, 175, card.width - 88, 84),
-            "학과 선택, 플레이 횟수, 완료 시간, 게임 판정, 퀴즈 결과를 운영자에게 익명 통계로 공유해요.",
+            "학과 선택, 플레이 시간, 게임 판정, 퀴즈 결과를 이 PC에 기록해요. 운영자는 기록 파일을 모아 합산할 수 있어요.",
             NovelUI.Soft, 19, NovelUI.Plum, TextAnchor.UpperLeft);
         bool consent = analyticsConsent;
         if (NovelUI.Button(new Rect(card.x + 44, 275, card.width - 88, 52),
-            consent ? "플레이 통계 공유 끄기" : "플레이 통계 공유에 동의", consent, 20))
+            consent ? "플레이 통계 기록 끄기" : "플레이 통계 기록에 동의", consent, 20))
         {
             PlayerPrefs.SetInt(AnalyticsConsentKey, consent ? 0 : 1);
             if (consent)
             {
                 analyticsShareHeart = false;
                 PlayerPrefs.DeleteKey(AnalyticsQueueKey);
-                analyticsRequest?.Abort();
                 analyticsPending?.events.Clear();
                 analyticsStory = analyticsTaste = analyticsMini = analyticsSign = analyticsGaze = analyticsStar = null;
                 analyticsObservedMini = null;
@@ -301,19 +330,18 @@ public partial class GameController
             PlayerPrefs.Save();
         }
 
-        NovelUI.Label(new Rect(card.x + 44, 368, card.width - 88, 46), "평균 심박수 공유", NovelUI.Round, 23, NovelUI.Berry);
+        NovelUI.Label(new Rect(card.x + 44, 368, card.width - 88, 46), "평균 심박수 기록", NovelUI.Round, 23, NovelUI.Berry);
         NovelUI.Label(new Rect(card.x + 44, 420, card.width - 88, 94),
-            "이번 실행에서 플레이 중인 동안 워치 실측값을 합산해요. 운영자에게는 여러 플레이의 평균만 표시돼요.",
+            "이번 실행 동안 워치 실측값의 합계와 횟수를 로컬 통계 파일에 기록해요. 대시보드는 여러 플레이의 평균을 표시해요.",
             NovelUI.Soft, 19, NovelUI.Plum, TextAnchor.UpperLeft);
         bool heart = analyticsHeartConsent;
         GUI.enabled = analyticsConsent;
         if (NovelUI.Button(new Rect(card.x + 44, 528, card.width - 88, 52),
-            heart ? "평균 심박수 공유 끄기" : "평균 심박수 공유에 별도 동의", heart, 20))
+            heart ? "평균 심박수 기록 끄기" : "평균 심박수 기록에 별도 동의", heart, 20))
         {
             analyticsShareHeart = !heart;
             if (heart)
             {
-                analyticsRequest?.Abort();
                 PendingMetrics.events.RemoveAll(metric => metric.kind == "heart");
                 analyticsHeartCount = analyticsHeartSum = 0;
                 SavePendingMetrics();
@@ -321,6 +349,11 @@ public partial class GameController
             PlayerPrefs.Save();
         }
         GUI.enabled = true;
+        if (analyticsSaveFailed)
+            NovelUI.Label(new Rect(card.x + 44, 602, card.width - 88, 44), "통계 파일 저장을 다시 시도하고 있어요.",
+                NovelUI.Soft, 17, NovelUI.DeepPink);
+        if (NovelUI.Button(new Rect(card.x + 44, 660, card.width - 88, 52), "통계 기록 폴더 열기", false, 20))
+            OpenAnalyticsFolder();
         if (NovelUI.Button(new Rect(card.x + 44, card.yMax - 74, 190, 54), "설정으로", false, 20))
             analyticsSettingsOpen = false;
     }

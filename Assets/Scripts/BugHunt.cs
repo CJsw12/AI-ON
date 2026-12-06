@@ -43,6 +43,9 @@ public class BugHunt : MiniGame
     float stateAt;
     readonly bool beginner;
 
+    internal int CorrectRounds => hits;
+    internal int IncorrectRounds => Puzzles.Length - hits;
+
     public BugHunt(MiniGameTheme theme, bool experienced = true) : base(theme) { beginner = !experienced; }
     public override string[][] Replies => Theme.Replies ?? new[] {
         new[] { "버그를 놓쳤습니다. 결과를 바꾸는 줄은 대개 조건, 증감, 인덱스입니다. 그 세 곳부터 읽으세요.", "일부는 찾았습니다. 틀린 문제는 목표와 실제 출력을 비교해 다시 보세요.", "정확합니다. 목표와 코드를 한 줄씩 대조했군요. 디버깅은 그렇게 합니다." },

@@ -13,15 +13,6 @@
 // eastern North America.
 
 import { DurableObject } from "cloudflare:workers";
-import { AnalyticsStore, handleAnalytics } from "./analytics.mjs";
-
-export class AnalyticsRelay extends DurableObject {
-  constructor(ctx, env) {
-    super(ctx, env);
-    this.analytics = new AnalyticsStore(ctx);
-  }
-  fetch(request) { return this.analytics.fetch(request); }
-}
 import voices from "./voices.json" with { type: "json" };
 
 // Canonical Python SAY order and patterns (checked offline).
@@ -203,9 +194,6 @@ export default {
 };
 
 async function handle(request, env) {
-    const pathname = new URL(request.url).pathname;
-    if (pathname === "/analytics/events" || pathname === "/admin" || pathname === "/admin/")
-      return handleAnalytics(request, env, CLIENT);
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (request.method !== "POST") return reply(405, "POST only");
     if (request.headers.get("X-AION-Client") !== CLIENT) return reply(403, "Unknown client");

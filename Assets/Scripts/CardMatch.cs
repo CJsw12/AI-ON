@@ -21,6 +21,9 @@ public class CardMatch : MiniGame
     Texture2D cardBack;
     GUIStyle hiddenButton;
 
+    internal int CorrectRounds => found;
+    internal int IncorrectRounds => mistakes;
+
     protected override bool ShowStars => false;
     public CardMatch(MiniGameTheme theme) : base(theme)
     {

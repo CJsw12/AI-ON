@@ -23,6 +23,9 @@ public class StroopTest : MiniGame
     bool lastOk;
     readonly bool[] held = new bool[4];
 
+    internal int CorrectRounds => correct;
+    internal int IncorrectRounds => wrong;
+
     public StroopTest(MiniGameTheme theme) : base(theme) { limit = Major ? 2f : 2.5f; }
     public override string[][] Replies => Theme.Replies ?? new[] {
         new[] { "글자의 뜻에 계속 끌려갔습니다. 자동으로 읽히는 정보를 억제하는 연습이 필요합니다.", "정확도는 괜찮습니다. 불일치 시행에서 느려진 만큼이 스트룹 효과입니다. 기록해 두세요.", "빠르고 정확합니다. 방해 자극을 잘 억제했습니다. 좋은 참여자입니다." },

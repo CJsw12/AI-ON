@@ -155,10 +155,10 @@ public partial class GameController
         RowLabel(card, y, "화면 효과");
         GameSettings.Effects = Changed(NovelUI.Segmented(new Rect(x, y, width, 44), OffOn, GameSettings.Effects ? 1 : 0), GameSettings.Effects ? 1 : 0) == 1;
         y += row;
-        RowLabel(card, y, "접근성·통계 공유", 20);
+        RowLabel(card, y, "접근성·통계 기록", 20);
         float halfWidth = (width - 12) * .5f;
         if (NovelUI.Button(new Rect(x, y, halfWidth, 44), "접근성 설정", false, 18)) colorAccessibilitySettings = true;
-        if (NovelUI.Button(new Rect(x + halfWidth + 12, y, halfWidth, 44), "플레이 통계 공유", false, 18)) analyticsSettingsOpen = true;
+        if (NovelUI.Button(new Rect(x + halfWidth + 12, y, halfWidth, 44), "플레이 통계 기록", false, 18)) analyticsSettingsOpen = true;
         y += 70;
         RowLabel(card, y, "화면 모드");
         int full = Screen.fullScreen ? 1 : 0;

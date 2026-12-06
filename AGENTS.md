@@ -63,6 +63,11 @@
 - 교수 사진 `Image = "ProfessorPark"` → `ProfessorPark{,Happy,Frown}Transparent.png`. 투명 PNG 1698×926, 상반신 가운데, 머리 끝 y 60, 690px쯤부터 흐림, 세 표정 위치 동일. 배경도 1698×926 영문 이름. 얼굴 크롭표는 `Tools/generate_portrait_faces.py`.
 
 ## 7. 도구 사용법
+**오프라인 플레이 통계**: Unity 설정 → 플레이 통계 기록에서 동의하고, 플레이 후 통계 기록 폴더 열기로 월별 `play-YYYY-MM.jsonl`을 복사한다.
+심박은 실행마다 별도로 동의한 경우에만 합계와 횟수를 기록한다. 실측 평균은 해당 기간에 실측 요약 5건 이상이 있어야 표시된다.
+운영 PC에서 `Tools/PlayAnalytics/dashboard.html`을 열고 파일을 선택한다. 브라우저 메모리에서 ID 중복을 제거하며 모의 심박은 따로 집계한다.
+병합 검증은 `node --test Tools/PlayAnalytics/merge.test.mjs`로 실행한다.
+
 **학과 궁합 리포트**: 엔딩에서 리포트를 열고 학과별 마지막 결과를 엔딩 도감에서 다시 볼 수 있다.
 학과 과목·성향과 게임 매핑은 `Assets/Scripts/MajorFitData.cs`, 계산·문구는 `MajorFitReport.cs`에 있다.
 회차 기록은 기존 저장 슬롯과 별도로 보관하며, 검사는 `Tests/MajorFitReport.Tests.ps1`을 실행한다.

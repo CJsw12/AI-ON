@@ -14,6 +14,9 @@ public class CircuitProbe : MiniGame
     readonly int[] reading = new int[7];   // Test point k sits after part k: 0 not measured, 1 = ON, 2 = OFF.
     readonly bool beginner;
 
+    internal int CorrectRounds => good;
+    internal int IncorrectRounds => Rounds - good;
+
     public CircuitProbe(MiniGameTheme theme, bool experienced = true) : base(theme) { beginner = !experienced; }
     public override string[][] Replies => Theme.Replies ?? new[] {
         new[] { "측정 없이 부품을 뜯었습니다. 가운데부터 재서 범위를 반씩 줄이세요.", "찾기는 했습니다. 측정 횟수를 줄이려면 매번 남은 구간의 가운데를 재세요.", "정확합니다. 세 번 측정으로 범위를 좁혔군요. 이것이 고장 진단의 기본입니다." },
