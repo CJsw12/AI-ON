@@ -120,10 +120,13 @@ test("public stats need no sign-in, carry totals only, and hide the 1~5 average 
   const srv = await startServer({ port: 0, dataDir: dir, password: PASSWORD, log: quiet });
   try {
     const event = (n, extra) => ({ id: n.toString(16).padStart(32, "0"), day: "2026-12-07", major: 0, mode: "taste", item: "",
-      seconds: 0, count: 0, value: 0, source: "simulation", ...extra });
+      seconds: 0, count: 0, value: 0, ...extra });   // real play: no "source"
     const events = [];
     for (let i = 1; i <= 3; i++) events.push(event(i, { kind: "play", outcome: "start" }));
     events.push(event(4, { kind: "play", outcome: "start", mode: "story" }));
+    // Simulated records (mock PCs, tests) never reach the public totals.
+    for (let i = 0; i < 5; i++) events.push(event(900 + i, { kind: "play", outcome: "start", source: "simulation" }));
+    for (let i = 0; i < 25; i++) events.push(event(950 + i, { major: 1, kind: "engagement", item: "tasteRating", outcome: "rate5", source: "simulation" }));
     // 19 answers: 5점 ×6, 4점 ×6, 3점 ×4, 2점 ×2, 1점 ×1 (older 3-choice records are ignored)
     const scores = [5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 1];
     scores.forEach((s, i) => events.push(event(100 + i, { kind: "engagement", item: "tasteRating", outcome: "rate" + s })));
@@ -139,6 +142,7 @@ test("public stats need no sign-in, carry totals only, and hide the 1~5 average 
     assert.equal(cs().average, null);                       // 19 answers: still hidden
     assert.equal(cs().top, null);
     assert.deepEqual(stats.interest, []);                   // no department is public yet
+    assert.equal(stats.departments[1].answers, 0);         // 25 simulated 5점 answers are left out
     assert.deepEqual(stats.colleges.map(c => [c.name, c.plays, c.share]),
       [["공학부", 4, 100], ["자연과학부", 0, 0], ["인문사회학부", 0, 0], ["예체능학부", 0, 0]]);
     assert.ok(!JSON.stringify(stats).includes(events[0].id)); // no record IDs leave the server

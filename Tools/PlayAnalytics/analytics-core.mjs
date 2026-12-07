@@ -51,7 +51,7 @@ const COLLEGES = [
 ];
 
 /** Totals anyone may see (students, the game): per department, play starts (all modes and 맛보기 only) and the
- *  1~5 맛보기 관심도 ("더 알아보고 싶어졌나요?"). No IDs, no rows, no per-score counts. The average and the 4~5점 share
+ *  1~5 맛보기 관심도 ("더 알아보고 싶어졌나요?"), real play only (simulated records are skipped). No IDs, no rows, no per-score counts. The average and the 4~5점 share
  *  are withheld below `minimum` answers, so a handful of answers cannot be traced to a person. */
 export const PUBLIC_MINIMUM = 20;
 export function publicStats(events, majors = MAJORS) {
@@ -59,7 +59,8 @@ export function publicStats(events, majors = MAJORS) {
   const sums = majors.map(() => ({ total: 0, top: 0 }));
   for (const event of events) {
     const d = departments[event.major];
-    if (!d) continue;
+    // Mock PCs and test uploads (source "simulation") stay out of what students see; the admin page still shows them.
+    if (!d || event.source === "simulation") continue;
     if (event.kind === "play" && event.outcome === "start") { d.plays++; if (event.mode === "taste") d.tastes++; }
     const score = event.kind === "engagement" && event.item === "tasteRating" ? Number(/^rate([1-5])$/.exec(event.outcome)?.[1]) : 0;
     if (score) { d.answers++; sums[event.major].total += score; if (score >= 4) sums[event.major].top++; }
@@ -93,7 +94,7 @@ main{max-width:860px;margin:auto;padding:18px}.row{background:white;border:1px s
 .name{font-weight:700}.bars{display:grid;grid-template-columns:118px 1fr 136px;gap:6px 10px;align-items:center;margin-top:6px;font-size:14px}
 .bar{height:12px;border-radius:6px;background:#ffe3ec;overflow:hidden}.bar i{display:block;height:100%;background:#ff8fb1}.bar.like i{background:#8fdcc0}
 .muted{color:#8a6a7d;font-size:13px}h2{font-size:19px;margin:14px 0 4px}.card{background:white;border:1px solid #ffd3e1;border-radius:14px;padding:12px 16px;margin:10px 0}.bar.college i{background:#8ec9ff}ol{margin:6px 0 0;padding-left:22px}ol li{margin:4px 0}</style><header><h1>다른 체험자들은 어떤 학과를 체험했을까요?</h1>
-<p id="sum">불러오는 중이에요.</p></header><main><h2>학부별 체험 분포</h2><div class="card bars" id="colleges"></div><h2>맛보기 뒤 더 알아보고 싶어진 학과</h2><div class="card" id="interest"></div><h2>학과별 기록</h2><div id="list"></div></main><main><p class="muted">체험 횟수는 기록 횟수예요(한 사람이 여러 번 체험하면 각각 셉니다). '더 알아보고 싶어요'는 맛보기 뒤 "방금 체험한 학과, 더 알아보고 싶어졌나요?"에 1~5점으로 답한 평균이며, 응답이 ${PUBLIC_MINIMUM}건 모이면 보여 줘요. 개인 기록은 공개하지 않아요.</p></main>
+<p id="sum">불러오는 중이에요.</p></header><main><h2>학부별 체험 분포</h2><div class="card bars" id="colleges"></div><h2>맛보기 뒤 더 알아보고 싶어진 학과</h2><div class="card" id="interest"></div><h2>학과별 기록</h2><div id="list"></div></main><main><p class="muted">체험 횟수는 기록 횟수예요(한 사람이 여러 번 체험하면 각각 셉니다). '더 알아보고 싶어요'는 맛보기 뒤 "방금 체험한 학과, 더 알아보고 싶어졌나요?"에 1~5점으로 답한 평균이며, 응답이 ${PUBLIC_MINIMUM}건 모이면 보여 줘요. 시험용 모의 기록은 빼고 셉니다. 개인 기록은 공개하지 않아요.</p></main>
 <script>
 const list = document.querySelector("#list"), sum = document.querySelector("#sum"), colleges = document.querySelector("#colleges"), interest = document.querySelector("#interest");
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

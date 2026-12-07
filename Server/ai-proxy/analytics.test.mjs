@@ -16,7 +16,7 @@ function memoryStore() {
 }
 const call = (store, path, init = {}, e = env) => handleAnalytics(new Request("https://relay.example" + path, init), e, store, DASHBOARD);
 const event = (n, extra) => ({ id: n.toString(16).padStart(32, "0"), day: "2026-12-07", kind: "play", major: 0, mode: "taste", item: "",
-  outcome: "start", seconds: 0, count: 0, value: 0, source: "simulation", ...extra });
+  outcome: "start", seconds: 0, count: 0, value: 0, ...extra });   // real play (no "source")
 const upload = (store, events, key = env.ANALYTICS_INGEST_KEY) => call(store, "/analytics/api/events", { method: "POST",
   headers: { "Content-Type": "application/json", ...(key ? { "X-AION-Key": key } : {}) }, body: JSON.stringify({ pc: "A", events }) });
 
@@ -41,9 +41,10 @@ test("uploads need the 전송 키, count each ID once and reject bad records", a
 
 test("public totals and the student page need no sign-in and carry no IDs", async () => {
   const store = memoryStore();
-  await upload(store, [event(1), event(2), event(3, { major: 2 })]);
+  await upload(store, [event(1), event(2), event(3, { major: 2 }), event(4, { source: "simulation" }), event(5, { major: 8, source: "simulation" })]);
   const stats = await (await call(store, "/analytics/api/public-stats")).json();
   assert.equal(stats.plays, 3);
+  assert.equal(store.rows.size, 5);                          // simulated records are stored (admin page) but not counted here
   assert.deepEqual(stats.colleges.map(c => c.plays), [2, 0, 1, 0]);
   assert.ok(!JSON.stringify(stats).includes(event(1).id));
   const page = await call(store, "/analytics/stats");
