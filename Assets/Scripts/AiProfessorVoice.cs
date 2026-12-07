@@ -11,22 +11,29 @@ using UnityEngine;
 public static class AiProfessorVoice
 {
     public sealed class Speech { public float[] Samples; }
+    public static string LastError { get; private set; }
+    static readonly System.Collections.Generic.Dictionary<string, Speech> cache = new System.Collections.Generic.Dictionary<string, Speech>();
+    static readonly object cacheLock = new object();
     public static bool CanSpeak(string voice) { return AiProfessor.Supported && !string.IsNullOrEmpty(voice) && voice != "ShimHanmoe"; }
 
     public static async Task<Speech> Request(string voice, string text, CancellationToken cancellation)
     {
         if (!CanSpeak(voice) || string.IsNullOrWhiteSpace(text)) return null;
+        LastError = null;
+        string cacheKey = voice + "\n" + text;
+        Speech saved;
+        lock (cacheLock) if (cache.TryGetValue(cacheKey, out saved)) return saved;
         try
         {
             using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
             using (var request = new HttpRequestMessage(HttpMethod.Post, AiProfessor.ProxyEndpoint.TrimEnd('/') + "/tts"))
             {
-                deadline.CancelAfter(TimeSpan.FromSeconds(4));
+                deadline.CancelAfter(TimeSpan.FromSeconds(8));
                 request.Headers.Add("X-AION-Client", "dugeun-campus");
                 request.Content = new StringContent("{\"voice\":" + AiProfessor.Json(voice) + ",\"text\":" + AiProfessor.Json(text) + "}", Encoding.UTF8, "application/json");
                 using (var response = await AiProfessor.client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token).ConfigureAwait(false))
                 {
-                    if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType == null || response.Content.Headers.ContentType.MediaType != "audio/wav") return null;
+                    if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType == null || response.Content.Headers.ContentType.MediaType != "audio/wav") { LastError = "HTTP " + (int)response.StatusCode; return null; }
                     byte[] wav = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
                     deadline.Token.ThrowIfCancellationRequested();
                     float volume = 0;
@@ -35,11 +42,15 @@ public static class AiProfessorVoice
                     if (response.Headers.TryGetValues("X-AION-Volume", out values))
                         foreach (string value in values) { float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out volume); break; }
                     if (float.IsNaN(volume) || float.IsInfinity(volume) || volume < -30 || volume > 30) return null;
-                    return Decode(wav, volume);
+                    var speech = Decode(wav, volume);
+                    if (speech == null) LastError = "음성 데이터 형식 오류";
+                    else lock (cacheLock) { if (cache.Count >= 12) cache.Clear(); cache[cacheKey] = speech; }
+                    return speech;
                 }
             }
         }
-        catch { return null; } // Errors, 429 and timeouts silently retain the subtitle-only result.
+        catch (OperationCanceledException) { LastError = "음성 요청 시간 초과 또는 취소"; return null; }
+        catch (Exception e) { LastError = "음성 연결 실패: " + e.GetType().Name; return null; }
     }
 
     // Off-thread, no Unity objects: only Azure PCM16 mono 24 kHz RIFF is accepted.

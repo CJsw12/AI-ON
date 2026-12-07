@@ -173,7 +173,8 @@ public partial class GameController
         if (!aiVoicePending.IsCompleted || voiceKey != aiVoiceKey || menu != Menu.None) return;
         var speech = aiVoicePending.IsFaulted || aiVoicePending.IsCanceled ? null : aiVoicePending.Result;
         AiVoiceCancel();
-        if (speech == null || GameSettings.Voice <= 0) return;
+        if (speech == null) { Debug.LogWarning("[AI TTS] " + (AiProfessorVoice.LastError ?? "음성 생성 실패")); return; }
+        if (GameSettings.Voice <= 0) return;
         AudioClip clip = AiProfessorVoice.CreateClip(speech);
         if (clip != null) novelAudio.SpeakTransient(clip);
     }

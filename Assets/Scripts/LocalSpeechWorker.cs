@@ -28,6 +28,7 @@ public sealed class LocalSpeechWorker : IDisposable
                     if (disposed) throw new ObjectDisposedException("LocalSpeechWorker");
                     if (process == null || process.HasExited)
                     {
+                        if (!File.Exists(script)) throw new FileNotFoundException("음성 인식 파일이 없습니다. 빌드의 Tools/StorySpeech 폴더를 확인해 주세요.");
                         Stage = "음성 모델 준비 중";
                         var start = new System.Diagnostics.ProcessStartInfo("uv",
                             "run --with faster-whisper==1.2.1 --with av==16.1.0 python " + Quote(script) + " --worker --model " + model)

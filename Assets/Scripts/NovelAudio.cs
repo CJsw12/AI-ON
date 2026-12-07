@@ -12,6 +12,7 @@ public class NovelAudio : MonoBehaviour
     string current;
     Coroutine transition, speaking;
     AudioClip transientVoice;
+    readonly List<AudioClip> leveledVoice = new List<AudioClip>();
     float fade;   // 0..1 crossfade between moods, multiplied by the music volume setting.
     readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
 
@@ -37,7 +38,12 @@ public class NovelAudio : MonoBehaviour
     public void Speak(List<AudioClip> lines)
     {
         StopVoice();
-        if (lines != null && lines.Count > 0 && GameSettings.Voice > 0) speaking = StartCoroutine(SpeakAll(lines));
+        if (lines != null && lines.Count > 0 && GameSettings.Voice > 0)
+        {
+            var adjusted = new List<AudioClip>(lines.Count);
+            foreach (var clip in lines) adjusted.Add(LevelVoice(clip));
+            speaking = StartCoroutine(SpeakAll(adjusted));
+        }
     }
     public void StopVoice()
     {
@@ -55,10 +61,31 @@ public class NovelAudio : MonoBehaviour
     }
     void ReleaseTransientVoice()
     {
+        foreach (var clip in leveledVoice) { if (voice.clip == clip) voice.clip = null; Destroy(clip); }
+        leveledVoice.Clear();
         if (transientVoice == null) return;
         if (voice.clip == transientVoice) voice.clip = null;
         Destroy(transientVoice);
         transientVoice = null;
+    }
+    AudioClip LevelVoice(AudioClip clip)
+    {
+        if (clip == null || clip.samples < 1) return clip;
+        var data = new float[clip.samples * clip.channels];
+        if (!clip.GetData(data, 0)) return clip;
+        double squares = 0;
+        float peak = 0;
+        foreach (float sample in data) { squares += sample * sample; peak = Mathf.Max(peak, Mathf.Abs(sample)); }
+        if (peak < .00001f) return clip;
+        double rms = System.Math.Sqrt(squares / data.Length);
+        // Only a modest lift for quiet speech, with headroom for decoded OGG peaks.
+        float gain = Mathf.Min(1.5f, Mathf.Max(1f, (float)(.1122 / rms)), .89125f / peak);
+        if (Mathf.Abs(gain - 1) < .02f) return clip;
+        for (int i = 0; i < data.Length; i++) data[i] *= gain;
+        var adjusted = AudioClip.Create("Leveled professor voice", clip.samples, clip.channels, clip.frequency, false);
+        adjusted.SetData(data, 0);
+        leveledVoice.Add(adjusted);
+        return adjusted;
     }
     void OnDestroy() { ReleaseTransientVoice(); }
     IEnumerator SpeakAll(List<AudioClip> lines)
