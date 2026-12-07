@@ -90,6 +90,11 @@ public static class GameSave
 
     // Cached: the title screen asks every GUI event. Write() clears it.
     static bool? any;
+    public static void ClearAll()
+    {
+        for (int i = 0; i < Slots; i++) PlayerPrefs.DeleteKey(Key(i));
+        any = false;
+    }
     public static bool Any()
     {
         if (any == null)

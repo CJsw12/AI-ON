@@ -36,6 +36,12 @@ public static class ReadLog
     }
 
     static bool dirty;
+    public static void ClearAll()
+    {
+        read = new HashSet<string>();
+        dirty = false;
+        PlayerPrefs.DeleteKey(Key);
+    }
     // Called on chapter change, when a menu opens, and on pause/quit.
     public static void Flush()
     {

@@ -12,6 +12,7 @@ public partial class GameController
     string toast;
     int confirmSlot = -1, galleryCollege, galleryFaculty, galleryProfessor, galleryEnding;
     bool confirmTitle, confirmQuit;
+    bool confirmResetProgress;
     readonly GameSave.Data[] slots = new GameSave.Data[GameSave.Slots];
     // Lines shown this run, oldest first: { line key, speaker, text }.
     readonly List<string[]> backlog = new List<string[]>();
@@ -39,6 +40,7 @@ public partial class GameController
         confirmSlot = -1;
         confirmTitle = false;
         confirmQuit = false;
+        confirmResetProgress = false;
         for (int i = 0; i < slots.Length; i++) slots[i] = GameSave.Read(i);
         if (next == Menu.Gallery) { galleryFaculty = faculty; galleryCollege = Stories.CollegeOf(faculty); galleryProfessor = Mathf.Max(0, professor); }
         if (next == Menu.Practice) practiceCollege = Stories.CollegeOf(practiceFaculty);
@@ -113,8 +115,10 @@ public partial class GameController
     {
         Rect card = new Rect(270, 18, 740, 864);
         if (!Panel(card, "IconSettings", "설정")) return;
+        if (confirmResetProgress) { DrawResetProgress(card); return; }
         if (colorAccessibilitySettings) { DrawColorAccessibilitySettings(card); return; }
         if (analyticsSettingsOpen) { DrawAnalyticsSettings(card); return; }
+        if (NovelUI.Button(new Rect(card.x + 30, card.y + 28, 155, 42), "기록 초기화", false, 18)) { confirmResetProgress = true; return; }
         float x = card.x + 242, width = card.width - 286, y = card.y + 88;
         const float row = 50;
 
@@ -194,6 +198,47 @@ public partial class GameController
             else QuitGame();
         }
         if (NovelUI.Button(close, "닫기", true, 22)) CloseMenu();
+    }
+
+    void DrawResetProgress(Rect card)
+    {
+        NovelUI.Label(new Rect(card.x + 55, card.y + 130, card.width - 110, 65), "전체 플레이 기록을 초기화할까요?", NovelUI.Round, 29, NovelUI.Berry, TextAnchor.MiddleCenter);
+        NovelUI.Label(new Rect(card.x + 65, card.y + 240, card.width - 130, 300), "삭제되는 기록\n• 저장 슬롯 전체와 현재 진행\n• 모든 학과의 엔딩 도감과 궁합 리포트\n• 이번 실행의 맛보기·지도 체험 기록\n• 읽은 대사와 대화 기록\n\n음량·접근성·API 키 설정은 유지돼요.\n삭제한 기록은 복구할 수 없어요.", NovelUI.Soft, 23, NovelUI.Berry, TextAnchor.UpperLeft);
+        if (NovelUI.Button(new Rect(card.x + 65, card.y + 620, 270, 65), "취소", false, 23)) confirmResetProgress = false;
+        if (NovelUI.Button(new Rect(card.xMax - 335, card.y + 620, 270, 65), "전체 기록 삭제", true, 23)) ResetAllProgress();
+    }
+
+    void ResetAllProgress()
+    {
+        // Release activities before dropping their references.
+        if (miniGame is StretchPractice stretch) stretch.Release();
+        if (miniGame is CodeTutorPractice tutor) tutor.Release();
+        if (miniGame is ArCodeLab ar) ar.Release();
+        CloseVoiceChat();
+        CloseHandProbe(false);
+        CloseGazeTest();
+        ResetRun();
+        ReadLog.ClearAll();
+        GameSave.ClearAll();
+        for (int i = 0; i < Stories.All.Length; i++)
+        {
+            for (int p = 0; p < Stories.All[i].Professors.Length; p++) PlayerPrefs.DeleteKey("AION.Endings." + i + "." + p);
+            PlayerPrefs.DeleteKey(FitReportKey(i));
+        }
+        for (int i = 0; i < GameSave.Slots; i++) { PlayerPrefs.DeleteKey(FitSaveKey(i)); slots[i] = null; }
+        tasteRecords.Clear();
+        for (int i = 0; i < interestAnswers.Length; i++) interestAnswers[i] = -1;
+        interestOpen = false;
+        tasteOpen = tasteMapOpen = majorInfoOpen = majorCompareOpen = resultQrOpen = false;
+        CloseMajorInfoQr();
+        voiceChatLog.Clear();
+        careerContext = "";
+        memorial = 0;
+        confirmResetProgress = confirmTitle = confirmQuit = false;
+        menu = Menu.None;
+        GameSettings.Save();
+        PlayerPrefs.Save();
+        ShowToast("전체 플레이 기록을 초기화했어요");
     }
 
     // Plays the toggle sound when a control's value changes.
