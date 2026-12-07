@@ -49,17 +49,22 @@ public partial class GameController
         new[] { 0, 2, 4, 6 }, new[] { 1, 3, 5, 7 }, new[] { 2, 4, 0, 6 },
         new[] { 1, 7, 3, 5 }, new[] { 6, 4, 0, 2 }, new[] { 3, 5, 7, 1 }
     };
-    static readonly string[] TasteInterestOptions = { "재미있었어요", "아직 모르겠어요", "저와는 덜 맞아요" };
+    // 맛보기 관심도: 1~5점 (record.Interest stores the index 0~4, so the score is Interest + 1).
+    static readonly string[] TasteInterestOptions = { "1", "2", "3", "4", "5" };
+    const string TasteInterestQuestion = "방금 체험한 학과, 더 알아보고 싶어졌나요?";
+    // The answer is recorded once, when the student leaves the result screen, so changing it does not count twice.
+    int tasteRatingMajor = -1, tasteRatingScore;
 
     readonly int[] interestAnswers = { -1, -1, -1, -1, -1, -1 };
     int interestQuestion;
-    bool interestOpen;
+    bool interestOpen, interestFromTitle;
     int[] interestRecommendations;
     string[] interestExplanations;
 
-    void OpenInterestCheck()
+    void OpenInterestCheck(bool fromTitle = false)
     {
         interestOpen = true;
+        interestFromTitle = fromTitle;
         interestQuestion = 0;
     }
 
@@ -79,8 +84,8 @@ public partial class GameController
         {
             int group = InterestGroup(record.Department);
             if (group < 0) continue;
-            if (record.Interest == 0) { scores[group] += 2; liked[group] = record.Department; }
-            else if (record.Interest == 2) scores[group]--;
+            if (record.Interest >= 3) { scores[group] += record.Interest - 2; liked[group] = record.Department; }   // 4점 +1, 5점 +2
+            else if (record.Interest >= 0 && record.Interest <= 1) scores[group]--;                                // 1~2점 -1
         }
 
         var candidates = new List<int>();
@@ -109,7 +114,7 @@ public partial class GameController
         {
             int group = InterestGroup(Stories.All[interestRecommendations[i]].Name);
             interestExplanations[i] = group < 0 || scores[group] <= 0 ? "관심을 넓혀 볼 수 있는 탐색 후보예요."
-                : liked[group] != null ? liked[group] + " 맛보기가 재미있었다고 답했어요. 비슷한 활동을 더 살펴보세요."
+                : liked[group] != null ? liked[group] + " 맛보기 뒤 더 알아보고 싶다고 답했어요. 비슷한 활동을 더 살펴보세요."
                 : InterestReasons[group];
         }
         interestQuestion = InterestQuestions.Length;
@@ -133,7 +138,7 @@ public partial class GameController
                 NovelUI.Label(new Rect(row.x + 25, row.y + 15, 750, 44), Stories.All[facultyIndex].Name, NovelUI.Round, 25, NovelUI.Berry);
                 NovelUI.Label(new Rect(row.x + 25, row.y + 65, 500, 80), interestExplanations[i], NovelUI.Soft, 19, NovelUI.Plum);
                 if (NovelUI.Button(new Rect(row.xMax - 255, row.y + 83, 225, 55), "이 학과 맛보기", true, 20))
-                { interestOpen = false; BeginTaste(facultyIndex); return; }
+                { interestOpen = interestFromTitle = false; BeginTaste(facultyIndex); return; }
             }
             if (NovelUI.Button(new Rect(415, 735, 200, 50), "답변 다시 보기", false, 20)) interestQuestion = 0;
         }
@@ -155,7 +160,12 @@ public partial class GameController
             if (interestQuestion > 0 && NovelUI.Button(new Rect(415, 735, 200, 50), "이전 문항", false, 20)) interestQuestion--;
         }
         if (NovelUI.Button(new Rect(635, 735, 230, 50), "학과 직접 고르기", false, 20) || Pressed(KeyCode.Escape))
-        { interestOpen = false; tasteStep = TasteStep.Pick; }
+        {
+            interestOpen = false;
+            if (interestFromTitle) CloseTaste();
+            else tasteStep = TasteStep.Pick;
+            interestFromTitle = false;
+        }
     }
 
     void DrawTasteInterestFeedback(Rect card)
@@ -163,13 +173,26 @@ public partial class GameController
         string department = Stories.All[tasteFaculty].Name;
         var record = tasteRecords.Find(item => item.Department == department);
         if (record == null) return;
-        NovelUI.Label(new Rect(card.x + 155, card.y + 608, 630, 30), "방금 학과 체험은 어땠나요? · 선택 사항", NovelUI.Soft, 17, NovelUI.Plum, TextAnchor.MiddleCenter);
-        int choice = NovelUI.Segmented(new Rect(card.x + 155, card.y + 641, 630, 45), TasteInterestOptions, record.Interest, 17);
+        NovelUI.Label(new Rect(card.x + 60, card.y + 604, card.width - 120, 30), TasteInterestQuestion + " · 선택 사항", NovelUI.Soft, 17, NovelUI.Plum, TextAnchor.MiddleCenter);
+        Rect scale = new Rect(card.x + 255, card.y + 640, 430, 45);
+        NovelUI.Label(new Rect(scale.x - 150, scale.y, 140, scale.height), "전혀 아니에요 1", NovelUI.Soft, 15, NovelUI.Plum, TextAnchor.MiddleRight);
+        NovelUI.Label(new Rect(scale.xMax + 10, scale.y, 140, scale.height), "5 매우 그래요", NovelUI.Soft, 15, NovelUI.Plum, TextAnchor.MiddleLeft);
+        int choice = NovelUI.Segmented(scale, TasteInterestOptions, record.Interest, 19);
         if (choice >= 0 && choice != record.Interest)
         {
             record.Interest = choice;
-            QueueMetric("engagement", tasteFaculty, "taste", "tasteInterest", choice == 0 ? "positive" : choice == 1 ? "neutral" : "negative");
+            tasteRatingMajor = tasteFaculty;
+            tasteRatingScore = choice + 1;
         }
         if (NovelUI.Button(new Rect(card.xMax - 285, card.yMax - 76, 245, 50), "다음 추천 보기", false, 20)) ShowInterestRecommendations();
+    }
+
+    /// <summary>Records the 1~5 answer once the result screen is left (or the game quits): only the final answer counts.</summary>
+    void FlushTasteRating(bool force)
+    {
+        if (tasteRatingMajor < 0) return;
+        if (!force && tasteOpen && tasteStep == TasteStep.Result && !interestOpen && tasteFaculty == tasteRatingMajor) return;
+        if (analyticsConsent) QueueMetric("engagement", tasteRatingMajor, "taste", "tasteRating", "rate" + tasteRatingScore);
+        tasteRatingMajor = -1;
     }
 }

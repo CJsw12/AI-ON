@@ -67,6 +67,11 @@
 심박은 실행마다 별도로 동의한 경우에만 합계와 횟수를 기록한다. 실측 평균은 해당 기간에 실측 요약 5건 이상이 있어야 표시된다.
 운영 PC에서 `Tools/PlayAnalytics/dashboard.html`을 열고 파일을 선택한다. 브라우저 메모리에서 ID 중복을 제거하며 모의 심박은 따로 집계한다.
 병합 검증은 `node --test Tools/PlayAnalytics/merge.test.mjs`로 실행한다.
+**로컬 자동 집계 시제품**: `node Tools/PlayAnalytics/local-admin.mjs`(127.0.0.1:8790, 기록 `Logs/PlayAnalyticsServer/`) 실행 후 `http://127.0.0.1:8790/`에 로그인한다. 비밀번호는 환경 변수 `AION_ADMIN_PASSWORD` 또는 실행 때 콘솔에 표시되는 임시값이다.
+Unity는 통계 동의 + 설정의 `로컬 시연 서버로 자동 전송`을 켰을 때만 월별 파일에 먼저 저장한 뒤 같은 ID로 보내고, 실패하면 30초마다 다시 보낸다. 끄면 대기열을 비운다.
+모의 PC는 `node Tools/PlayAnalytics/mock-client.mjs --pc A --count 3`(`--count 0`은 보관분만, `--resend`는 중복 검사). 검사 `node --test Tools/PlayAnalytics/local-admin.test.mjs`. 외부 공개·배포 전 단계다.
+같은 공유기 모드는 `--lan`으로 실행하며, 콘솔에 표시된 LAN 주소와 행사 전송 키(`AION_INGEST_KEY` 또는 임시값)를 각 PC의 설정 → 플레이 통계 기록 → 시연 서버 설정에 입력한다. 사설 IP만 받고, 관리자 페이지는 서버 PC에서만 열린다(`--admin-from-lan`으로 해제).
+학생 휴대폰은 같은 Wi-Fi에서 `/stats`(설정 화면 QR)를 연다. 다른 기기 접속에는 서버 PC 방화벽의 TCP 8790 인바운드(개인 네트워크) 허용이 필요하며, 사용자가 직접 설정한다. LAN HTTP 전송을 위해 Player Settings의 HTTP 허용을 `Always allowed`로 둔다.
 
 **학과 궁합 리포트**: 엔딩에서 리포트를 열고 학과별 마지막 결과를 엔딩 도감에서 다시 볼 수 있다.
 학과 과목·성향과 게임 매핑은 `Assets/Scripts/MajorFitData.cs`, 계산·문구는 `MajorFitReport.cs`에 있다.
@@ -114,6 +119,8 @@ Get-UnityConsole -Level error -Tail 20; Invoke-UnityEval 'return UnityEditor.Edi
 
 **AI 모드 서버** (`Server/ai-proxy/`, Cloudflare Worker): `gpt-6.1-terra`(12초, 하루 500회) → 실패 시 `gemini-3.1-flash-lite`. 키는 Cloudflare 비밀 설정에만 둔다. 배포: `npx wrangler login` → `npx wrangler secret put GEMINI_API_KEY`/`OPENAI_API_KEY` → `npx wrangler deploy`(주소는 `AiProfessor.ProxyEndpoint`). 설정에 개인 Gemini 키가 있으면 서버를 거치지 않는다.
 스토리 AI 자유 답변은 `POST /tts`에서 Azure 음성을 받는다. 비밀값 `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`을 서버에 설정하고, 교수 설정은 `Server/ai-proxy/voices.json`을 원본과 동일하게 유지한다.
+온라인 플레이 통계는 같은 Worker의 `/analytics/`(관리자, 비밀값 `ANALYTICS_ADMIN_PASSWORD`)·`/analytics/stats`(공개)·`/analytics/api/events`(수집, 비밀값 `ANALYTICS_INGEST_KEY`를 `X-AION-Key`로)다. 기록은 `AnalyticsRelay` Durable Object(SQLite)에 ID 단위로 저장한다.
+검증·공개 합계·페이지는 `Tools/PlayAnalytics/analytics-core.mjs`를 로컬 서버와 공유하며, 검사는 `node --test Server/ai-proxy/analytics.test.mjs`다. 게임은 시연 서버 설정에서 `온라인`과 전송 키를 입력하면 이 주소로만 보낸다.
 `TTS_DAILY_LIMIT`은 UTC 기준 하루 요청 상한(기본 300회, 0이면 끔)이다. 심한뫼·미등록 교수 및 음성 실패·시간 초과·429는 자막으로만 진행하며, 힌트·별도 질문 화면·고정 대사에는 적용하지 않는다.
 
 **로컬 음성 입력·대화** (`Tools/StorySpeech/`, Windows 확인용): `transcribe.py --worker`는 faster-whisper 1.2.1·av 16.1.0·small CPU int8 모델을 유지한다. 첫 실행 모델 다운로드 후 캐시를 우선 사용한다.

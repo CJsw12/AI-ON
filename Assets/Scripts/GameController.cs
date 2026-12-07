@@ -839,9 +839,15 @@ public partial class GameController : MonoBehaviour
             if (NovelUI.Button(new Rect(990, 740, 250, 54), "교수님께 질문하기", true, 20)) OpenVoiceChat();
             // About five minutes per department: intro, its own minigame, one problem, department info.
             if (NovelUI.Button(new Rect(40, 740, 200, 54), "학과 맛보기", true, 20)) OpenTaste();
-            if (NovelUI.Button(new Rect(40, 670, 200, 54), "전공 관심도 체크", false, 19)) { OpenTaste(); OpenInterestCheck(); return; }
+            if (PeerStatsPageAvailable && NovelUI.Button(new Rect(40, 670, 200, 54), "다른 체험자 통계", false, 19)) OpenPeerStatsPage();
             int college = NovelUI.Segmented(new Rect(card.x + 40, card.y + 80, card.width - 80, 48), Stories.Colleges, titleCollege, 18);
             if (college != titleCollege) { novelAudio.Play("Toggle"); titleCollege = college; }
+            if (NovelUI.Button(new Rect(card.x + 50, card.y + 138, card.width - 100, 42), "어떤 학과부터 볼지 모르겠어요", false, 20))
+            {
+                OpenTaste();
+                OpenInterestCheck(fromTitle: true);
+                return;
+            }
             int[] faculties = Stories.In(titleCollege);
             if (faculties.Length == 0)
                 NovelUI.Label(new Rect(card.x, card.y + 230, card.width, 90), "준비 중인 학부예요\n곧 새 학과가 열려요!", NovelUI.Soft, 22, NovelUI.Plum, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -849,10 +855,10 @@ public partial class GameController : MonoBehaviour
             for (int i = 0; i < faculties.Length; i++)
             {
                 Story story = Stories.All[faculties[i]];
-                Rect row = new Rect(card.x + 50, card.y + 146 + i * 70, card.width - 100, 58);
+                Rect row = new Rect(card.x + 50, card.y + 190 + i * 60, card.width - 100, 52);
                 if (NovelUI.Button(row, story.Name, i == 0, 23)) { novelAudio.Play("Select"); faculty = faculties[i]; entryStep = 1; }
                 float tag = NovelUI.Width(story.Tag, NovelUI.Round, 16) + 32;
-                NovelUI.Pill(row.xMax - tag - 22, row.y + 13, 32, story.Tag, i == 0 ? NovelUI.Alpha(Color.white, .9f) : NovelUI.Blush, NovelUI.DeepPink, 16);
+                NovelUI.Pill(row.xMax - tag - 22, row.y + 10, 32, story.Tag, i == 0 ? NovelUI.Alpha(Color.white, .9f) : NovelUI.Blush, NovelUI.DeepPink, 16);
             }
             return;
         }
@@ -984,9 +990,13 @@ public partial class GameController : MonoBehaviour
             NovelUI.Pill(640 - eyeContactWidth / 2, card.y + 482, 34, eyeContactStat, NovelUI.Blush, NovelUI.Berry, 18);
         }
 
-        if (NovelUI.Button(new Rect(300, card.y + 520, 210, 62), "궁합 리포트", true, 24)) { novelAudio.StopVoice(); OpenFitReport(); }
-        if (NovelUI.Button(new Rect(535, card.y + 520, 210, 62), "학과 정보", false, 24)) { novelAudio.StopVoice(); OpenMajorInfo(faculty); }
-        if (NovelUI.Button(new Rect(770, card.y + 520, 210, 62), "처음부터", false, 24)) { novelAudio.Play("Select"); ResetRun(); }
+        // With the demo server on, a fourth button opens the public totals page; the row stays centred either way.
+        bool peerButton = PeerStatsPageAvailable;
+        float bw = peerButton ? 190 : 210, gap = peerButton ? 18 : 25, bx = 640 - ((peerButton ? 4 : 3) * bw + (peerButton ? 3 : 2) * gap) / 2;
+        if (NovelUI.Button(new Rect(bx, card.y + 520, bw, 62), "궁합 리포트", true, 24)) { novelAudio.StopVoice(); OpenFitReport(); }
+        if (NovelUI.Button(new Rect(bx + (bw + gap), card.y + 520, bw, 62), "학과 정보", false, 24)) { novelAudio.StopVoice(); OpenMajorInfo(faculty); }
+        if (peerButton && NovelUI.Button(new Rect(bx + 2 * (bw + gap), card.y + 520, bw, 62), "체험자 통계", false, 22)) OpenPeerStatsPage();
+        if (NovelUI.Button(new Rect(bx + (peerButton ? 3 : 2) * (bw + gap), card.y + 520, bw, 62), "처음부터", false, 24)) { novelAudio.Play("Select"); ResetRun(); }
         if (generalEducationCompleted || signEducationCompleted) NovelUI.Pill(445, card.y + 600, 34,
             generalEducationCompleted && signEducationCompleted ? "교양 체험 · 수어와 몸과 움직임 참여 완료" :
             generalEducationCompleted ? "교양 체험 · 몸과 움직임 참여 완료" : "교양 체험 · 수어 지문자 참여 완료", NovelUI.Mint, NovelUI.Berry, 18);

@@ -1,12 +1,12 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'"><title>AI-ON 운영 통계</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f5fa;color:#201c30;font:15px/1.55 system-ui,'Malgun Gothic',sans-serif}header{background:#211b31;color:white;padding:38px max(6vw,24px) 44px}header p{color:#d6cde6;margin:8px 0 0}h1{margin:0;font-size:clamp(28px,4vw,43px);letter-spacing:-.04em}main{max-width:1320px;margin:auto;padding:24px clamp(18px,4vw,48px) 54px}form,.stat,section{background:white;border:1px solid #e7e3ef;border-radius:16px}form{display:flex;flex-wrap:wrap;gap:14px;align-items:end;padding:16px 20px;margin-bottom:18px}label{display:grid;gap:4px;font-weight:650;color:#4b415f}select,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #ccc4da;background:white;color:#201c30}button{background:#573a94;color:white;border-color:#573a94;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #8659d0;outline-offset:3px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:12px;margin-bottom:20px}.stat{padding:17px}.stat h2{font-size:14px;margin:0;color:#584f68}.stat strong{display:block;margin:5px 0;font-size:28px;letter-spacing:-.04em}.stat p,.empty,.note{color:#5f576e;margin:0;font-size:13px}section{margin:14px 0;padding:18px 20px}section h2{font-size:19px;margin:0 0 12px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 10px;border-bottom:1px solid #eeeaf3;white-space:nowrap}th:first-child{text-align:left}thead{background:#f5f1fc;color:#453559}tbody th{font-weight:600}td{color:#302843}.trend{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:7px}.day{border-bottom:1px solid #ece6f4;padding:4px 3px}.day span{display:block;font-size:12px;color:#5d516c}meter{width:100%;height:12px;accent-color:#7355ad}.note{margin-top:13px}@media(max-width:640px){header{padding-top:24px}section{padding:14px 12px}th,td{padding:7px}}.import{display:flex;align-items:end;gap:14px;flex-wrap:wrap}.import label{flex:1;min-width:240px}.import input{padding:9px;border:1px solid #ccc4da;border-radius:8px;max-width:100%}.import p{width:100%}[hidden]{display:none!important}</style>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'"><title>AI-ON 운영 통계</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f5fa;color:#201c30;font:15px/1.55 system-ui,'Malgun Gothic',sans-serif}header{background:#211b31;color:white;padding:38px max(6vw,24px) 44px}header p{color:#d6cde6;margin:8px 0 0}h1{margin:0;font-size:clamp(28px,4vw,43px);letter-spacing:-.04em}main{max-width:1320px;margin:auto;padding:24px clamp(18px,4vw,48px) 54px}form,.stat,section{background:white;border:1px solid #e7e3ef;border-radius:16px}form{display:flex;flex-wrap:wrap;gap:14px;align-items:end;padding:16px 20px;margin-bottom:18px}label{display:grid;gap:4px;font-weight:650;color:#4b415f}select,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #ccc4da;background:white;color:#201c30}button{background:#573a94;color:white;border-color:#573a94;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #8659d0;outline-offset:3px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:12px;margin-bottom:20px}.stat{padding:17px}.stat h2{font-size:14px;margin:0;color:#584f68}.stat strong{display:block;margin:5px 0;font-size:28px;letter-spacing:-.04em}.stat p,.empty,.note{color:#5f576e;margin:0;font-size:13px}section{margin:14px 0;padding:18px 20px}section h2{font-size:19px;margin:0 0 12px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 10px;border-bottom:1px solid #eeeaf3;white-space:nowrap}th:first-child{text-align:left}thead{background:#f5f1fc;color:#453559}tbody th{font-weight:600}td{color:#302843}.trend{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:7px}.day{border-bottom:1px solid #ece6f4;padding:4px 3px}.day span{display:block;font-size:12px;color:#5d516c}meter{width:100%;height:12px;accent-color:#7355ad}.note{margin-top:13px}@media(max-width:640px){header{padding-top:24px}section{padding:14px 12px}th,td{padding:7px}}.import{display:flex;align-items:end;gap:14px;flex-wrap:wrap}.import label{flex:1;min-width:240px}.import input{padding:9px;border:1px solid #ccc4da;border-radius:8px;max-width:100%}.import p{width:100%}[hidden]{display:none!important}</style>
 <header><h1>AI-ON 운영 통계</h1><p id="range">각 PC의 기록 파일을 선택해 집계하세요.</p></header>
-<main><section class="import"><label>플레이 통계 파일<input id="files" type="file" accept=".jsonl,application/x-ndjson" multiple></label><button type="button" id="clear" hidden>초기화</button><p id="notice" class="note" role="status">기록 파일을 선택하면 통계가 표시됩니다.</p><p id="simulation" class="note" hidden>모의 플레이 파일이 포함된 집계입니다.</p></section>
+<main><section class="import" id="livebox" hidden><p id="live" class="note" role="status">수집 서버에 연결하는 중이에요.</p><form method="post" action="logout"><button type="submit">로그아웃</button></form></section><section class="import"><label>플레이 통계 파일<input id="files" type="file" accept=".jsonl,application/x-ndjson" multiple></label><button type="button" id="clear" hidden>초기화</button><p id="notice" class="note" role="status">기록 파일을 선택하면 통계가 표시됩니다.</p><p id="simulation" class="note" hidden>모의 플레이 파일이 포함된 집계입니다.</p></section>
 <form id="filters" hidden><label>기간<select name="days"><option value="0">전체 기간</option><option value="7">최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option></select></label><label>학과<select name="major"></select></label><label>모드<select name="mode"></select></label></form><div id="report"></div></main>
 <script>
 const MAJORS = ["컴퓨터공학과", "스마트시스템공학과", "경영학과", "체육학과", "물리학과", "화학과", "생명과학과", "심리학과",
   "실용음악과", "기계공학과", "건축학과", "수학과", "사회복지학과", "미디어커뮤니케이션학과", "시각디자인학과", "연극영화과"];
 const MODES = { story: "스토리", taste: "학과 맛보기", practice: "미니게임 연습" };
-const FEATURES = { interests: "전공 관심도 체크", majorInfo: "학과 정보", compare: "학과 비교", map: "학과 체험 지도", fit: "학과 궁합 리포트", tasteInterest: "맛보기 적합도 소감" };
+const FEATURES = { interests: "전공 관심도 체크", majorInfo: "학과 정보", compare: "학과 비교", map: "학과 체험 지도", fit: "학과 궁합 리포트", tasteInterest: "맛보기 소감 (이전 3단계)" };
 const escape = text => String(text).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const number = count => Number(count ?? 0).toLocaleString("ko-KR");
 const ratio = (n, d) => d ? (100 * n / d).toFixed(1) + "%" : "—";
@@ -67,7 +67,15 @@ function renderReport({ rows, trend, heart, simulatedHeart }) {
   const checkpoints = groups(rowsOf(rows, "chapter"), row => row.major + "|" + row.item)
     .sort((a, b) => a[0].major - b[0].major || Number(a[0].item) - Number(b[0].item))
     .map(list => [majorName(list[0].major) + " · " + list[0].item + "장", number(sum(list, "reached"))]);
-  const features = groups(rowsOf(rows, "engagement"), row => row.item).map(list => [
+  // 맛보기 관심도 1~5 per department ("더 알아보고 싶어졌나요?"), one record per finished answer.
+  const tasteFeel = groups(rowsOf(rows, "engagement").filter(row => row.item === "tasteRating" && row.major >= 0), row => row.major)
+    .map(list => {
+      const counts = [1, 2, 3, 4, 5].map(score => sum(list, "rate" + score));
+      const total = counts.reduce((a, b) => a + b, 0), points = counts.reduce((a, n, i) => a + n * (i + 1), 0);
+      return { total, cells: [majorName(list[0].major), number(total), total ? (points / total).toFixed(2) : "—",
+        ratio(counts[3] + counts[4], total), ratio(counts[0] + counts[1], total), ...counts.map(number)] };
+    }).sort((a, b) => b.total - a.total).map(entry => entry.cells);
+  const features = groups(rowsOf(rows, "engagement").filter(row => row.item !== "tasteRating"), row => row.item).map(list => [
     FEATURES[list[0].item] || list[0].item, number(sum(list, "open")), number(sum(list, "complete")),
     number(sum(list, "positive")), number(sum(list, "neutral")), number(sum(list, "negative"))
   ]);
@@ -87,7 +95,9 @@ function renderReport({ rows, trend, heart, simulatedHeart }) {
     (simulatedHeart.sessions ? stat("모의 평균 심박수", bpm(simulatedHeart), "기간 전체 · 모의 표본 " + number(simulatedHeart.samples) + "회") : "") +
     '</div><section><h2>날짜별 플레이 시작</h2>' + (daily ? '<div class="trend">' + daily + "</div>" : '<p class="empty">이 기간에 기록된 시작이 없습니다.</p>') +
     "</section>" +
-    table("학과별 플레이", ["학과", "전체 시작", "스토리", "맛보기", "연습", "완료", "중단", "완료율", "평균 완료 시간"], rankings) +
+    table("학과별 플레이 (기록 횟수)", ["학과", "전체 시작", "스토리", "맛보기", "연습", "완료", "중단", "완료율", "평균 완료 시간"], rankings) +
+    '<p class="note">완료율 = 완료 ÷ (완료 + 중단). 모든 수치는 기록 횟수이며, 같은 사람이 여러 번 체험하면 각각 셉니다.</p>' +
+    table("학과별 맛보기 관심도 (1~5점, 더 알아보고 싶어졌나요?)", ["학과", "응답", "평균", "4~5점", "1~2점", "1점", "2점", "3점", "4점", "5점"], tasteFeel) +
     table("미니게임 판정", ["게임", "시작", "성공", "부분 성공", "실패", "실패율", "점수형 완료", "스킵", "중단", "평균 시간"], results) +
     table("퀴즈 오답과 재시도", ["문항", "응답", "첫 답 정답", "첫 답 오답률", "재시도", "재시도 정답률", "최종 오답률"], questions) +
     table("게임별 점수·동작", ["측정 항목", "기록 수", "합계", "평균"], scores) +
@@ -103,7 +113,8 @@ const COUNTS = {
   game: ["start", "success", "partial", "failed", "completed", "skip", "abandon"],
   quiz: ["right", "retryRight", "wrong", "retryWrong"],
   round: ["right", "wrong", "near"],
-  engagement: ["open", "complete", "positive", "neutral", "negative"],
+  // positive/neutral/negative: the earlier 3-choice 맛보기 소감 (older files); rate1~rate5: 1~5 맛보기 관심도.
+  engagement: ["open", "complete", "positive", "neutral", "negative", "rate1", "rate2", "rate3", "rate4", "rate5"],
   score: ["record"],
   heart: ["summary"]
 };
@@ -186,15 +197,46 @@ if (typeof document !== "undefined") {
   filters.elements.major.innerHTML = option(-1, "전체 학과", -1) + MAJORS.map((label, index) => option(index, label, -1)).join("");
   filters.elements.mode.innerHTML = option("", "전체 모드", "") +
     Object.entries(MODES).map(([value, label]) => option(value, label, "")).join("");
+  // Served by local-admin.mjs (http): records arrive from the collection server and refresh every few seconds.
+  // Opened as a file: only the manual import below. Both can be combined; IDs are counted once.
+  const live = location.protocol === "http:" || location.protocol === "https:";
+  const serverMetrics = new Map();
+  const combined = () => live ? new Map([...serverMetrics, ...metrics]) : metrics;
   const render = () => {
+    const all = combined();
     const selected = { days: Number(filters.elements.days.value), major: Number(filters.elements.major.value), mode: filters.elements.mode.value };
-    const data = aggregateMetrics(metrics, selected);
-    range.textContent = metrics.size ? data.since + " ~ " + data.today + " · 한국 시간" : "각 PC의 기록 파일을 선택해 집계하세요.";
-    report.innerHTML = metrics.size ? renderReport(data) : "";
-    document.querySelector("#simulation").hidden = ![...metrics.values()].some(event => event.source === "simulation");
-    filters.hidden = metrics.size === 0;
+    const data = aggregateMetrics(all, selected);
+    range.textContent = all.size ? data.since + " ~ " + data.today + " · 한국 시간" :
+      live ? "아직 수집된 기록이 없어요. 게임이나 모의 전송기에서 기록을 보내면 자동으로 표시돼요." : "각 PC의 기록 파일을 선택해 집계하세요.";
+    report.innerHTML = all.size ? renderReport(data) : "";
+    document.querySelector("#simulation").hidden = ![...all.values()].some(event => event.source === "simulation");
+    filters.hidden = all.size === 0;
     document.querySelector("#clear").hidden = metrics.size === 0;
   };
+  if (live) {
+    const liveNote = document.querySelector("#live");
+    document.querySelector("#livebox").hidden = false;
+    let lastOk = "";
+    const poll = async () => {
+      try {
+        const response = await fetch("api/events", { credentials: "same-origin", cache: "no-store" });
+        if (response.status === 401) { location.href = "login"; return; }
+        if (!response.ok) throw new Error(String(response.status));
+        const data = await response.json();
+        serverMetrics.clear();
+        for (const event of data.events) serverMetrics.set(event.id, event);
+        lastOk = new Date().toLocaleTimeString("ko-KR");
+        const pcs = Object.entries(data.pcs).map(([pc, n]) => pc + " " + number(n) + "건").join(", ");
+        liveNote.textContent = "수집 서버 연결됨 · 서버 기록 " + number(serverMetrics.size) + "건" + (pcs ? " (" + pcs + ")" : "") +
+          " · 마지막 갱신 " + lastOk + " · 5초마다 자동 갱신";
+      } catch {
+        liveNote.textContent = "수집 서버에 연결할 수 없어요" + (lastOk ? " · 마지막 성공 " + lastOk : "") + " · 서버가 켜져 있는지 확인해 주세요.";
+      }
+      render();
+    };
+    poll();
+    setInterval(poll, 5000);
+  }
   fileInput.addEventListener("change", async () => {
     const files = [...fileInput.files];
     if (!files.length) return;

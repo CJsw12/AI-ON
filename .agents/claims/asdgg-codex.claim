@@ -1,7 +1,0 @@
-agent: asdgg-codex
-task: 로컬 자동 집계 관리자 페이지
-host: DESKTOP-BVE9KOT
-started: 2026-12-07T14:43:35+0900
-updated: 2026-12-07T14:43:35+0900
-paths:
-- Tools/PlayAnalytics/

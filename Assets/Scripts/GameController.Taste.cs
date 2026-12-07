@@ -286,7 +286,11 @@ public partial class GameController
         string game = tasteSkipped ? "건너뜀" : new string('★', tasteStars + 1) + new string('☆', 2 - tasteStars);
         string quiz = tasteQuiz == null ? "없음" : tastePick == tasteQuiz.Answer ? "정답" : "오답";
         NovelUI.Label(new Rect(card.x, card.y + 110, card.width, 50), "미니게임 " + game + "   ·   문제 " + quiz, NovelUI.Round, 28, NovelUI.DeepPink, TextAnchor.MiddleCenter);
-        NovelUI.Label(new Rect(card.x + 80, card.y + 180, card.width - 160, 90), "이 학과가 무엇을 배우고 졸업 후 어떤 일을 하는지 학과 정보에서 확인해 보세요.\n다른 학과도 맛보고 비교해 보면 나에게 맞는 학과를 찾기 쉬워요.", NovelUI.Soft, 20, NovelUI.Plum, TextAnchor.MiddleCenter);
+        // Once the student has given their own 소감, the same space shows other players' totals (local demo server).
+        TasteRecord mine = tasteRecords.Find(r => r.Department == story.Name);
+        string peer = mine != null && mine.Interest >= 0 ? PeerStatsText(tasteFaculty) : null;
+        NovelUI.Label(new Rect(card.x + 80, card.y + 180, card.width - 160, 90), peer ?? "이 학과가 무엇을 배우고 졸업 후 어떤 일을 하는지 학과 정보에서 확인해 보세요.\n다른 학과도 맛보고 비교해 보면 나에게 맞는 학과를 찾기 쉬워요.",
+            NovelUI.Soft, peer != null ? 19 : 20, peer != null ? NovelUI.Berry : NovelUI.Plum, TextAnchor.MiddleCenter, peer != null ? FontStyle.Bold : FontStyle.Normal);
         if (NovelUI.Button(new Rect(card.center.x - 200, card.y + 300, 400, 64), "학과 정보 보기", true, 24)) OpenMajorInfo(tasteFaculty);
         if (NovelUI.Button(new Rect(card.center.x - 200, card.y + 380, 400, 64), "다른 학과 맛보기", false, 24)) { novelAudio.Play("Select"); tasteStep = TasteStep.Pick; }
         if (NovelUI.Button(new Rect(card.center.x - 200, card.y + 460, 400, 64), "맛본 학과 결과지 QR (" + tasteRecords.Count + "곳)", false, 22))
@@ -294,5 +298,6 @@ public partial class GameController
         if (NovelUI.Button(new Rect(card.center.x - 200, card.y + 540, 400, 60), "학과 체험 지도", false, 22)) OpenTasteMap();
         DrawTasteInterestFeedback(card);
         if (NovelUI.Button(new Rect(card.x + 30, card.yMax - 76, 150, 50), "타이틀로", false, 20)) CloseTaste();
+        if (PeerStatsPageAvailable && NovelUI.Button(new Rect(card.x + 200, card.yMax - 76, 240, 50), "다른 체험자 통계", false, 19)) OpenPeerStatsPage();
     }
 }

@@ -5,6 +5,13 @@ compatibility_date = "2026-09-01"
 [vars]
 TTS_DAILY_LIMIT = "300" # 0 disables speech; UTC-day budget in the relay object.
 # AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are Worker secrets.
+# Play statistics (/analytics): secrets ANALYTICS_ADMIN_PASSWORD (admin page) and ANALYTICS_INGEST_KEY (games' 전송 키).
+
+# dashboard.html is bundled as text for the /analytics admin page.
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
 
 # Per-IP limit: 20 AI requests a minute (a player sends one every few seconds at most).
 [[ratelimits]]
@@ -15,14 +22,41 @@ namespace_id = "1001"
   limit = 20
   period = 60
 
+# Play statistics: uploads and public totals (a PC sends every few seconds at most; the student page every 10 s).
+[[ratelimits]]
+name = "ANALYTICS_LIMITER"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 240
+  period = 60
+
+# Admin sign-in attempts per IP.
+[[ratelimits]]
+name = "ANALYTICS_LOGIN_LIMITER"
+namespace_id = "1003"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
 # The Gemini call runs inside this Durable Object, pinned to eastern North America in worker.js, because
 # Gemini refuses some regions Cloudflare may run in near Korea (e.g. Hong Kong).
 [[durable_objects.bindings]]
 name = "RELAY"
 class_name = "GeminiRelay"
 
+# Play statistics records (SQLite), one object for all PCs.
+[[durable_objects.bindings]]
+name = "ANALYTICS"
+class_name = "AnalyticsRelay"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["GeminiRelay"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AnalyticsRelay"]
 
 # The Gemini key is a secret, set once with `npx wrangler secret put GEMINI_API_KEY`; it is never in this file.

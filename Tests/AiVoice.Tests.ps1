@@ -68,7 +68,10 @@ global.fetch = async () => { throw new Error('Unexpected network call'); };
 const voices = JSON.parse(fs.readFileSync('Server/ai-proxy/voices.json', 'utf8').replace(/^\uFEFF/, ''));
 let source = fs.readFileSync('Server/ai-proxy/worker.js', 'utf8')
   .replace(/import \{ DurableObject \} from "cloudflare:workers";/, 'class DurableObject { constructor(ctx, env) { this.ctx=ctx; this.env=env; } }')
-  .replace(/import voices from "\.\/voices.json"[^;]*;/, `const voices = ${JSON.stringify(voices)};`);
+  .replace(/import voices from "\.\/voices.json"[^;]*;/, `const voices = ${JSON.stringify(voices)};`)
+  // Play statistics (/analytics) have their own checks (Server/ai-proxy/analytics.test.mjs); env.ANALYTICS is absent here.
+  .replace(/import \{ handleAnalytics \} from "\.\/analytics\.mjs";/, 'const handleAnalytics = async () => null;')
+  .replace(/import dashboardHtml from "[^"]+";/, 'const dashboardHtml = "";');
 const mod = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 const request = body => new Request('https://offline/tts', {method:'POST', headers:{'X-AION-Client':'dugeun-campus'}, body:JSON.stringify(body)});
 for (const body of [{voice:'ShimHanmoe',text:'test'}, {voice:'unknown',text:'test'}, {voice:'LeeMyeonghee',text:'a'.repeat(301)}, {voice:'LeeMyeonghee',text:' '}]) {

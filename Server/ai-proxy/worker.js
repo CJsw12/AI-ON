@@ -14,6 +14,27 @@
 
 import { DurableObject } from "cloudflare:workers";
 import voices from "./voices.json" with { type: "json" };
+import { handleAnalytics } from "./analytics.mjs";
+import dashboardHtml from "../../Tools/PlayAnalytics/dashboard.html";
+
+// Play statistics (see analytics.mjs): one SQLite row per anonymous record, keyed by its ID so resends count once.
+export class AnalyticsRelay extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, pc TEXT NOT NULL, body TEXT NOT NULL, received INTEGER NOT NULL)");
+  }
+  add(pc, events) {
+    let added = 0;
+    const now = Date.now();
+    for (const event of events)
+      added += this.ctx.storage.sql.exec("INSERT OR IGNORE INTO events (id, pc, body, received) VALUES (?, ?, ?, ?)",
+        event.id, pc, JSON.stringify(event), now).rowsWritten > 0 ? 1 : 0;
+    return { added, duplicates: events.length - added };
+  }
+  list() {
+    return this.ctx.storage.sql.exec("SELECT pc, body FROM events ORDER BY received").toArray().map(r => ({ pc: r.pc, event: JSON.parse(r.body) }));
+  }
+}
 
 // Canonical Python SAY order and patterns (checked offline).
 export const SAY = [
@@ -194,6 +215,12 @@ export default {
 };
 
 async function handle(request, env) {
+    // /analytics/*: play statistics pages and API (browser pages and the game), handled before the AI relay rules.
+    if (env.ANALYTICS) {
+      const store = env.ANALYTICS.get(env.ANALYTICS.idFromName("analytics"));
+      const analytics = await handleAnalytics(request, env, store, dashboardHtml);
+      if (analytics) return analytics;
+    }
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (request.method !== "POST") return reply(405, "POST only");
     if (request.headers.get("X-AION-Client") !== CLIENT) return reply(403, "Unknown client");
