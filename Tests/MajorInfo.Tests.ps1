@@ -26,14 +26,32 @@ foreach ($name in $names) {
 Check ($info -match 'static string Page\(int seq\) => "https://www\.career\.go\.kr/cloud/w/major/uView\?seq=" \+ seq;') 'Page URL format changed.'
 $game = Get-Content (Join-Path $root 'Assets/Scripts/GameController.cs') -Raw -Encoding UTF8
 Check ($game -match 'OpenMajorInfo\(faculty\)' -and $game -match 'if \(majorInfoOpen\) \{ DrawMajorInfo\(\); return; \}') 'Major info card is not reachable from the game.'
-Check ($info -match 'CollegeAdmissionsUrl = "https://ipsi\.mjc\.ac\.kr/ibuilder\.do\?menu_idx=100"') 'Official college admissions URL is missing.'
+Check ($info -match 'static string Intro\(string facultyType\) => "https://www\.mjc\.ac\.kr/faculty/facultyIntro\.do\?facultyType=" \+ facultyType \+ "&facultyContent=01";') 'Department intro URL format changed.'
+Check ($info -match 'CollegeGuideUrl = "https://www\.mjc\.ac\.kr/ibuilder\.do\?menu_idx=100"') 'Official college guide URL is missing.'
 $card = Get-Content (Join-Path $root 'Assets/Scripts/GameController.MajorInfo.cs') -Raw -Encoding UTF8
 Check ($card -match 'MakeQr\(MajorInfo\.CollegeLink\(Stories\.All\[facultyIndex\]\.Name\)\.Url\)') 'Major info QR must resolve the selected department.'
-$direct = [regex]::Matches($info, '\["(?<major>[^"]+)"\] = \("[^"]+", "(?<url>https://[a-z0-9]+\.mjc\.ac\.kr/ibuilder\.do\?menu_idx=\d+)"\)')
-Check ($direct.Count -eq 12) 'Expected twelve confirmed department introduction links.'
-$mapped = @($direct | ForEach-Object { $_.Groups['major'].Value })
-Check (($names | Where-Object { $_ -notin $mapped } | Sort-Object) -join ',' -eq '물리학과,생명과학과,수학과,화학과') 'Unexpected majors using the admissions fallback.'
-Check ($info -match '\["컴퓨터공학과"\] = \("컴퓨터공학과", "https://mjcs\.mjc\.ac\.kr/ibuilder\.do\?menu_idx=794"') 'Computer engineering must use its introduction page.'
+# Departments 명지전문대학 runs open their own 학과소개 page; the others fall back to their 커리어넷 page (Entry.Url).
+$college = @{
+    '컴퓨터공학과' = 'AiSoftware|컴퓨터공학과|A07'
+    '기계공학과' = 'SmartSystems|기계공학과|A02'
+    '경영학과' = 'BusinessHumanLife|경영학과|B01'
+    '사회복지학과' = 'BusinessHumanLife|사회복지과|B04'
+    '체육학과' = 'ArtsHealth|사회체육과|D06'
+    '실용음악과' = 'ArtsHealth|실용음악과|D05'
+    '시각디자인학과' = 'ArtsHealth|커뮤니케이션디자인과|D03'
+    '연극영화과' = 'ArtsHealth|연극영상학과|D07'
+}
+$direct = [regex]::Matches($info, '\["(?<major>[^"]+)"\] = \((?<faculty>\w+), "(?<name>[^"]+)", Intro\("(?<code>[A-E]\d\d)"\)\)')
+Check ($direct.Count -eq $college.Count) "Expected $($college.Count) 명지전문대학 department links, found $($direct.Count)."
+foreach ($m in $direct) {
+    $want = $college[$m.Groups['major'].Value]
+    Check ($null -ne $want) "$($m.Groups['major'].Value) is not a confirmed 명지전문대학 department."
+    $got = ($m.Groups['faculty'].Value, $m.Groups['name'].Value, $m.Groups['code'].Value) -join '|'
+    Check ($got -eq $want) "$($m.Groups['major'].Value) link changed: $got"
+}
+$careerOnly = @($names | Where-Object { -not $college.ContainsKey($_) } | Sort-Object)
+Check (($careerOnly -join ',') -eq '건축학과,물리학과,미디어커뮤니케이션학과,생명과학과,수학과,스마트시스템공학과,심리학과,화학과') "Unexpected 커리어넷 fallback set: $($careerOnly -join ',')"
+Check ($info -match 'Entries\.TryGetValue\(major, out var entry\)\)\s*return \("커리어넷 학과정보 · "[^;]+, entry\.Url\);') 'Departments outside 명지전문대학 must use their 커리어넷 page.'
 foreach ($file in 'GameController.ResultQr.cs', 'GameController.Taste.cs') {
     $code = Get-Content (Join-Path $root "Assets/Scripts/$file") -Raw -Encoding UTF8
     Check ($code -match 'MajorInfo\.CollegeLink\((r\.Major|latestDepartment)\)' -and $code -match 'Append\(link\.Url\)') "$file is missing the department-specific college link."

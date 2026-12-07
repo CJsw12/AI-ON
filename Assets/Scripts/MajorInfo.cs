@@ -16,38 +16,39 @@ public static class MajorInfo
         public string HighSchool;       // helpful high-school subjects (2022 개정 교육과정 names, as on the source)
         public string FitFor;           // who tends to enjoy it (summarised)
         public string Source;           // the official page this entry was checked against (shown as 출처)
-        public string Url;              // that page, opened from the card's QR code
+        public string Url;              // source URL for the general curriculum information
         public string Search;           // what to search on the site if the QR can't be used
     }
 
     const string Career = "커리어넷 대학교 학과정보(한국직업능력연구원)";
-    public const string CollegeAdmissionsUrl = "https://ipsi.mjc.ac.kr/ibuilder.do?menu_idx=100";
+    const string CollegeGuideUrl = "https://www.mjc.ac.kr/ibuilder.do?menu_idx=100";
+    // 학과소개 tab of the department on www.mjc.ac.kr (facultyType codes read from each page's title, 2026-12-07).
+    static string Intro(string facultyType) => "https://www.mjc.ac.kr/faculty/facultyIntro.do?facultyType=" + facultyType + "&facultyContent=01";
+    const string AiSoftware = "AI·SW융합학부", SmartSystems = "스마트시스템공학부", BusinessHumanLife = "경영·휴먼라이프학부", ArtsHealth = "예술·건강학부";
 
-    // Related programmes use their official names in the QR caption and result sheet.
-    static readonly Dictionary<string, (string Name, string Url)> CollegeDepartments = new Dictionary<string, (string, string)>
+    // Game departments that 명지전문대학 runs (same name or the same field under its own name), checked 2026-12-07 against
+    // 학부/학과소개 (www.mjc.ac.kr menu_idx=100): the QR opens that department's 학과소개 page on www.mjc.ac.kr.
+    // The rest (스마트시스템공학과, 심리학과, 건축학과, 미디어커뮤니케이션학과, 물리·화학·생명과학·수학) are not run there,
+    // so their QR opens the 커리어넷 학과정보 page the card was written from (Entry.Url).
+    static readonly Dictionary<string, (string Faculty, string Name, string Url)> CollegeDepartments = new Dictionary<string, (string, string, string)>
     {
-        ["컴퓨터공학과"] = ("컴퓨터공학과", "https://mjcs.mjc.ac.kr/ibuilder.do?menu_idx=794"),
-        ["스마트시스템공학과"] = ("드론정보공학과", "https://droneinfo.mjc.ac.kr/ibuilder.do?menu_idx=2857"),
-        ["경영학과"] = ("경영학과", "https://ceo.mjc.ac.kr/ibuilder.do?menu_idx=1316"),
-        ["체육학과"] = ("사회체육과", "https://sls.mjc.ac.kr/ibuilder.do?menu_idx=920"),
-        ["심리학과"] = ("청소년교육상담과", "https://yde.mjc.ac.kr/ibuilder.do?menu_idx=978"),
-        ["실용음악과"] = ("실용음악과", "https://sileum.mjc.ac.kr/ibuilder.do?menu_idx=721"),
-        ["기계공학과"] = ("기계공학과", "https://mee.mjc.ac.kr/ibuilder.do?menu_idx=1145"),
-        ["건축학과"] = ("토목공학과", "https://civil.mjc.ac.kr/ibuilder.do?menu_idx=1036"),
-        ["사회복지학과"] = ("사회복지과", "https://swd.mjc.ac.kr/ibuilder.do?menu_idx=1344"),
-        ["미디어커뮤니케이션학과"] = ("AI미디어디자인학과", "https://aimd.mjc.ac.kr/ibuilder.do?menu_idx=3375"),
-        ["시각디자인학과"] = ("커뮤니케이션디자인과", "https://mjcd.mjc.ac.kr/ibuilder.do?menu_idx=644"),
-        ["연극영화과"] = ("연극영상학과", "https://acting.mjc.ac.kr/ibuilder.do?menu_idx=816")
+        ["컴퓨터공학과"] = (AiSoftware, "컴퓨터공학과", Intro("A07")),
+        ["기계공학과"] = (SmartSystems, "기계공학과", Intro("A02")),
+        ["경영학과"] = (BusinessHumanLife, "경영학과", Intro("B01")),
+        ["사회복지학과"] = (BusinessHumanLife, "사회복지과", Intro("B04")),
+        ["체육학과"] = (ArtsHealth, "사회체육과", Intro("D06")),
+        ["실용음악과"] = (ArtsHealth, "실용음악과", Intro("D05")),
+        ["시각디자인학과"] = (ArtsHealth, "커뮤니케이션디자인과", Intro("D03")),
+        ["연극영화과"] = (ArtsHealth, "연극영상학과", Intro("D07"))
     };
 
     public static (string Label, string Url) CollegeLink(string major)
     {
         if (major != null && CollegeDepartments.TryGetValue(major, out var department))
-        {
-            string prefix = department.Name == major ? "명지전문대학 " : "명지전문대학 관련 학과 · ";
-            return (prefix + department.Name, department.Url);
-        }
-        return ("명지전문대학 입학안내 · 학부·학과소개", CollegeAdmissionsUrl);
+            return ("명지전문대학 " + department.Faculty + " · " + department.Name, department.Url);
+        if (major != null && Entries.TryGetValue(major, out var entry))
+            return ("커리어넷 학과정보 · " + entry.Search.Replace("커리어넷 ", ""), entry.Url);
+        return ("명지전문대학 학부/학과소개", CollegeGuideUrl);
     }
     static string Page(int seq) => "https://www.career.go.kr/cloud/w/major/uView?seq=" + seq;
 
