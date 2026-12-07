@@ -209,9 +209,33 @@ public static class NovelUI
     }
 
     static readonly Dictionary<string, Texture2D> icons = new Dictionary<string, Texture2D>();
+    static Texture2D settingsGear;
+    static Texture2D SettingsGear()
+    {
+        if (settingsGear != null) return settingsGear;
+        const int size = 64;
+        var pixels = new Color[size * size];
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
+        {
+            float dx = x + .5f - size / 2f, dy = y + .5f - size / 2f;
+            float radius = Mathf.Sqrt(dx * dx + dy * dy);
+            float edge = Mathf.Cos(Mathf.Atan2(dy, dx) * 8) > .25f ? 29 : 23;
+            float alpha = Mathf.Clamp01(edge - radius) * Mathf.Clamp01(radius - 10);
+            pixels[y * size + x] = new Color(1, 1, 1, alpha);
+        }
+        settingsGear = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        settingsGear.SetPixels(pixels);
+        settingsGear.Apply(false, true);
+        return settingsGear;
+    }
     public static Texture2D Icon(string name)
     {
-        if (!icons.TryGetValue(name, out Texture2D icon)) icons[name] = icon = Resources.Load<Texture2D>("UI/" + name);
+        if (!icons.TryGetValue(name, out Texture2D icon))
+        {
+            icon = Resources.Load<Texture2D>("UI/" + name);
+            if (icon == null && name == "IconSettings") icon = SettingsGear();
+            icons[name] = icon;
+        }
         return icon;
     }
     public static void DrawIcon(Rect rect, string name, Color color)
