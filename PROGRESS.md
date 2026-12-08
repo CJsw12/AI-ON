@@ -8,6 +8,10 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Antigravity] 2026-12-08 에이전트 문서 전수 감사·린트 승격·블라인드 3×3 소거 평가 프루닝**: `AGENTS.md`(22.9→3.7 KB)·`CLAUDE.md`(3.5→1.1 KB) 축약, 완료된 계획 문서 10개(101.9 KB) 삭제(`ShimHanmoe-Reaction-Lines.md`는 테스트 픽스처로 유지).
+  - 신규 자동 검사 3종 추가: `Tests/MiniGameRules.Tests.ps1`(금지 API·`Draw()` 배열 할당·`MajorFitData` 매핑), `Tests/StoryInvariants.Tests.ps1`(16학과 불변식), `Tests/RepoHygiene.Tests.ps1`(`.serena`·마크다운 경로·구식 수치 차단).
+  - 블라인드 3×3 평가(`leaks=0`, 별도 심사 모델 `pro`): B(도메인 3.7 KB) 중앙 95.0 > A(전체 23 KB) 91.0 · C(최소 1.3 KB) 91.0 → B 채택. **플레이 방법**: 없음(규칙·테스트).
+  - 검증: `Tests/*.ps1` 46종 전부 exit 0, `git diff --check` 통과. 미검증: Unity 에디터 실기 컴파일(에디터 미실행).
 - **[Claude] 2026-12-07 남은 로컬 작업 main 반영**: 기록 초기화·TTS 지연·음량·아이콘·빌드 음성 동봉(Codex 12-03)을 PowerShell 43종·Unity 컴파일 재확인 후 올림. 미사용 `pose_landmarker_lite.bytes`·`LocalAssets/`는 제외.
 - **[Claude] 2026-12-07 로컬 자동 집계 관리자 시제품(main)**: `Tools/PlayAnalytics/local-admin.mjs`(127.0.0.1 수집·로그인·5초 갱신, 검증·집계는 dashboard.html 재사용), `mock-client.mjs`, Unity 전송.
   - **플레이 방법**: `node Tools/PlayAnalytics/local-admin.mjs` → `http://127.0.0.1:8790/` 로그인. Unity 설정 → 플레이 통계 기록 → 동의 + `로컬 시연 서버로 자동 전송`.
