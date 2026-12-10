@@ -1,0 +1,7 @@
+agent: home-claude-opus55
+task: Vercel 재배포 확인용 설정
+host: KIM_BYEONGGU
+started: 2026-12-10T16:11:06+0900
+updated: 2026-12-10T16:11:06+0900
+paths:
+- Tools/PlayAnalytics/
