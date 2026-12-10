@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Claude] 2026-12-10 플레이 통계 대시보드 Vercel 정적 배포 설정**: `Tools/PlayAnalytics/vercel.json`이 `dashboard.html`만 `dist/index.html`로 배포한다. 수집 서버가 없는 주소(`api/events` 404)에서는 파일 선택 집계만 보인다. 구현은 Codex 워커.
+  - **플레이 방법**: Vercel에서 이 저장소를 가져와 Root Directory `Tools/PlayAnalytics` → 배포 주소에서 기록 파일(.jsonl) 선택. 기록은 브라우저 밖으로 나가지 않는다.
+  - 검증: node 테스트 14/14·analytics 5/5, Tests 46종 exit 0(워커 worktree), diff 검사 통과. 미검증: 실제 Vercel 배포·응답 헤더·브라우저 화면, Vercel 프로젝트 연결 여부.
 - **[Antigravity] 2026-12-08 에이전트 문서 전수 감사·린트 승격·블라인드 3×3 소거 평가 프루닝**: `AGENTS.md`(22.9→3.7 KB)·`CLAUDE.md`(3.5→1.1 KB) 축약, 완료된 계획 문서 10개(101.9 KB) 삭제(`ShimHanmoe-Reaction-Lines.md`는 테스트 픽스처로 유지).
   - 신규 자동 검사 3종 추가: `Tests/MiniGameRules.Tests.ps1`(금지 API·`Draw()` 배열 할당·`MajorFitData` 매핑), `Tests/StoryInvariants.Tests.ps1`(16학과 불변식), `Tests/RepoHygiene.Tests.ps1`(`.serena`·마크다운 경로·구식 수치 차단).
   - 블라인드 3×3 평가(`leaks=0`, 별도 심사 모델 `pro`): B(도메인 3.7 KB) 중앙 95.0 > A(전체 23 KB) 91.0 · C(최소 1.3 KB) 91.0 → B 채택. **플레이 방법**: 없음(규칙·테스트).

@@ -197,9 +197,8 @@ if (typeof document !== "undefined") {
   filters.elements.major.innerHTML = option(-1, "전체 학과", -1) + MAJORS.map((label, index) => option(index, label, -1)).join("");
   filters.elements.mode.innerHTML = option("", "전체 모드", "") +
     Object.entries(MODES).map(([value, label]) => option(value, label, "")).join("");
-  // Served by local-admin.mjs (http): records arrive from the collection server and refresh every few seconds.
-  // Opened as a file: only the manual import below. Both can be combined; IDs are counted once.
-  const live = location.protocol === "http:" || location.protocol === "https:";
+  // HTTP(S)에서는 수집 API를 확인하고, 파일로 열면 파일 선택으로만 집계한다.
+  let live = location.protocol === "http:" || location.protocol === "https:";
   const serverMetrics = new Map();
   const combined = () => live ? new Map([...serverMetrics, ...metrics]) : metrics;
   const render = () => {
@@ -215,11 +214,20 @@ if (typeof document !== "undefined") {
   };
   if (live) {
     const liveNote = document.querySelector("#live");
-    document.querySelector("#livebox").hidden = false;
+    const liveBox = document.querySelector("#livebox");
+    liveBox.hidden = false;
     let lastOk = "";
     const poll = async () => {
       try {
         const response = await fetch("api/events", { credentials: "same-origin", cache: "no-store" });
+        if (!live) return;
+        if (response.status === 404) {
+          live = false;
+          liveBox.hidden = true;
+          clearInterval(pollTimer);
+          render();
+          return;
+        }
         if (response.status === 401) { location.href = "login"; return; }
         if (!response.ok) throw new Error(String(response.status));
         const data = await response.json();
@@ -234,8 +242,8 @@ if (typeof document !== "undefined") {
       }
       render();
     };
+    const pollTimer = setInterval(poll, 5000);
     poll();
-    setInterval(poll, 5000);
   }
   fileInput.addEventListener("change", async () => {
     const files = [...fileInput.files];
