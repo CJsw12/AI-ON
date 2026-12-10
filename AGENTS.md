@@ -26,4 +26,4 @@
 - Unity CLI: `Tools/codemode/Unity.psm1` (`Get-Command -Module Unity`)
 - 음성·TTS: `Tools/Voice/export_lines.ps1`, `generate.py`(심한뫼), `generate_azure.py`(나머지 31명), `Server/ai-proxy/worker.js`
 - 수어·워치·시선·AR: `Tools/SignTrain/`, `Tools/WearOS/`, `Tools/Analyze-GazeLab.ps1`, `Tools/ArCodeLab/`, `docs/plans/iPhone-Gaze-Handoff.md`, `docs/plans/Watch-Connection-Handoff.md`
-- 플레이 통계: `Tools/PlayAnalytics/`(`dashboard.html`, `local-admin.mjs`, `node --test Tools/PlayAnalytics/*.test.mjs`, `Server/ai-proxy/analytics.test.mjs`) · Vercel 정적 배포 `Tools/PlayAnalytics/vercel.json`(Root Directory `Tools/PlayAnalytics`, 대시보드만)
+- 플레이 통계: `Tools/PlayAnalytics/`(`dashboard.html`, `local-admin.mjs`, `node --test Tools/PlayAnalytics/*.test.mjs`, `Server/ai-proxy/analytics.test.mjs`) · Vercel 정적 배포 `Tools/PlayAnalytics/vercel.json`(Root Directory `Tools/PlayAnalytics`, 대시보드만) https://ai-on-aion-eea7.vercel.app (프로젝트 `aion-eea7/ai-on`, 이 폴더가 바뀐 푸시만 배포, 설정 변경은 화면 Redeploy가 아니라 푸시로 반영)
