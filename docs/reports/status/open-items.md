@@ -1,7 +1,7 @@
 # 열린 항목 (2026-12-11)
 
 ## 사용자·권한자가 할 일
-- **Vercel 저장소·비밀값**: Upstash Redis 연결, `ANALYTICS_ADMIN_PASSWORD`·`ANALYTICS_INGEST_KEY` 추가([vercel-play-stats.md](vercel-play-stats.md)).
+- **Vercel 전송 키 전달**: 게임 PC 운영자에게 `ANALYTICS_INGEST_KEY`를, 관리자에게 `ANALYTICS_ADMIN_PASSWORD`를 개인 메시지로 전달한다(값은 세훈 PC에만 있음, [vercel-play-stats.md](vercel-play-stats.md)).
 - **Azure 음성 키**(sh-com-claude 요청, 2026-11-29): 궁합 리포트 한마디 31명×24=744줄 Azure 생성이 sh-com PC에 `AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION`이 없어 막혀 있다. 키가 있는 PC에서 `Tools/Voice/export_lines.ps1 -Voice <Id>` 후 `generate_azure.py --all`, 또는 sh-com PC에 키 설정. `VoiceCoverage` 테스트 때문에 클립과 코드는 같은 커밋이어야 한다.
 - **보관 기간**: Vercel에 쌓일 플레이 기록의 보관 기간(예: 행사 후 삭제)을 정한다.
 
@@ -10,8 +10,8 @@
 - **`shim-reaction` 워크트리**: 교수 반응 대사(`ProfessorReactions.cs`) 미커밋 작업을 main에 반영할지 정한다.
 - **`sign-examples` 워크트리**: 국립국어원 수어 예시 영상(CC BY-NC-ND 2.0 KR) 커밋 `6dc260c`와 미커밋 코드를 반영할지 정한다. 라이선스는 비영리·변경 금지 조건이다.
 
-## 진행 중
-- **Vercel 실시간 통계 구현**(Codex 워커, 워크트리 `vercel-live-stats`): 코디네이터(home-claude-opus55)가 변경을 확인하고 테스트한 뒤 main에 반영·푸시하고 워크트리를 삭제한다. 이후 C# 컴파일과 게임 실기 전송을 확인한다(미검증).
+## 확인 대기
+- **Vercel 실시간 통계**: 2026-12-11 코드 반영, Vercel 설정(sehun), 배포 확인(curl)까지 끝났다. 전송 키를 가진 사람이 게임 PC에서 실제 전송과 `/stats` 숫자 증가를 확인한다(미검증).
 
 ## 오래된 결함 (`PROGRESS.md` 4절 요약)
 - iPhone 시선: 머리 위치에 따라 포인터가 움직인다(미해결).
