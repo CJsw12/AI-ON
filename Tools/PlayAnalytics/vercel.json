@@ -5,6 +5,14 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . || exit 1",
+  "rewrites": [
+    { "source": "/login", "destination": "/api/login" },
+    { "source": "/logout", "destination": "/api/logout" },
+    { "source": "/stats", "destination": "/api/stats" }
+  ],
+  "redirects": [
+    { "source": "/dashboard", "destination": "/", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

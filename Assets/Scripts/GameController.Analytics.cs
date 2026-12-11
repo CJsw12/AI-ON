@@ -22,26 +22,26 @@ public partial class GameController
         public List<PlayMetric> events = new List<PlayMetric>();
     }
 
-    // ---- Local demo upload (Tools/PlayAnalytics/local-admin.mjs) ----
-    // Only with consent AND the local-demo switch on. Metrics are saved to the monthly file first, then queued here and
-    // posted with their own IDs, so a retry or a restart never counts anything twice on the server.
+    // 동의와 자동 전송이 모두 켜지면 월별 파일에 저장한 기록을 전송 대기열에 넣는다.
+    // 재시도하거나 게임을 다시 시작해도 서버에서 같은 기록을 한 번만 세도록 원래 ID를 사용한다.
     const string AnalyticsUploadKey = "AION.Analytics.LocalUpload";
     const string AnalyticsOutboxKey = "AION.Analytics.Outbox";
     const string AnalyticsPcKey = "AION.Analytics.PcLabel";
-    const string AnalyticsServerKey = "AION.Analytics.Server";     // "127.0.0.1:8790" or a same-router "192.168.x.x:8790"
-    const string AnalyticsVenueKey = "AION.Analytics.VenueKey";    // the server's 행사 전송 키 (LAN mode)
+    const string AnalyticsServerKey = "AION.Analytics.Server";     // 온라인, 이 PC, 같은 공유기 또는 팀 AI 프록시
+    const string AnalyticsVenueKey = "AION.Analytics.VenueKey";    // 온라인 또는 같은 공유기 서버의 전송 키
     const string AnalyticsDefaultServer = "127.0.0.1:8790";
+    const string AnalyticsOnlineEndpoint = "https://ai-on-aion-eea7.vercel.app";
     const int AnalyticsUploadBatch = 200, AnalyticsOutboxLimit = 2000;
 
-    /// <summary>Where play records go: "http://host:port" for this PC or a private (same-router) IPv4 address, or the
-    /// team's own relay (AiProfessor.ProxyEndpoint + "/analytics", Server/ai-proxy/analytics.mjs). Anything else is null:
-    /// the game never sends play records to any other internet address.</summary>
+    /// <summary>이 PC, 같은 공유기의 사설 IPv4, Vercel 또는 팀 AI 프록시의 통계 주소를 반환한다.
+    /// 지원하지 않는 주소는 null을 반환한다.</summary>
     static string AnalyticsServerBase
     {
         get
         {
             string text = PlayerPrefs.GetString(AnalyticsServerKey, AnalyticsDefaultServer).Trim();
-            if (IsAnalyticsOnline(text)) return AiProfessor.ProxyEndpoint + "/analytics";
+            string online = ResolveOnlineAnalyticsServer(text);
+            if (online != null) return online;
             if (text.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) text = text.Substring(7);
             text = text.TrimEnd('/');
             int colon = text.LastIndexOf(':');
@@ -53,14 +53,20 @@ public partial class GameController
         }
     }
 
-    /// <summary>"온라인", or the relay's own https address (with or without /analytics).</summary>
-    static bool IsAnalyticsOnline(string text)
+    /// <summary>온라인과 Vercel 주소는 사이트 루트를, 직접 입력한 AI 프록시 주소는 /analytics를 사용한다.</summary>
+    static string ResolveOnlineAnalyticsServer(string text)
     {
-        if (AiProfessor.ProxyEndpoint == "") return false;
         text = text.Trim().TrimEnd('/');
-        if (text.EndsWith("/analytics", StringComparison.OrdinalIgnoreCase)) text = text.Substring(0, text.Length - 10);
-        return text == "온라인" || string.Equals(text, AiProfessor.ProxyEndpoint, StringComparison.OrdinalIgnoreCase);
+        if (text == "온라인" || string.Equals(text, AnalyticsOnlineEndpoint, StringComparison.OrdinalIgnoreCase))
+            return AnalyticsOnlineEndpoint;
+
+        string proxy = AiProfessor.ProxyEndpoint;
+        const string suffix = "/analytics";
+        if (text.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) text = text.Substring(0, text.Length - suffix.Length);
+        return proxy != "" && string.Equals(text, proxy, StringComparison.OrdinalIgnoreCase) ? proxy + suffix : null;
     }
+
+    static bool IsAnalyticsOnline(string text) => ResolveOnlineAnalyticsServer(text) != null;
 
     static bool IsPrivateIPv4(string host)
     {
@@ -163,7 +169,7 @@ public partial class GameController
         string server = AnalyticsServerBase;
         if (server == null)
         {
-            analyticsUploadStatus = "서버 주소가 이 PC나 같은 공유기 주소가 아니라서 보내지 않았어요.";
+            analyticsUploadStatus = "지원하지 않는 서버 주소예요. 시연 서버 설정에서 주소를 확인해 주세요.";
             analyticsNextUploadAt = now + 30;
             return;
         }
@@ -265,7 +271,7 @@ public partial class GameController
     {
         if (analyticsUpload)
         {
-            // Saved locally first; the same records (same IDs) then wait for the local demo server.
+            // 로컬에 저장한 기록은 같은 ID로 설정된 서버에 전송한다.
             var outbox = AnalyticsOutbox.events;
             outbox.AddRange(batch);
             if (outbox.Count > AnalyticsOutboxLimit) outbox.RemoveRange(0, outbox.Count - AnalyticsOutboxLimit);
@@ -634,7 +640,7 @@ public partial class GameController
             analyticsSettingsOpen = analyticsServerOpen = false;
     }
 
-    // ---- 시연 서버 설정: on/off, server address (this PC or same router), venue key, status, student page QR ----
+    // ---- 시연 서버 설정: 자동 전송, 서버 주소, 전송 키, 전송 상태, 공개 통계 QR ----
     bool analyticsServerOpen;
     string analyticsServerField, analyticsKeyField;
     Texture2D analyticsStatsQr;
@@ -658,7 +664,7 @@ public partial class GameController
         float x = card.x + 44, w = card.width - 88;
         NovelUI.Label(new Rect(x, 100, w, 50), "시연 서버 설정", NovelUI.Round, 26, NovelUI.Berry);
         NovelUI.Label(new Rect(x, 150, w, 84),
-            "이 PC의 서버(127.0.0.1:8790), 같은 공유기의 운영 PC 서버, 또는 팀 온라인 서버(aion-ai-proxy)로 이름 없는 플레이 기록을 자동으로 보내요. 다른 인터넷 주소로는 보내지 않아요.",
+            "이 PC의 서버, 같은 공유기의 운영 PC 서버, 온라인 통계 서버 또는 팀 AI 프록시로 이름 없는 플레이 기록을 자동으로 보내요.",
             NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.UpperLeft);
 
         bool upload = analyticsUpload;
@@ -690,12 +696,12 @@ public partial class GameController
         }
 
         string serverBase = AnalyticsServerBase;
-        string status = serverBase == null ? "온라인, 이 PC(127.0.0.1), 같은 공유기 주소(192.168.x.x, 10.x.x.x, 172.16~31.x.x)만 쓸 수 있어요."
+        string status = serverBase == null ? "온라인(" + AnalyticsOnlineEndpoint + "), 이 PC(127.0.0.1), 같은 공유기 주소 또는 팀 AI 프록시 주소를 입력해 주세요."
             : !upload ? "자동 전송이 꺼져 있어요."
             : AnalyticsPcLabel + " · " + (analyticsUploadStatus.Length > 0 ? analyticsUploadStatus : "대기 " + AnalyticsOutbox.events.Count + "건");
         NovelUI.Label(new Rect(x, 488, w, 50), status, NovelUI.Soft, 17, serverBase == null ? NovelUI.DeepPink : NovelUI.Plum, TextAnchor.UpperLeft);
 
-        // Students' phones on the same router open the public totals page (/stats); a loopback address would not reach them.
+        // 휴대폰에서 열 수 있는 온라인·공유기 주소로 공개 통계 QR을 만든다.
         bool reachable = serverBase != null && !serverBase.Contains("://127.") && !serverBase.Contains("://localhost");
         if (reachable)
         {

@@ -3,10 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Networking;
 
-// 다른 체험자 기록 (local demo): after a student gives their own 1~5 맛보기 관심도, the taste result shows how many times
-// the department has been tasted and the other students' average and 4~5점 share, read from the local demo server's
-// public totals (Tools/PlayAnalytics/local-admin.mjs → /api/public-stats). Totals only; the average stays hidden below the
-// server's minimum. Shown only after the student's own answer, so peers do not steer it. Needs the demo upload switch.
+// 다른 체험자 기록은 설정된 시연 서버의 /api/public-stats에서 읽는다.
+// 자동 전송을 켜고 맛보기 관심도에 답하면 해당 학과의 체험 횟수를 보여 준다.
+// 응답이 서버의 공개 기준만큼 모이면 평균과 4~5점 비율도 표시한다.
 public partial class GameController
 {
 
@@ -38,7 +37,7 @@ public partial class GameController
             peerNextFetchAt = now + (peerFailed ? 30 : 15);
             return;
         }
-        string server = AnalyticsServerBase;   // the same server the records go to (this PC or the same router)
+        string server = AnalyticsServerBase;   // 기록을 보내는 서버에서 공개 합계도 읽는다.
         if (now < peerNextFetchAt || server == null) return;
         peerRequest = UnityWebRequest.Get(server + "/api/public-stats");
         peerRequest.timeout = 4;
@@ -52,7 +51,7 @@ public partial class GameController
         }
     }
 
-    /// <summary>The public totals page (/stats) can be opened only while the demo upload sends to a local or same-router server.</summary>
+    /// <summary>자동 전송을 켜고 지원하는 서버 주소를 설정하면 공개 통계 페이지(/stats)를 열 수 있다.</summary>
     bool PeerStatsPageAvailable => analyticsUpload && AnalyticsServerBase != null;
 
     /// <summary>Opens "다른 체험자들은?" (/stats) in the browser: from the lobby, the 맛보기 result and the story ending.</summary>
