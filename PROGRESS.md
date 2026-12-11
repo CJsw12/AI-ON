@@ -8,6 +8,8 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Claude] 2026-12-11 상태 기록 폴더**: `docs/reports/status/`에 main 동기화·남은 워크트리·로컬 WIP 백업 브랜치, Vercel 배포 검증·실시간 통계 진행·권한자 할 일, 열린 항목을 주제별로 모음.
+  - **플레이 방법**: 해당 없음(문서). `docs/reports/status/README.md`부터 읽고, 상태가 바뀌면 해당 파일만 고치며 끝난 항목은 지운다.
 - **[Claude] 2026-12-11 Vercel 실시간 통계 인계 문서**: `docs/plans/Vercel-Live-Stats-Handoff.md`에 다른 Wi-Fi에서도 `/stats`를 실시간으로 보는 Vercel Functions + Upstash Redis 설계·할 일·완료 확인을 정리(미구현). Vercel 권한자가 저장소 연결·비밀값 2개 설정.
 - **[Antigravity] 2026-12-11 전체 코드 효율 감사 및 Phase 1~3 리팩토링**: Orca 4워커(Claude 2·Codex 2) 감사 후 `OnGUI` 캐싱(대사 해시·진로 상담·`EndingBook`·`Story`·`NovelUI`·메뉴)과 `local-admin` 저장 후 메모리 커밋·공개 통계 캐시·Worker 스트리밍 1MiB 제한을 적용.
   - 수어 `KnnClassifier` O(N·k)·`SignVote`/`SignFeatures` 버퍼 재사용, 워치 UDP 세대·상한·기준선 5초 주기, 오디오 캐시·AI 취소·분석/STT 비동기 쓰기, `ImpactLab`/`MicroscopeFocus`/`AiProfessorVoice` LRU/`TutorPhone` HTTP 정비를 반영.
