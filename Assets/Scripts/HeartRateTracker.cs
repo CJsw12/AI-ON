@@ -15,6 +15,7 @@ public sealed class HeartRateTracker
     public const double BaselineMinDurationSeconds = 30.0;
     public const int BaselineMinSamples = 10;
     public const double BaselineWindowSeconds = 300.0;
+    public const double BaselineRefreshIntervalSeconds = 5.0;
     public const int BaselineRingCapacity = 400;
     public const double RecentAverageWindowSeconds = 5.0;
     public const double ElevatedDeltaThreshold = 8.0;
@@ -32,6 +33,7 @@ public sealed class HeartRateTracker
     bool hasFirstValid;
     double firstValidTime;
     bool baselineEstablished;
+    double lastBaselineUpdateTime;
 
     public double Bpm { get; private set; }
     public double Baseline { get; private set; }
@@ -54,6 +56,7 @@ public sealed class HeartRateTracker
         hasFirstValid = false;
         firstValidTime = double.NaN;
         baselineEstablished = false;
+        lastBaselineUpdateTime = double.NaN;
         Bpm = double.NaN;
         Baseline = double.NaN;
         Received = 0;
@@ -185,6 +188,12 @@ public sealed class HeartRateTracker
             }
             Baseline = ComputeMedian(initialCount);
             baselineEstablished = true;
+            lastBaselineUpdateTime = now;
+            return;
+        }
+
+        if (!double.IsNaN(lastBaselineUpdateTime) && now >= lastBaselineUpdateTime && now - lastBaselineUpdateTime < BaselineRefreshIntervalSeconds)
+        {
             return;
         }
 
@@ -192,6 +201,7 @@ public sealed class HeartRateTracker
         if (recentCount >= BaselineMinSamples)
         {
             Baseline = ComputeMedian(recentCount);
+            lastBaselineUpdateTime = now;
         }
     }
 

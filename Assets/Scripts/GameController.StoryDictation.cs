@@ -80,19 +80,6 @@ public partial class GameController
         Destroy(storyRecording);
         storyRecording = null;
         string path = Path.Combine(Application.temporaryCachePath, "story-" + Guid.NewGuid().ToString("N") + ".wav");
-        // Apply bounded gain to quiet recordings without amplifying silence without limit.
-        float peak = .001f;
-        foreach (float value in audio) peak = Mathf.Max(peak, Mathf.Abs(value));
-        float gain = Mathf.Clamp(.85f / peak, 1, 5);
-        using (var writer = new BinaryWriter(File.Create(path)))
-        {
-            writer.Write(Encoding.ASCII.GetBytes("RIFF")); writer.Write(36 + samples * 2);
-            writer.Write(Encoding.ASCII.GetBytes("WAVEfmt ")); writer.Write(16);
-            writer.Write((short)1); writer.Write((short)1); writer.Write(16000); writer.Write(32000);
-            writer.Write((short)2); writer.Write((short)16);
-            writer.Write(Encoding.ASCII.GetBytes("data")); writer.Write(samples * 2);
-            foreach (float value in audio) writer.Write((short)(Mathf.Clamp(value * gain, -1, 1) * 32767));
-        }
         storyMicStatus = "한국어 인식 중 · 모델 첫 실행은 다운로드가 필요합니다.";
         if (speechWorker == null) speechWorker = new LocalSpeechWorker(Path.Combine(Application.dataPath, "../Tools/StorySpeech/transcribe.py"), speechAccurate ? "medium" : "small");
         Story topic = voiceChatOpen ? Stories.All[voiceChatFaculty] : S;
@@ -100,7 +87,59 @@ public partial class GameController
         string hint = topic.Name + ", " + topic.Professors[who].Name + ", " + topic.Professors[who].Description;
         if (!voiceChatOpen && scene >= 1 && scene <= 6) hint += ", " + ChapterName;
         pendingSpeechGeneration = speechGeneration;
-        storyTranscription = speechWorker.Transcribe(path, hint);
+        var worker = speechWorker;
+        storyTranscription = Task.Run(async () =>
+        {
+            WriteSpeechWav(path, audio, samples);
+            return await worker.Transcribe(path, hint).ConfigureAwait(false);
+        });
+    }
+
+    static void WriteSpeechWav(string path, float[] audio, int samples)
+    {
+        // Apply bounded gain to quiet recordings without amplifying silence without limit.
+        float peak = .001f;
+        for (int i = 0; i < audio.Length; i++) peak = Mathf.Max(peak, Mathf.Abs(audio[i]));
+        float gain = Mathf.Clamp(.85f / peak, 1f, 5f);
+        int dataBytes = samples * 2;
+        byte[] wav = new byte[44 + dataBytes];
+        WriteAscii(wav, 0, "RIFF");
+        WriteInt32(wav, 4, 36 + dataBytes);
+        WriteAscii(wav, 8, "WAVEfmt ");
+        WriteInt32(wav, 16, 16);
+        WriteInt16(wav, 20, 1);
+        WriteInt16(wav, 22, 1);
+        WriteInt32(wav, 24, 16000);
+        WriteInt32(wav, 28, 32000);
+        WriteInt16(wav, 32, 2);
+        WriteInt16(wav, 34, 16);
+        WriteAscii(wav, 36, "data");
+        WriteInt32(wav, 40, dataBytes);
+        for (int i = 0; i < samples; i++)
+        {
+            short pcm = (short)(Mathf.Clamp(audio[i] * gain, -1f, 1f) * 32767f);
+            int offset = 44 + i * 2;
+            wav[offset] = (byte)(pcm & 0xff);
+            wav[offset + 1] = (byte)((pcm >> 8) & 0xff);
+        }
+        File.WriteAllBytes(path, wav);
+    }
+
+    static void WriteAscii(byte[] dst, int offset, string s) { for (int i = 0; i < s.Length; i++) dst[offset + i] = (byte)s[i]; }
+    static void WriteInt16(byte[] dst, int offset, short v) { dst[offset] = (byte)(v & 0xff); dst[offset + 1] = (byte)((v >> 8) & 0xff); }
+    static void WriteInt32(byte[] dst, int offset, int v)
+    {
+        dst[offset] = (byte)(v & 0xff);
+        dst[offset + 1] = (byte)((v >> 8) & 0xff);
+        dst[offset + 2] = (byte)((v >> 16) & 0xff);
+        dst[offset + 3] = (byte)((v >> 24) & 0xff);
+    }
+
+    void CycleSpeechMic()
+    {
+        CancelStoryDictation();
+        RefreshSpeechDevices();
+        if (speechDevices.Length > 0) speechMicIndex = (speechMicIndex + 1) % speechDevices.Length;
     }
 
     void PollStoryDictation()
@@ -182,10 +221,7 @@ public partial class GameController
         string name = speechDevices.Length == 0 ? "마이크 없음 · 눌러 새로고침" : speechDevices[speechMicIndex];
         if (name.Length > 30) name = name.Substring(0, 30) + "…";
         if (NovelUI.Button(new Rect(rect.x, rect.y, rect.width * .60f, rect.height), "마이크: " + name, false, 14))
-        {
-            CancelStoryDictation(); RefreshSpeechDevices();
-            if (speechDevices.Length > 0) speechMicIndex = (speechMicIndex + 1) % speechDevices.Length;
-        }
+            CycleSpeechMic();
         float x = rect.x + rect.width * .62f;
         NovelUI.Fill(new Rect(x, rect.y + 10, 70, 10), NovelUI.Blush, 4);
         NovelUI.Fill(new Rect(x, rect.y + 10, 70 * Mathf.Clamp01(speechLevel * 10), 10), NovelUI.Mint, 4);
@@ -225,10 +261,7 @@ public partial class GameController
         if (speechDevices == null) RefreshSpeechDevices();
         string device = speechDevices.Length == 0 ? "마이크 없음 · 새로고침" : speechDevices[speechMicIndex];
         if (NovelUI.Button(new Rect(34, 400, 414, 38), device, false, 13))
-        {
-            CancelStoryDictation(); RefreshSpeechDevices();
-            if (speechDevices.Length > 0) speechMicIndex = (speechMicIndex + 1) % speechDevices.Length;
-        }
+            CycleSpeechMic();
         NovelUI.Label(new Rect(34, 447, 90, 30), "감도", NovelUI.Soft, 16, NovelUI.Plum);
         speechThreshold = GUI.HorizontalSlider(new Rect(130, 457, 295, 18), speechThreshold, .03f, .004f);
         if (NovelUI.Button(new Rect(34, 488, 414, 34), speechAccurate ? "인식 모델: 정확도 우선 (medium)" : "인식 모델: 속도 우선 (small)", false, 14))

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 
 public partial class GameController
@@ -81,7 +82,16 @@ public partial class GameController
     readonly HashSet<string> analyticsUploadIds = new HashSet<string>();
     double analyticsNextUploadAt;
     string analyticsUploadStatus = "";
-    bool analyticsUpload => analyticsConsent && PlayerPrefs.GetInt(AnalyticsUploadKey, 0) == 1;
+    bool analyticsUploadCached, analyticsUploadLoaded;
+    bool analyticsUpload
+    {
+        get
+        {
+            if (!analyticsConsent) return false;
+            if (!analyticsUploadLoaded) { analyticsUploadLoaded = true; analyticsUploadCached = PlayerPrefs.GetInt(AnalyticsUploadKey, 0) == 1; }
+            return analyticsUploadCached;
+        }
+    }
 
     PlayMetricBatch AnalyticsOutbox
     {
@@ -192,11 +202,22 @@ public partial class GameController
     }
 
     PlayMetricBatch analyticsPending;
+    readonly object analyticsFileLock = new object();
+    Task<bool> analyticsSaveTask;
+    List<PlayMetric> analyticsInFlight;
     double analyticsSaveAt, analyticsNextHeartAt;
     bool analyticsSaveFailed;
     static string AnalyticsFolder => Path.Combine(Application.persistentDataPath, "PlayAnalytics");
     bool analyticsSettingsOpen, analyticsShareHeart;
-    bool analyticsConsent => PlayerPrefs.GetInt(AnalyticsConsentKey, 0) == 1;
+    bool analyticsConsentCached, analyticsConsentLoaded;
+    bool analyticsConsent
+    {
+        get
+        {
+            if (!analyticsConsentLoaded) { analyticsConsentLoaded = true; analyticsConsentCached = PlayerPrefs.GetInt(AnalyticsConsentKey, 0) == 1; }
+            return analyticsConsentCached;
+        }
+    }
     bool analyticsHeartConsent => analyticsConsent && analyticsShareHeart;
     AnalyticsAttempt analyticsStory, analyticsTaste, analyticsMini, analyticsSign, analyticsGaze, analyticsStar;
     MiniGame analyticsObservedMini;
@@ -228,32 +249,94 @@ public partial class GameController
         });
     }
 
-    void SavePendingMetrics()
+    void PollAnalyticsSave()
     {
-        if (!analyticsConsent || analyticsPending == null || analyticsPending.events.Count == 0) return;
-        try
+        if (analyticsSaveTask == null || !analyticsSaveTask.IsCompleted) return;
+        bool ok = !analyticsSaveTask.IsFaulted && !analyticsSaveTask.IsCanceled && analyticsSaveTask.Result;
+        analyticsSaveTask = null;
+        var batch = analyticsInFlight;
+        analyticsInFlight = null;
+        if (batch == null) return;
+        if (ok) CommitAnalyticsSaved(batch);
+        else RollbackAnalyticsSaved(batch);
+    }
+
+    void CommitAnalyticsSaved(List<PlayMetric> batch)
+    {
+        if (analyticsUpload)
         {
-            Directory.CreateDirectory(AnalyticsFolder);
-            string month = DateTime.UtcNow.AddHours(9).ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
-            var lines = new StringBuilder();
-            // Separate a previous interrupted write from the first complete line of this batch.
-            lines.Append('\n');
-            foreach (var metric in analyticsPending.events) lines.Append(JsonUtility.ToJson(metric)).Append('\n');
-            File.AppendAllText(Path.Combine(AnalyticsFolder, "play-" + month + ".jsonl"), lines.ToString(), AnalyticsEncoding);
-            if (analyticsUpload)
-            {
-                // Saved locally first; the same records (same IDs) then wait for the local demo server.
-                var outbox = AnalyticsOutbox.events;
-                outbox.AddRange(analyticsPending.events);
-                if (outbox.Count > AnalyticsOutboxLimit) outbox.RemoveRange(0, outbox.Count - AnalyticsOutboxLimit);
-                SaveAnalyticsOutbox();
-            }
-            analyticsPending.events.Clear();
-            PlayerPrefs.DeleteKey(AnalyticsQueueKey);
-            analyticsSaveFailed = false;
+            // Saved locally first; the same records (same IDs) then wait for the local demo server.
+            var outbox = AnalyticsOutbox.events;
+            outbox.AddRange(batch);
+            if (outbox.Count > AnalyticsOutboxLimit) outbox.RemoveRange(0, outbox.Count - AnalyticsOutboxLimit);
+            SaveAnalyticsOutbox();
         }
-        catch (IOException) { analyticsSaveFailed = true; }
-        catch (UnauthorizedAccessException) { analyticsSaveFailed = true; }
+        if (PendingMetrics.events.Count == 0) PlayerPrefs.DeleteKey(AnalyticsQueueKey);
+        analyticsSaveFailed = false;
+    }
+
+    void RollbackAnalyticsSaved(List<PlayMetric> batch)
+    {
+        var events = PendingMetrics.events;
+        batch.AddRange(events);
+        if (batch.Count > 480) batch.RemoveRange(0, batch.Count - 480);
+        events.Clear();
+        events.AddRange(batch);
+        analyticsSaveFailed = true;
+    }
+
+    void SavePendingMetrics(bool sync = false)
+    {
+        PollAnalyticsSave();
+        if (analyticsSaveTask != null)
+        {
+            if (!sync) return;
+            analyticsSaveTask.GetAwaiter().GetResult();
+            PollAnalyticsSave();
+        }
+        if (!analyticsConsent || analyticsPending == null || analyticsPending.events.Count == 0) return;
+        string folder = AnalyticsFolder;
+        string month = DateTime.UtcNow.AddHours(9).ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+        string filePath = Path.Combine(folder, "play-" + month + ".jsonl");
+        var batch = new List<PlayMetric>(analyticsPending.events);
+        analyticsPending.events.Clear();
+        var lines = new StringBuilder();
+        // Separate a previous interrupted write from the first complete line of this batch.
+        lines.Append('\n');
+        foreach (var metric in batch) lines.Append(JsonUtility.ToJson(metric)).Append('\n');
+        string text = lines.ToString();
+
+        if (sync)
+        {
+            try
+            {
+                lock (analyticsFileLock)
+                {
+                    Directory.CreateDirectory(folder);
+                    File.AppendAllText(filePath, text, AnalyticsEncoding);
+                }
+                CommitAnalyticsSaved(batch);
+            }
+            catch (IOException) { RollbackAnalyticsSaved(batch); }
+            catch (UnauthorizedAccessException) { RollbackAnalyticsSaved(batch); }
+            return;
+        }
+
+        analyticsInFlight = batch;
+        analyticsSaveTask = Task.Run(() =>
+        {
+            try
+            {
+                lock (analyticsFileLock)
+                {
+                    Directory.CreateDirectory(folder);
+                    File.AppendAllText(filePath, text, AnalyticsEncoding);
+                }
+                return true;
+            }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+        });
     }
 
     void OpenAnalyticsFolder()
@@ -262,7 +345,7 @@ public partial class GameController
         {
             FlushAnalyticsHeart();
             _ = PendingMetrics;
-            SavePendingMetrics();
+            SavePendingMetrics(true);
         }
         try
         {
@@ -389,6 +472,7 @@ public partial class GameController
 
     void TickAnalytics()
     {
+        PollAnalyticsSave();
         FlushTasteRating(false);
         if (!analyticsConsent) return;
         ObserveAnalyticsMini();
@@ -477,7 +561,7 @@ public partial class GameController
         FinishPlayMetric(ref analyticsTaste, "abandon");
         FlushAnalyticsHeart();
         analyticsObservedMini = null;
-        SavePendingMetrics();
+        SavePendingMetrics(true);
     }
 
     void DrawAnalyticsSettings(Rect card)
@@ -491,7 +575,9 @@ public partial class GameController
         if (NovelUI.Button(new Rect(card.x + 44, 275, card.width - 88, 52),
             consent ? "플레이 통계 기록 끄기" : "플레이 통계 기록에 동의", consent, 20))
         {
-            PlayerPrefs.SetInt(AnalyticsConsentKey, consent ? 0 : 1);
+            analyticsConsentLoaded = true;
+            analyticsConsentCached = !consent;
+            PlayerPrefs.SetInt(AnalyticsConsentKey, analyticsConsentCached ? 1 : 0);
             if (consent)
             {
                 analyticsShareHeart = false;
@@ -500,6 +586,8 @@ public partial class GameController
                 analyticsStory = analyticsTaste = analyticsMini = analyticsSign = analyticsGaze = analyticsStar = null;
                 analyticsObservedMini = null;
                 analyticsHeartCount = analyticsHeartSum = 0;
+                analyticsUploadLoaded = true;
+                analyticsUploadCached = false;
                 PlayerPrefs.SetInt(AnalyticsUploadKey, 0);
                 ClearAnalyticsUpload();
             }
@@ -521,7 +609,7 @@ public partial class GameController
             {
                 PendingMetrics.events.RemoveAll(metric => metric.kind == "heart");
                 analyticsHeartCount = analyticsHeartSum = 0;
-                SavePendingMetrics();
+                SavePendingMetrics(true);
             }
             PlayerPrefs.Save();
         }
@@ -576,7 +664,9 @@ public partial class GameController
         bool upload = analyticsUpload;
         if (NovelUI.Button(new Rect(x, 238, w, 50), upload ? "자동 전송 끄기" : "자동 전송 켜기", upload, 20))
         {
-            PlayerPrefs.SetInt(AnalyticsUploadKey, upload ? 0 : 1);
+            analyticsUploadLoaded = true;
+            analyticsUploadCached = !upload;
+            PlayerPrefs.SetInt(AnalyticsUploadKey, analyticsUploadCached ? 1 : 0);
             if (upload) ClearAnalyticsUpload();
             else { analyticsNextUploadAt = 0; analyticsUploadStatus = "전송을 켰어요"; }
             PlayerPrefs.Save();

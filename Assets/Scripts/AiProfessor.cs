@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -36,6 +37,9 @@ public static class AiProfessor
 #endif
 
     internal static readonly HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(40) };
+    static readonly string[] EnvKeyNames = { "GEMINI_API_KEY", "FACTCHAT_API_KEY" };
+    static string cachedEnvKey, cachedSavedKey;
+    static bool envKeyLoaded, savedKeyLoaded;
     static bool sendEffort = true;   // Dropped for the session if the gateway rejects reasoning_effort.
 
     // AI mode can run: the player's own key, or the relay server.
@@ -47,17 +51,41 @@ public static class AiProfessor
     {
         get
         {
-            foreach (string name in new[] { "GEMINI_API_KEY", "FACTCHAT_API_KEY" })
+            if (!envKeyLoaded)
             {
-                string env = Environment.GetEnvironmentVariable(name);
-                if (!string.IsNullOrWhiteSpace(env)) return env.Trim();
+                envKeyLoaded = true;
+                cachedEnvKey = "";
+                foreach (string name in EnvKeyNames)
+                {
+                    string env = Environment.GetEnvironmentVariable(name);
+                    if (!string.IsNullOrWhiteSpace(env)) { cachedEnvKey = env.Trim(); break; }
+                }
             }
-            return PlayerPrefs.GetString(KeyPref, "");
+            if (cachedEnvKey != "") return cachedEnvKey;
+            if (!savedKeyLoaded)
+            {
+                savedKeyLoaded = true;
+                cachedSavedKey = PlayerPrefs.GetString(KeyPref, "");
+            }
+            return cachedSavedKey;
         }
     }
 
-    public static void SaveKey(string key) { PlayerPrefs.SetString(KeyPref, key.Trim()); PlayerPrefs.Save(); }
-    public static void ForgetKey() { PlayerPrefs.DeleteKey(KeyPref); PlayerPrefs.Save(); }
+    public static void SaveKey(string key)
+    {
+        string trimmed = key.Trim();
+        cachedSavedKey = trimmed;
+        savedKeyLoaded = true;
+        PlayerPrefs.SetString(KeyPref, trimmed);
+        PlayerPrefs.Save();
+    }
+    public static void ForgetKey()
+    {
+        cachedSavedKey = "";
+        savedKeyLoaded = true;
+        PlayerPrefs.DeleteKey(KeyPref);
+        PlayerPrefs.Save();
+    }
 
     // What a finished request hands back. Error is set instead of Text when the call failed.
     public class Result
@@ -66,7 +94,7 @@ public static class AiProfessor
     }
 
     // Sends one system prompt and one player message; never throws, the failure is in Result.Error.
-    public static async Task<Result> Ask(string system, string user)
+    public static async Task<Result> Ask(string system, string user, CancellationToken cancellationToken = default)
     {
         string key = OwnKey;
         try
@@ -74,43 +102,46 @@ public static class AiProfessor
             if (key == "")
             {
                 if (ProxyEndpoint == "") return new Result { Error = "API 키가 없어요" };
-                return await Send(ProxyEndpoint, null, "{\"system\":" + Json(system) + ",\"user\":" + Json(user) + "}").ConfigureAwait(false);
+                return await Send(ProxyEndpoint, null, "{\"system\":" + Json(system) + ",\"user\":" + Json(user) + "}", cancellationToken).ConfigureAwait(false);
             }
             bool gemini = IsGemini(key);
             // Gemini's flash-lite answers without thinking by default, so it gets no reasoning_effort.
-            Result result = await Send(key, system, user, sendEffort && !gemini).ConfigureAwait(false);
+            Result result = await Send(key, system, user, sendEffort && !gemini, cancellationToken).ConfigureAwait(false);
             // Some gateways refuse reasoning_effort; try once more without it.
             if (result.Error != null && sendEffort && !gemini && result.Error.Contains("reasoning"))
             {
                 sendEffort = false;
-                result = await Send(key, system, user, false).ConfigureAwait(false);
+                result = await Send(key, system, user, false, cancellationToken).ConfigureAwait(false);
             }
             return result;
         }
-        catch (TaskCanceledException) { return new Result { Error = "응답 시간 초과 (504). 오프라인 선택지로 진행해 주세요" }; }
+        catch (OperationCanceledException)
+        {
+            return new Result { Error = cancellationToken.IsCancellationRequested ? "요청이 취소되었어요" : "응답 시간 초과 (504). 오프라인 선택지로 진행해 주세요" };
+        }
         catch (System.Net.Http.HttpRequestException) { return new Result { Error = "네트워크 단절: 오프라인 선택지로 진행해 주세요" }; }
         catch (Exception e) { return new Result { Error = "연결 실패: " + e.Message }; }
     }
 
     // A direct call with the player's own key.
-    static Task<Result> Send(string key, string system, string user, bool effort)
+    static Task<Result> Send(string key, string system, string user, bool effort, CancellationToken cancellationToken)
     {
         bool gemini = IsGemini(key);
         string body = "{\"model\":" + Json(gemini ? GeminiModel : GatewayModel) +
             ",\"messages\":[{\"role\":\"system\",\"content\":" + Json(system) + "},{\"role\":\"user\",\"content\":" + Json(user) + "}]" +
             ",\"max_completion_tokens\":1200" + (effort ? ",\"reasoning_effort\":\"minimal\"" : "") + "}";
-        return Send(gemini ? GeminiEndpoint : GatewayEndpoint, key, body);
+        return Send(gemini ? GeminiEndpoint : GatewayEndpoint, key, body, cancellationToken);
     }
 
     // Posts a JSON body; `key` null means the relay, which takes the client header instead of a key.
-    static async Task<Result> Send(string endpoint, string key, string body)
+    static async Task<Result> Send(string endpoint, string key, string body, CancellationToken cancellationToken)
     {
         using (var request = new HttpRequestMessage(HttpMethod.Post, endpoint))
         {
             if (key != null) request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
             else request.Headers.TryAddWithoutValidation("X-AION-Client", ProxyClient);
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
-            using (HttpResponseMessage response = await client.SendAsync(request).ConfigureAwait(false))
+            using (HttpResponseMessage response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false))
             {
                 string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode)

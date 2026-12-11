@@ -18,6 +18,7 @@ public partial class GameController
     bool aiShowOptions, aiAsking;
     int aiHintsUsed, aiMin, aiMax;
     Task<AiProfessor.Result> aiPending;
+    CancellationTokenSource aiCancellation;
     string aiPendingSlot;
     bool aiPendingHint;
     string aiAnswer = "";        // The free answer being graded.
@@ -47,6 +48,7 @@ public partial class GameController
     void AiReset()
     {
         AiVoiceCancel();
+        CancelAiRequest();
         CancelStoryDictation();
         aiRun++;
         aiPending = null;
@@ -64,6 +66,7 @@ public partial class GameController
         string key = AiSlotKey;
         if (aiSlot == key) return;
         AiVoiceCancel();
+        CancelAiRequest();
         CancelStoryDictation();
         aiSlot = key;
         aiPending = null;   // a request from the previous question must not keep this one waiting
@@ -90,6 +93,7 @@ public partial class GameController
         if (aiPending == null || !aiPending.IsCompleted) return;
         AiProfessor.Result result = aiPending.IsFaulted || aiPending.IsCanceled ? new AiProfessor.Result { Error = "연결 실패" } : aiPending.Result;
         aiPending = null;
+        CancelAiRequest();
         if (aiPendingSlot != AiSlotKey || showResult || miniGame != null || !AtChoice) return;
         if (result.Error != null)
         {
@@ -185,10 +189,18 @@ public partial class GameController
         return backlog.GetRange(backlog.Count - count, count);
     }
 
+    void CancelAiRequest()
+    {
+        aiCancellation?.Cancel();
+        aiCancellation?.Dispose();
+        aiCancellation = null;
+    }
+
     // "이전" during a request: the reply would otherwise replace the line being re-read. Drop it and refund a hint.
     void AiCancelPending()
     {
         AiVoiceCancel();
+        CancelAiRequest();
         if (aiPending == null) return;
         aiPending = null;
         if (aiPendingHint) aiHintsUsed = Mathf.Max(0, aiHintsUsed - 1);
@@ -197,11 +209,13 @@ public partial class GameController
     void AiSend(string system, string user, bool hint)
     {
         CancelStoryDictation();
+        CancelAiRequest();
+        aiCancellation = new CancellationTokenSource();
         aiError = null;
         aiErrorScroll = Vector2.zero;
         aiPendingSlot = AiSlotKey;
         aiPendingHint = hint;
-        aiPending = AiProfessor.Ask(system, user);
+        aiPending = AiProfessor.Ask(system, user, aiCancellation.Token);
     }
 
     // Called from Choices(). Returns true when it drew the whole choice area (a free-answer slot).

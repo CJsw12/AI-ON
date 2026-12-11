@@ -691,7 +691,7 @@ public partial class GameController
                     px[y * n + x] = new Color(1f, 1f, 1f, a);
                 }
             matchVignette.SetPixels(px);
-            matchVignette.Apply();
+            matchVignette.Apply(false, true);
         }
         GUI.color = new Color(.42f, .06f, .2f, .62f * strength);
         GUI.DrawTexture(NovelUI.Window, matchVignette, ScaleMode.StretchToFill);
@@ -714,11 +714,17 @@ public partial class GameController
                     px[y * n + x] = new Color(1f, 1f, 1f, Mathf.Exp(-(dx * dx + dy * dy) * 3.2f) * Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy)));
                 }
             matchBlush.SetPixels(px);
-            matchBlush.Apply();
+            matchBlush.Apply(false, true);
         }
         GUI.color = new Color(1f, .28f, .4f, .55f * strength);
         GUI.DrawTexture(r, matchBlush, ScaleMode.StretchToFill);
         GUI.color = Color.white;
+    }
+
+    void DisposeEyeMatchTextures()
+    {
+        if (matchVignette != null) { Destroy(matchVignette); matchVignette = null; }
+        if (matchBlush != null) { Destroy(matchBlush); matchBlush = null; }
     }
 
     /// <summary>A heartbeat curve: a strong thump and a softer second one, 0..1.</summary>

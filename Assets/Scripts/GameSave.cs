@@ -15,8 +15,8 @@ public static class GameSave
         public int Faculty, Scene, Stage, Line, Professor, Affection, Questions, Teamwork, Interest, Solo;
         public bool Experienced, ShowResult;
         public string ResultLine = "";
-        public string ResultKey;
-        public int WrongPick = -1;   // Beginner quiz option already ruled out; absent in older saves.   // Which reply resultLine is, for skip mode; absent in older saves.
+        public string ResultKey;     // Which reply resultLine is, for skip mode; absent in older saves.
+        public int WrongPick = -1;   // Beginner quiz option already ruled out; absent in older saves.
         public bool AiMode;          // Played in AI mode; absent (false) in older saves.
         public string Hint;          // The AI hint on screen; absent in older saves.
         public int HintsUsed;        // AI questions already asked at this quiz; absent (0) in older saves.
@@ -60,6 +60,7 @@ public static class GameSave
             if (f.Length > 21 && float.TryParse(f[21], NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedSeconds) &&
                 !float.IsNaN(parsedSeconds) && !float.IsInfinity(parsedSeconds))
                 eyeContactSeconds = Math.Max(0f, parsedSeconds);
+            int rawGazeEvents = f.Length > 24 ? int.Parse(f[24]) : 0;
             Data d = new Data
             {
                 SavedAt = new DateTime(long.Parse(f[1])),
@@ -75,10 +76,10 @@ public static class GameSave
                 EyeContactCount = eyeContactCount, EyeContactSeconds = eyeContactSeconds,
                 EyeContactTrackingEnabled = f.Length > 22 && f[22] == "1",
                 LookAwayTriggered = f.Length > 23 && f[23] == "1",
-                GazeEvents = f.Length > 24 ? Math.Max(0, int.Parse(f[24])) : 0,
+                GazeEvents = Math.Max(0, rawGazeEvents),
                 // Reuse a spare event bit so older versions can still read this save's unchanged 25 fields.
-                GeneralEducationCompleted = GeneralEducation.CompletedOnLoad(f.Length > 24, f.Length > 24 && (int.Parse(f[24]) & 4) != 0),
-                SignEducationCompleted = GeneralEducation.CompletedOnLoad(f.Length > 24, f.Length > 24 && (int.Parse(f[24]) & 8) != 0)
+                GeneralEducationCompleted = GeneralEducation.CompletedOnLoad(f.Length > 24, (rawGazeEvents & 4) != 0),
+                SignEducationCompleted = GeneralEducation.CompletedOnLoad(f.Length > 24, (rawGazeEvents & 8) != 0)
             };
             bool valid = d.Faculty >= 0 && d.Faculty < Stories.All.Length && d.Scene >= 1 && d.Scene <= 6 && (d.Stage == 0 || d.Stage == 1) && d.Line >= 0 && (d.Professor == 0 || d.Professor == 1);
             return valid ? d : null;

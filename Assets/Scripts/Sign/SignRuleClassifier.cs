@@ -14,16 +14,20 @@ public static class SignRuleClassifier
     private enum FingerState { Extended, Bent, InBetween }
     private enum HandDirection { Up, Down, Side }
 
-    public static string Classify(float[] features)
+    private static bool IsValid(float[] features)
     {
         if (features == null || features.Length != SignFeatures.FeatureCount)
-            return null;
-
+            return false;
         foreach (float feature in features)
-        {
             if (float.IsNaN(feature) || float.IsInfinity(feature))
-                return null;
-        }
+                return false;
+        return true;
+    }
+
+    public static string Classify(float[] features)
+    {
+        if (!IsValid(features))
+            return null;
 
         FingerState thumb = State(features, 0);
         FingerState index = State(features, 1);
@@ -91,18 +95,14 @@ public static class SignRuleClassifier
     public static bool MatchesTarget(float[] features, string target, bool lenient)
     {
         if (!lenient) return target != null && Classify(features) == target;
-        if (features == null || features.Length != SignFeatures.FeatureCount || target == null) return false;
-        foreach (float value in features) if (float.IsNaN(value) || float.IsInfinity(value)) return false;
-        bool te = Extended(features, 0), ie = Extended(features, 1), me = Extended(features, 2), re = Extended(features, 3), pe = Extended(features, 4);
-        bool ib = Bent(features, 1), mb = Bent(features, 2), rb = Bent(features, 3), pb = Bent(features, 4);
-        HandDirection direction = Direction(features);
+        if (target == null || !IsValid(features)) return false;
         switch (target)
         {
-            case "ㅂ": return ie && me && re && pe && State(features, 0) != FingerState.Extended && direction == HandDirection.Up;
-            case "ㅇ": return me && re && pe && State(features, 1) != FingerState.Extended && direction == HandDirection.Up && TipGap(features, 4, 8) < 0.35;
-            case "ㅎ": return te && ib && mb && rb && pb && features[9] < features[5];
-            case "ㄹ": return ie && me && re && pb && direction == HandDirection.Side && IndexMiddleGapDegrees(features) < SignVote.LenientRDegrees;
-            case "ㅅ": return ie && me && rb && pb && direction == HandDirection.Down && ThumbSpreadDegrees(features) < SignVote.LenientSDegrees;
+            case "ㅂ": return Extended(features, 1) && Extended(features, 2) && Extended(features, 3) && Extended(features, 4) && State(features, 0) != FingerState.Extended && Direction(features) == HandDirection.Up;
+            case "ㅇ": return Extended(features, 2) && Extended(features, 3) && Extended(features, 4) && State(features, 1) != FingerState.Extended && Direction(features) == HandDirection.Up && TipGap(features, 4, 8) < 0.35;
+            case "ㅎ": return Extended(features, 0) && Bent(features, 1) && Bent(features, 2) && Bent(features, 3) && Bent(features, 4) && features[9] < features[5];
+            case "ㄹ": return Extended(features, 1) && Extended(features, 2) && Extended(features, 3) && Bent(features, 4) && Direction(features) == HandDirection.Side && IndexMiddleGapDegrees(features) < SignVote.LenientRDegrees;
+            case "ㅅ": return Extended(features, 1) && Extended(features, 2) && Bent(features, 3) && Bent(features, 4) && Direction(features) == HandDirection.Down && ThumbSpreadDegrees(features) < SignVote.LenientSDegrees;
             default: return false;
         }
     }
@@ -126,10 +126,7 @@ public static class SignRuleClassifier
 
     private static FingerState State(float[] features, int finger)
     {
-        int start = 42 + 3 * finger;
-        double degrees = features[start] * RadiansToDegrees +
-                         features[start + 1] * RadiansToDegrees +
-                         features[start + 2] * RadiansToDegrees;
+        double degrees = FingerDegrees(features, finger);
         if (degrees >= ExtendedDegrees)
             return FingerState.Extended;
         if (degrees <= BentDegrees)

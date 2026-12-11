@@ -8,14 +8,17 @@ using UnityEngine;
 public static class ReadLog
 {
     const string Key = "AION.Read";
+    static readonly SHA256 Sha = SHA256.Create();
     static HashSet<string> read;
 
     // Keep position and content together: rewritten lines must be read again.
     public static string ContentKey(string position, string text)
     {
         if (position == null) return null;
-        using (var hash = SHA256.Create())
-            return position + "/" + System.Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(text)));
+        byte[] bytes = Encoding.UTF8.GetBytes(text ?? "");
+        byte[] hashed;
+        lock (Sha) hashed = Sha.ComputeHash(bytes);
+        return position + "/" + System.Convert.ToBase64String(hashed);
     }
 
     static HashSet<string> Read

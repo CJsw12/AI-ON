@@ -114,14 +114,15 @@ public abstract class MiniGame
     readonly System.Collections.Generic.List<Floater> floaters = new System.Collections.Generic.List<Floater>();
     float shakeAt = -10, doneAt = -1;
 
+    static readonly Color[] BurstColors = { NovelUI.Pink, NovelUI.Lemon, NovelUI.Mint, NovelUI.Sky, Color.white };
+
     protected void Burst(Vector2 at, int count = 24)
     {
         if (!GameSettings.Effects) return;
-        Color[] colors = { NovelUI.Pink, NovelUI.Lemon, NovelUI.Mint, NovelUI.Sky, Color.white };
         for (int i = 0; i < count; i++)
         {
             float angle = Random.Range(0, Mathf.PI * 2), speed = Random.Range(120f, 420f);
-            sparks.Add(new Spark { At = at, Velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) - .6f) * speed, Color = colors[i % colors.Length], Born = Now });
+            sparks.Add(new Spark { At = at, Velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) - .6f) * speed, Color = BurstColors[i % BurstColors.Length], Born = Now });
         }
     }
     protected void Popup(string text, Vector2 at, Color color) => floaters.Add(new Floater { Text = text, At = at, Color = color, Born = Now });
@@ -170,9 +171,10 @@ public abstract class MiniGame
 
     void DrawEffects()
     {
+        if (sparks.Count == 0 && floaters.Count == 0) return;
         float now = Now;
-        sparks.RemoveAll(s => now - s.Born > 1.1f);
-        floaters.RemoveAll(f => now - f.Born > 1f);
+        for (int i = sparks.Count - 1; i >= 0; i--) if (now - sparks[i].Born > 1.1f) sparks.RemoveAt(i);
+        for (int i = floaters.Count - 1; i >= 0; i--) if (now - floaters[i].Born > 1f) floaters.RemoveAt(i);
         foreach (var s in sparks)
         {
             float t = now - s.Born;

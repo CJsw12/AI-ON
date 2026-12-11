@@ -84,3 +84,25 @@ test("without an admin password the admin routes stay closed", async () => {
   const response = await call(memoryStore(), "/analytics/login", {}, { ANALYTICS_INGEST_KEY: "k" });
   assert.equal(response.status, 503);
 });
+
+test("streaming body larger than 1 MiB without Content-Length is rejected early", async () => {
+  const store = memoryStore();
+  let chunksPulled = 0;
+  const chunk = new Uint8Array(256 * 1024).fill(0x20);
+  const stream = new ReadableStream({
+    pull(controller) {
+      chunksPulled++;
+      if (chunksPulled > 10) { controller.close(); return; }
+      controller.enqueue(chunk);
+    }
+  });
+  const req = new Request("https://relay.example/analytics/api/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-AION-Key": env.ANALYTICS_INGEST_KEY },
+    body: stream,
+    duplex: "half"
+  });
+  const res = await handleAnalytics(req, env, store, DASHBOARD);
+  assert.equal(res.status, 400);
+  assert.ok(chunksPulled <= 6, "expected stream cancellation before pulling all chunks, got " + chunksPulled);
+});

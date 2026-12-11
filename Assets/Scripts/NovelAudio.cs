@@ -12,7 +12,8 @@ public class NovelAudio : MonoBehaviour
     string current;
     Coroutine transition, speaking;
     AudioClip transientVoice;
-    readonly List<AudioClip> leveledVoice = new List<AudioClip>();
+    readonly Dictionary<int, AudioClip> leveledCache = new Dictionary<int, AudioClip>();
+    readonly List<AudioClip> ownedLeveledClips = new List<AudioClip>();
     float fade;   // 0..1 crossfade between moods, multiplied by the music volume setting.
     readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
 
@@ -52,17 +53,22 @@ public class NovelAudio : MonoBehaviour
         voice.Stop();
         ReleaseTransientVoice();
     }
-    // Runtime TTS clips belong to this player, unlike Resources clips.
+    // Runtime TTS clips belong to this player, unlike Resources clips, and are already leveled on decode.
     public void SpeakTransient(AudioClip clip)
     {
-        Speak(new List<AudioClip> { clip });
-        transientVoice = clip;
-        if (!Speaking) ReleaseTransientVoice();
+        StopVoice();
+        if (clip != null && GameSettings.Voice > 0)
+        {
+            transientVoice = clip;
+            speaking = StartCoroutine(SpeakAll(new List<AudioClip> { clip }));
+        }
+        else if (clip != null)
+        {
+            Destroy(clip);
+        }
     }
     void ReleaseTransientVoice()
     {
-        foreach (var clip in leveledVoice) { if (voice.clip == clip) voice.clip = null; Destroy(clip); }
-        leveledVoice.Clear();
         if (transientVoice == null) return;
         if (voice.clip == transientVoice) voice.clip = null;
         Destroy(transientVoice);
@@ -71,23 +77,37 @@ public class NovelAudio : MonoBehaviour
     AudioClip LevelVoice(AudioClip clip)
     {
         if (clip == null || clip.samples < 1) return clip;
+        int id = clip.GetInstanceID();
+        if (leveledCache.TryGetValue(id, out AudioClip cached)) return cached != null ? cached : clip;
         var data = new float[clip.samples * clip.channels];
         if (!clip.GetData(data, 0)) return clip;
         double squares = 0;
         float peak = 0;
         foreach (float sample in data) { squares += sample * sample; peak = Mathf.Max(peak, Mathf.Abs(sample)); }
-        if (peak < .00001f) return clip;
+        if (peak < .00001f) { leveledCache[id] = clip; return clip; }
         double rms = System.Math.Sqrt(squares / data.Length);
         // Only a modest lift for quiet speech, with headroom for decoded OGG peaks.
         float gain = Mathf.Min(1.5f, Mathf.Max(1f, (float)(.1122 / rms)), .89125f / peak);
-        if (Mathf.Abs(gain - 1) < .02f) return clip;
+        if (Mathf.Abs(gain - 1) < .02f) { leveledCache[id] = clip; return clip; }
         for (int i = 0; i < data.Length; i++) data[i] *= gain;
         var adjusted = AudioClip.Create("Leveled professor voice", clip.samples, clip.channels, clip.frequency, false);
         adjusted.SetData(data, 0);
-        leveledVoice.Add(adjusted);
+        leveledCache[id] = adjusted;
+        ownedLeveledClips.Add(adjusted);
         return adjusted;
     }
-    void OnDestroy() { ReleaseTransientVoice(); }
+    void OnDestroy()
+    {
+        ReleaseTransientVoice();
+        foreach (var clip in ownedLeveledClips)
+        {
+            if (clip == null) continue;
+            if (voice != null && voice.clip == clip) voice.clip = null;
+            Destroy(clip);
+        }
+        ownedLeveledClips.Clear();
+        leveledCache.Clear();
+    }
     IEnumerator SpeakAll(List<AudioClip> lines)
     {
         for (int i = 0; i < lines.Count; i++)

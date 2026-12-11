@@ -112,6 +112,9 @@ public class ImpactLab : MiniGame
     PhysicsBrakeOutcome brakeOutcome;
     readonly float[] forceHistory = new float[120];
     int forceHistoryCount;
+    string cachedBrakeSpec = "", cachedBrakeTelem = "";
+    float cachedBrakeTelemAt = -1f;
+    State cachedBrakeTelemState;
     float BrakeOverloadGrace => experienced ? 0.15f : 0.22f;
 
     // Mode 2 (Energy Launch) state
@@ -179,6 +182,9 @@ public class ImpactLab : MiniGame
             brakeSampleTimer = 0f;
             forceHistoryCount = 0;
             brakeOutcome = PhysicsBrakeOutcome.Running;
+            cachedBrakeSpec = "질량 " + r.Mass.ToString("0.#") + " kg  ·  정지선 " + r.StopDistance.ToString("0.#") + " m  ·  허용 힘 " + r.SafeForce.ToString("0.#") + " N";
+            cachedBrakeTelem = "";
+            cachedBrakeTelemAt = -1f;
             state = State.Active;
         }
         else if (variant == 2)
@@ -220,35 +226,66 @@ public class ImpactLab : MiniGame
         state = State.Completed;
         Done = true;
         Delta = passed == 3 ? 2 : passed > 0 ? 1 : 0;
-        Summary = variant == 1
-            ? "세 번의 렌즈 제동 실험 중 " + passed + "번 안전하게 멈췄어요"
-            : variant == 2
-                ? "세 번의 축제 에너지 시연 중 " + passed + "번 성공했어요"
-                : "세 번의 카트 실험 중 " + passed + "번 안전하게 멈췄어요";
+        Summary = GetCompletedSummary();
+        if (Delta == 0) ApplyFailureExplanation();
+    }
 
-        if (Delta == 0)
+    string GetModeTag() => variant == 1 ? "OPTICS BRAKE · F-t 제어"
+        : variant == 2 ? "FESTIVAL LAUNCH · 에너지 시연"
+        : "IMPACT LAB · 쿠션 설계";
+
+    string GetCompletedSummary() => variant == 1
+        ? "세 번의 렌즈 제동 실험 중 " + passed + "번 안전하게 멈췄어요"
+        : variant == 2
+            ? "세 번의 축제 에너지 시연 중 " + passed + "번 성공했어요"
+            : "세 번의 카트 실험 중 " + passed + "번 안전하게 멈췄어요";
+
+    string GetTakeaway() => variant == 1
+        ? (experienced ? "J = ∫F dt = Δp  ·  피크 힘을 낮추면서 충분한 제동 시간을 확보해야 합니다."
+            : "브레이크를 나눠 밟으면 충격 피크를 줄이면서 안전하게 멈출 수 있어요.")
+        : variant == 2
+            ? (experienced ? "K = ½mv² = W = F평균·d  ·  쿠션 길이가 허용 가능한 최대 운동에너지를 결정합니다."
+                : "긴 쿠션일수록 더 큰 운동에너지를 안전하게 흡수할 수 있어요.")
+            : (experienced ? "Δp = J = F평균·Δt  ·  정지 구간을 늘리면 평균힘은 줄어듭니다."
+                : "운동량 변화가 같다면 멈추는 시간이 길수록 평균힘이 작아져요.");
+
+    string GetInstructions()
+    {
+        if (variant == 1)
+            return experienced
+                ? "광학 실험 조의 실시간 제동 제어입니다. 충격량 정리 J = ∫F dt = Δp를 실시간 F-t 그래프로 검증합니다.\n브레이크를 누르면 제동력이 상승하고 떼면 하강합니다. 피크 힘이 허용 한계(F허용)를 넘지 않으면서 정지선 안에 세우세요.\n무점수 연습 뒤 세 라운드의 F-t 제어 결과를 확인합니다."
+                : "렌즈 상자를 실은 카트가 달려와요! 브레이크를 눌렀다 떼며 부드럽게 멈춰 주세요.\n오래 누르면 힘이 빨간 허용선을 넘어 렌즈가 위험해지고, 너무 약하면 정지선을 넘어가요.\n먼저 연습하고 세 라운드를 해요. 클릭 유지·Space·전환 버튼 모두 쓸 수 있어요.";
+        if (variant == 2)
+            return experienced
+                ? "축제 무대 최종 에너지 시연입니다. 일-에너지 정리 K = ½mv² = W = F평균·d를 적용합니다.\n정지선 안에서 쿠션(d)을 고른 뒤, 관객 최소 에너지(K최소)와 허용 힘(F허용)을 동시에 만족하는 속도로 발사하세요.\n무점수 연습 뒤 세 라운드의 재현성을 검증합니다."
+                : "축제 무대에서 카트를 멋지고 안전하게 발사해요!\n먼저 정지선 안에 들어오는 쿠션을 고른 뒤, 움직이는 속도 게이지가 초록 구간에 올 때 발사하세요.\n너무 느리면 관객이 못 보고, 너무 빠르면 충격이 커져요. 먼저 연습부터 시작할게요!";
+        return experienced
+            ? "일반물리 실험 조의 완충 설계 검토입니다. p = mv, J = Δp와 등가속도 정지 model을 적용합니다.\n각 조의 계산 조건에서 F평균 = mv²/(2d)를 비교하고, 허용 힘과 정지선을 모두 만족하는 설계안을 고르세요.\n무점수 연습 뒤 세 실험 결과를 보고서 기준과 대조합니다."
+            : "카트가 실험 장비를 싣고 굴러가요. 안전하게 세울 쿠션 길이를 골라 주세요.\n짧은 쿠션은 충격이 크고, 너무 긴 쿠션은 정지선을 넘어가요.\n먼저 연습하고 세 라운드를 해요. 틀려도 바로 이유를 알려드려요.";
+    }
+
+    void ApplyFailureExplanation()
+    {
+        if (variant == 1)
         {
-            if (variant == 1)
-            {
-                ExplainFailure(
-                    "3번의 렌즈 제동 실험에서 안전 정지 횟수가 0회였어요.\n브레이크를 오래 누르면 힘이 허용 한계를 넘어 렌즈가 위험해지고, 너무 약하게 밟으면 정지선을 넘어가요.",
-                    "힘-시간(F-t) 제동 원리 (J = ∫F dt = Δp):\n1. 브레이크를 누르고 있으면 제동력이 커지고, 떼면 빠르게 내려가요.\n2. 그래프의 초록 권장 구간(허용 힘의 55~88%)을 유지하도록 짧게 눌렀다 떼기를 반복하세요.\n3. 빨간 허용선을 넘으면 과부하 경고가 뜨니 바로 떼어 렌즈를 보호하세요."
-                );
-            }
-            else if (variant == 2)
-            {
-                ExplainFailure(
-                    "3번의 축제 발사 시연에서 모든 조건을 맞춘 횟수가 0회였어요.\n정지선을 넘거나, 관객 최소 에너지보다 느리거나, 충격력이 허용 힘을 넘었어요.",
-                    "일-에너지 균형 원리 (K = ½mv² = W = F평균·d):\n1. 먼저 정지선 이하이면서 가장 긴 쿠션(d)을 고르면 허용 가능한 최대 에너지(F허용·d)가 가장 커집니다.\n2. 그다음 발사 게이지가 관객 최소 에너지 이상, 허용 힘 이하 구간을 지날 때 발사하세요."
-                );
-            }
-            else
-            {
-                ExplainFailure(
-                    "3번의 실험 중 안전하게 멈춘 횟수가 " + passed + "회로 기준(1회 이상)에 미치지 못했어요.\n쿠션이 너무 짧아 충격력이 허용치를 넘거나, 쿠션이 너무 길어 정지선을 초과했어요.",
-                    "완충 설계 원리 (F평균 = mv² / 2d):\n1. 쿠션 길이(d)는 정지 가능 거리(정지 구간) 이하여야 합니다 (정지선 초과 방지).\n2. 쿠션 길이가 길어질수록 멈추는 시간이 늘어나 충격력(평균 힘)이 감소합니다.\n3. 따라서 '정지 구간 이하이면서 가장 긴 쿠션'을 선택하면 충격력을 허용치 이내로 안전하게 낮출 수 있습니다."
-                );
-            }
+            ExplainFailure(
+                "3번의 렌즈 제동 실험에서 안전 정지 횟수가 0회였어요.\n브레이크를 오래 누르면 힘이 허용 한계를 넘어 렌즈가 위험해지고, 너무 약하게 밟으면 정지선을 넘어가요.",
+                "힘-시간(F-t) 제동 원리 (J = ∫F dt = Δp):\n1. 브레이크를 누르고 있으면 제동력이 커지고, 떼면 빠르게 내려가요.\n2. 그래프의 초록 권장 구간(허용 힘의 55~88%)을 유지하도록 짧게 눌렀다 떼기를 반복하세요.\n3. 빨간 허용선을 넘으면 과부하 경고가 뜨니 바로 떼어 렌즈를 보호하세요."
+            );
+        }
+        else if (variant == 2)
+        {
+            ExplainFailure(
+                "3번의 축제 발사 시연에서 모든 조건을 맞춘 횟수가 0회였어요.\n정지선을 넘거나, 관객 최소 에너지보다 느리거나, 충격력이 허용 힘을 넘었어요.",
+                "일-에너지 균형 원리 (K = ½mv² = W = F평균·d):\n1. 먼저 정지선 이하이면서 가장 긴 쿠션(d)을 고르면 허용 가능한 최대 에너지(F허용·d)가 가장 커집니다.\n2. 그다음 발사 게이지가 관객 최소 에너지 이상, 허용 힘 이하 구간을 지날 때 발사하세요."
+            );
+        }
+        else
+        {
+            ExplainFailure(
+                "3번의 실험 중 안전하게 멈춘 횟수가 " + passed + "회로 기준(1회 이상)에 미치지 못했어요.\n쿠션이 너무 짧아 충격력이 허용치를 넘거나, 쿠션이 너무 길어 정지선을 초과했어요.",
+                "완충 설계 원리 (F평균 = mv² / 2d):\n1. 쿠션 길이(d)는 정지 가능 거리(정지 구간) 이하여야 합니다 (정지선 초과 방지).\n2. 쿠션 길이가 길어질수록 멈추는 시간이 늘어나 충격력(평균 힘)이 감소합니다.\n3. 따라서 '정지 구간 이하이면서 가장 긴 쿠션'을 선택하면 충격력을 허용치 이내로 안전하게 낮출 수 있습니다."
+            );
         }
     }
 
@@ -256,11 +293,8 @@ public class ImpactLab : MiniGame
     {
         NovelUI.Card(new Rect(130, 150, 1020, 600), NovelUI.Cream, 18, NovelUI.Mint, 2);
 
-        string modeTag = variant == 1 ? "OPTICS BRAKE · F-t 제어"
-            : variant == 2 ? "FESTIVAL LAUNCH · 에너지 시연"
-            : "IMPACT LAB · 쿠션 설계";
         NovelUI.Label(new Rect(160, 166, 950, 34),
-            modeTag + "  ·  " + (tutorial ? "연습" : Done ? "완료" : (roundIndex + 1) + "/3 라운드") + "  ·  성공 " + passed,
+            GetModeTag() + "  ·  " + (tutorial ? "연습" : Done ? "완료" : (roundIndex + 1) + "/3 라운드") + "  ·  성공 " + passed,
             NovelUI.Round, 21, NovelUI.Berry);
 
         if (Done || state == State.Completed)
@@ -282,42 +316,14 @@ public class ImpactLab : MiniGame
 
     void DrawInstructions()
     {
-        string instructions;
-        if (variant == 1)
-        {
-            instructions = experienced
-                ? "광학 실험 조의 실시간 제동 제어입니다. 충격량 정리 J = ∫F dt = Δp를 실시간 F-t 그래프로 검증합니다.\n브레이크를 누르면 제동력이 상승하고 떼면 하강합니다. 피크 힘이 허용 한계(F허용)를 넘지 않으면서 정지선 안에 세우세요.\n무점수 연습 뒤 세 라운드의 F-t 제어 결과를 확인합니다."
-                : "렌즈 상자를 실은 카트가 달려와요! 브레이크를 눌렀다 떼며 부드럽게 멈춰 주세요.\n오래 누르면 힘이 빨간 허용선을 넘어 렌즈가 위험해지고, 너무 약하면 정지선을 넘어가요.\n먼저 연습하고 세 라운드를 해요. 클릭 유지·Space·전환 버튼 모두 쓸 수 있어요.";
-        }
-        else if (variant == 2)
-        {
-            instructions = experienced
-                ? "축제 무대 최종 에너지 시연입니다. 일-에너지 정리 K = ½mv² = W = F평균·d를 적용합니다.\n정지선 안에서 쿠션(d)을 고른 뒤, 관객 최소 에너지(K최소)와 허용 힘(F허용)을 동시에 만족하는 속도로 발사하세요.\n무점수 연습 뒤 세 라운드의 재현성을 검증합니다."
-                : "축제 무대에서 카트를 멋지고 안전하게 발사해요!\n먼저 정지선 안에 들어오는 쿠션을 고른 뒤, 움직이는 속도 게이지가 초록 구간에 올 때 발사하세요.\n너무 느리면 관객이 못 보고, 너무 빠르면 충격이 커져요. 먼저 연습부터 시작할게요!";
-        }
-        else
-        {
-            instructions = experienced
-                ? "일반물리 실험 조의 완충 설계 검토입니다. p = mv, J = Δp와 등가속도 정지 model을 적용합니다.\n각 조의 계산 조건에서 F평균 = mv²/(2d)를 비교하고, 허용 힘과 정지선을 모두 만족하는 설계안을 고르세요.\n무점수 연습 뒤 세 실험 결과를 보고서 기준과 대조합니다."
-                : "카트가 실험 장비를 싣고 굴러가요. 안전하게 세울 쿠션 길이를 골라 주세요.\n짧은 쿠션은 충격이 크고, 너무 긴 쿠션은 정지선을 넘어가요.\n먼저 연습하고 세 라운드를 해요. 틀려도 바로 이유를 알려드려요.";
-        }
-
-        NovelUI.Label(new Rect(180, 245, 920, 235), instructions, NovelUI.Soft, 22, NovelUI.Berry, TextAnchor.MiddleCenter);
+        NovelUI.Label(new Rect(180, 245, 920, 235), GetInstructions(), NovelUI.Soft, 22, NovelUI.Berry, TextAnchor.MiddleCenter);
         if (NovelUI.Button(new Rect(440, 560, 400, 70), "연습 시작", true, 24)) Begin();
     }
 
     void DrawCompleted()
     {
         NovelUI.Label(new Rect(180, 225, 920, 90), Summary, NovelUI.Round, 32, NovelUI.Berry, TextAnchor.MiddleCenter);
-        string takeaway = variant == 1
-            ? (experienced ? "J = ∫F dt = Δp  ·  피크 힘을 낮추면서 충분한 제동 시간을 확보해야 합니다."
-                : "브레이크를 나눠 밟으면 충격 피크를 줄이면서 안전하게 멈출 수 있어요.")
-            : variant == 2
-                ? (experienced ? "K = ½mv² = W = F평균·d  ·  쿠션 길이가 허용 가능한 최대 운동에너지를 결정합니다."
-                    : "긴 쿠션일수록 더 큰 운동에너지를 안전하게 흡수할 수 있어요.")
-                : (experienced ? "Δp = J = F평균·Δt  ·  정지 구간을 늘리면 평균힘은 줄어듭니다."
-                    : "운동량 변화가 같다면 멈추는 시간이 길수록 평균힘이 작아져요.");
-        NovelUI.Label(new Rect(190, 315, 900, 70), takeaway, NovelUI.Soft, 22, NovelUI.Plum, TextAnchor.MiddleCenter);
+        NovelUI.Label(new Rect(190, 315, 900, 70), GetTakeaway(), NovelUI.Soft, 22, NovelUI.Plum, TextAnchor.MiddleCenter);
     }
 
     // =========================================================================
@@ -439,15 +445,19 @@ public class ImpactLab : MiniGame
         // Info & live telemetry strip
         NovelUI.Card(new Rect(175, 204, 930, 74), Color.white, 16, NovelUI.Blush, 2);
         NovelUI.Label(new Rect(196, 210, 440, 28), tutorial ? "연습 · " + r.Setup : r.Setup, NovelUI.Round, 21, NovelUI.Berry);
-        NovelUI.Label(new Rect(630, 210, 455, 28),
-            "질량 " + r.Mass.ToString("0.#") + " kg  ·  정지선 " + r.StopDistance.ToString("0.#") + " m  ·  허용 힘 " + r.SafeForce.ToString("0.#") + " N",
+        NovelUI.Label(new Rect(630, 210, 455, 28), cachedBrakeSpec,
             NovelUI.Soft, 17, NovelUI.Plum, TextAnchor.MiddleRight, FontStyle.Bold);
 
-        float remain = Mathf.Max(0f, r.StopDistance - brakePos);
-        string telem = "속도 " + brakeVel.ToString("0.00") + " m/s   ·   제동력 " + brakeForce.ToString("0.0") + " / " + r.SafeForce.ToString("0.#") + " N"
-            + "   ·   충격량 J = " + brakeImpulse.ToString("0.0") + " / " + (r.Mass * r.Speed).ToString("0.0") + " N·s"
-            + "   ·   남은 거리 " + remain.ToString("0.0") + " m";
-        NovelUI.Label(new Rect(196, 242, 888, 28), telem, NovelUI.Soft, 17, NovelUI.Berry, TextAnchor.MiddleLeft, FontStyle.Bold);
+        if (cachedBrakeTelem.Length == 0 || cachedBrakeTelemState != state || (state == State.Active && Now - cachedBrakeTelemAt >= 0.04f))
+        {
+            float remain = Mathf.Max(0f, r.StopDistance - brakePos);
+            cachedBrakeTelem = "속도 " + brakeVel.ToString("0.00") + " m/s   ·   제동력 " + brakeForce.ToString("0.0") + " / " + r.SafeForce.ToString("0.#") + " N"
+                + "   ·   충격량 J = " + brakeImpulse.ToString("0.0") + " / " + (r.Mass * r.Speed).ToString("0.0") + " N·s"
+                + "   ·   남은 거리 " + remain.ToString("0.0") + " m";
+            cachedBrakeTelemAt = Now;
+            cachedBrakeTelemState = state;
+        }
+        NovelUI.Label(new Rect(196, 242, 888, 28), cachedBrakeTelem, NovelUI.Soft, 17, NovelUI.Berry, TextAnchor.MiddleLeft, FontStyle.Bold);
 
         DrawBrakeTrack(r);
         DrawForceGraph(r);

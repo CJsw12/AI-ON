@@ -19,6 +19,28 @@ public partial class GameController
     Vector2 backlogScroll;
 
     static readonly string[] OffOn = { "끔", "켬" };
+    static readonly string[] SlotTabs = { "저장하기", "불러오기" };
+    static readonly string[] PracticeModeTabs = { "학과별", "하이라이트" };
+    static readonly string[] PracticeLevelTabs = { "비전공자", "전공자" };
+    static Slot[][] practiceGamesByFaculty;
+    static string[][] professorNamesByFaculty;
+
+    static Slot[] PracticeGamesOf(int facultyIndex)
+    {
+        if (practiceGamesByFaculty == null) practiceGamesByFaculty = new Slot[Stories.All.Length][];
+        return practiceGamesByFaculty[facultyIndex] ?? (practiceGamesByFaculty[facultyIndex] = Stories.All[facultyIndex].Slots.Where(slot => slot.Game != null).ToArray());
+    }
+
+    static string[] ProfessorNamesOf(int facultyIndex)
+    {
+        if (professorNamesByFaculty == null) professorNamesByFaculty = new string[Stories.All.Length][];
+        if (professorNamesByFaculty[facultyIndex] == null)
+        {
+            Story s = Stories.All[facultyIndex];
+            professorNamesByFaculty[facultyIndex] = new[] { s.Professors[0].Name, s.Professors[1].Name };
+        }
+        return professorNamesByFaculty[facultyIndex];
+    }
     const string Preview = "교수님, 오늘도 잘 부탁드려요! 두근두근한 첫 학기의 시작이에요.";
 
     static bool Pressed(KeyCode key)
@@ -222,7 +244,7 @@ public partial class GameController
         GameSave.ClearAll();
         for (int i = 0; i < Stories.All.Length; i++)
         {
-            for (int p = 0; p < Stories.All[i].Professors.Length; p++) PlayerPrefs.DeleteKey("AION.Endings." + i + "." + p);
+            for (int p = 0; p < Stories.All[i].Professors.Length; p++) EndingBook.Clear(i, p);
             PlayerPrefs.DeleteKey(FitReportKey(i));
         }
         for (int i = 0; i < GameSave.Slots; i++) { PlayerPrefs.DeleteKey(FitSaveKey(i)); slots[i] = null; }
@@ -265,7 +287,7 @@ public partial class GameController
         if (!Panel(card, "IconSave", InGame ? null : "불러오기")) return;
         if (InGame)
         {
-            int tab = NovelUI.Segmented(new Rect(card.center.x - 170, card.y + 26, 340, 50), new[] { "저장하기", "불러오기" }, saving ? 0 : 1, 21);
+            int tab = NovelUI.Segmented(new Rect(card.center.x - 170, card.y + 26, 340, 50), SlotTabs, saving ? 0 : 1, 21);
             if (tab != (saving ? 0 : 1)) { novelAudio.Play("Toggle"); menu = tab == 0 ? Menu.SaveSlots : Menu.LoadSlots; confirmSlot = -1; saving = tab == 0; }
         }
 
@@ -287,7 +309,7 @@ public partial class GameController
                 Rect photo = new Rect(face.x + 86, face.y + 12, 82, 82);
                 NovelUI.Fill(photo, NovelUI.Blush, 20);
                 string picture = Professor.Picture(Stories.All[data.Faculty].Professors[data.Professor], data.Professor);
-                Texture2D portrait = Resources.Load<Texture2D>(picture);
+                Texture2D portrait = Load(picture);
                 if (portrait != null && !DrawPortraitInFrame(photo, portrait, .5f, .46f) && NovelUI.Repaint) GUI.DrawTextureWithTexCoords(photo, portrait, FaceCrop(picture, true));
                 float tx = photo.xMax + 20;
                 tx += NovelUI.Pill(tx, face.y + 18, 36, "CHAPTER " + data.Scene, NovelUI.Pink, Color.white, 17) + 10;
@@ -521,7 +543,7 @@ public partial class GameController
         Rect photo = new Rect(card.x + 50, card.y + 60, 150, 150);
         NovelUI.Fill(photo, NovelUI.Blush, 30);
         string picture = Professor.Picture(story.Professors[galleryProfessor], galleryProfessor, galleryEnding == 0 ? "Frown" : "Happy");   // The failed ending keeps its sad face.
-        Texture2D portrait = Resources.Load<Texture2D>(picture);
+        Texture2D portrait = Load(picture);
         if (portrait != null && !DrawPortraitInFrame(photo, portrait, .5f, .46f) && NovelUI.Repaint) GUI.DrawTextureWithTexCoords(photo, portrait, FaceCrop(picture, true));
         NovelUI.Label(new Rect(photo.xMax + 30, card.y + 70, card.width - 300, 64), story.EndingNames[galleryEnding], NovelUI.Round, 42, NovelUI.Berry, TextAnchor.MiddleLeft);
         NovelUI.Pill(photo.xMax + 30, card.y + 148, 40, story.Professors[galleryProfessor].Name, NovelUI.Blush, NovelUI.DeepPink, 20);
@@ -587,14 +609,13 @@ public partial class GameController
         Rect card = new Rect(290, 60, 700, 780);
         if (!Panel(card, "IconStar", "미니게임 연습")) return;
         NovelUI.Label(new Rect(card.x, card.y + 80, card.width, 30), "연습 결과는 호감도와 엔딩에 반영되지 않아요", NovelUI.Soft, 19, NovelUI.Plum, TextAnchor.MiddleCenter, FontStyle.Bold);
-        int tab = NovelUI.Segmented(new Rect(card.center.x - 200, card.y + 116, 400, 44), new[] { "학과별", "하이라이트" }, practiceHighlight ? 1 : 0, 18);
+        int tab = NovelUI.Segmented(new Rect(card.center.x - 200, card.y + 116, 400, 44), PracticeModeTabs, practiceHighlight ? 1 : 0, 18);
         if ((tab == 1) != practiceHighlight) { novelAudio.Play("Toggle"); practiceHighlight = tab == 1; }
         if (practiceHighlight) { HighlightTab(card); return; }
         if (!FacultyTabs(new Rect(card.x + 30, card.y + 170, card.width - 60, 0), ref practiceCollege, ref practiceFaculty, true)) return;
-        Story story = Stories.All[practiceFaculty];
         // Same layout for every faculty. The difficulty applies to every minigame (non-majors run on a 0.75x clock,
         // and some games also change their content), so it is always shown.
-        Slot[] games = story.Slots.Where(slot => slot.Game != null).ToArray();
+        Slot[] games = PracticeGamesOf(practiceFaculty);
         bool compact = games.Length > 3;
         float tileHeight = compact ? 66 : 90;
         float tileStep = compact ? 72 : 98;
@@ -606,10 +627,10 @@ public partial class GameController
             y += tileStep;
         }
         NovelUI.Label(new Rect(card.x, card.y + 578, card.width, 30), "연습 난이도", NovelUI.Round, 20, NovelUI.Berry, TextAnchor.MiddleCenter);
-        int mode = NovelUI.Segmented(new Rect(card.center.x - 190, card.y + 608, 380, 44), new[] { "비전공자", "전공자" }, practiceExperienced ? 1 : 0, 19);
+        int mode = NovelUI.Segmented(new Rect(card.center.x - 190, card.y + 608, 380, 44), PracticeLevelTabs, practiceExperienced ? 1 : 0, 19);
         if ((mode == 1) != practiceExperienced) { novelAudio.Play("Toggle"); practiceExperienced = mode == 1; }
         NovelUI.Label(new Rect(card.x, card.y + 664, card.width, 30), "함께할 교수님", NovelUI.Round, 20, NovelUI.Berry, TextAnchor.MiddleCenter);
-        int who = NovelUI.Segmented(new Rect(card.center.x - 220, card.y + 698, 440, 48), new[] { story.Professors[0].Name, story.Professors[1].Name }, practiceProfessor, 19);
+        int who = NovelUI.Segmented(new Rect(card.center.x - 220, card.y + 698, 440, 48), ProfessorNamesOf(practiceFaculty), practiceProfessor, 19);
         if (who != practiceProfessor) { novelAudio.Play("Toggle"); practiceProfessor = who; }
     }
 
@@ -640,7 +661,7 @@ public partial class GameController
     // A practice run over the chapter's own background; the close icon under the settings icon quits it.
     void Practice()
     {
-        GUI.DrawTexture(Drift(new Rect(0, 0, Screen.width, Screen.height)), Resources.Load<Texture2D>(practice.Place), ScaleMode.ScaleAndCrop);
+        GUI.DrawTexture(Drift(new Rect(0, 0, Screen.width, Screen.height)), Load(practice.Place), ScaleMode.ScaleAndCrop);
         GUI.matrix = Canvas;
         DrawMiniGame();
         if (NovelUI.IconButton(new Rect(1228, 10, 44, 44), "IconSettings", null)) OpenMenu(Menu.Settings);

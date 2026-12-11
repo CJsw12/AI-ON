@@ -11,6 +11,7 @@ public sealed class SignVote
     public sealed class Result { public int Label=Unknown; public bool Confirmed; public float HoldProgress; }
     struct Entry { public long Time; public int Label; }
     readonly List<Entry> entries=new List<Entry>();
+    readonly Dictionary<int,int> counts=new Dictionary<int,int>();
     readonly double windowMs, gapMs, holdMs;
     int target=Unknown; bool lenient;
     long lastTime, holdStart; bool hasLast, confirmed; int held=Unknown;
@@ -22,8 +23,9 @@ public sealed class SignVote
         if(label<NoHand) throw new ArgumentException("결과가 잘못되었습니다.");
         if(hasLast && (timestampMs<lastTime || timestampMs-lastTime>=gapMs)) Clear(); lastTime=timestampMs; hasLast=true;
         var r=new Result(); if(label==NoHand) { Clear(); return r; }
-        entries.Add(new Entry { Time=timestampMs, Label=label }); entries.RemoveAll(e=>timestampMs-e.Time>windowMs);
-        var counts=new Dictionary<int,int>(); foreach(var e in entries) if(e.Label>=0) { int n; counts.TryGetValue(e.Label,out n); counts[e.Label]=n+1; }
+        entries.Add(new Entry { Time=timestampMs, Label=label });
+        int expired=0; while(expired<entries.Count && timestampMs-entries[expired].Time>windowMs) expired++; if(expired>0) entries.RemoveRange(0, expired);
+        counts.Clear(); foreach(var e in entries) if(e.Label>=0) { int n; counts.TryGetValue(e.Label,out n); counts[e.Label]=n+1; }
         int targetCount;
         if(lenient && target>=0 && counts.TryGetValue(target,out targetCount) && targetCount >= entries.Count * LenientTargetRatio) r.Label=target;
         foreach(var pair in counts) if(r.Label==Unknown && pair.Value>entries.Count/2) { r.Label=pair.Key; break; }

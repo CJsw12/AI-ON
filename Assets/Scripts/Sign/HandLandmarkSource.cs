@@ -62,7 +62,15 @@ public sealed class HandLandmarkSource : MonoBehaviour
     void Update()
     {
         FrameStats.Add(Time.unscaledDeltaTime * 1000.0);
-        if (Time.unscaledTime >= nextLog) { nextLog = Time.unscaledTime + 1; Debug.Log($"[Hand probe] 상태={Status} 손={IsHandDetected} 감지 ms 평균={DetectionStats.Average:F1} 최대={DetectionStats.Maximum:F1} 중앙값={DetectionStats.Median:F1} 95%={DetectionStats.Percentile95:F1} 갱신={UpdateRate:F1}회/초 갱신간격 95%={UpdateIntervalStats.Percentile95:F1}ms 프레임 ms 평균={FrameStats.Average:F1} 최대={FrameStats.Maximum:F1} 중앙값={FrameStats.Median:F1} FPS={(FrameStats.Average > 0 ? 1000 / FrameStats.Average : 0):F1} 횟수={DetectionStats.FrameCount}"); }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (Time.unscaledTime >= nextLog)
+        {
+            nextLog = Time.unscaledTime + 1;
+            DetectionStats.GetPercentiles(out double detMedian, out double detP95);
+            FrameStats.GetPercentiles(out double frameMedian, out _);
+            Debug.Log($"[Hand probe] 상태={Status} 손={IsHandDetected} 감지 ms 평균={DetectionStats.Average:F1} 최대={DetectionStats.Maximum:F1} 중앙값={detMedian:F1} 95%={detP95:F1} 갱신={UpdateRate:F1}회/초 갱신간격 95%={UpdateIntervalStats.Percentile95:F1}ms 프레임 ms 평균={FrameStats.Average:F1} 최대={FrameStats.Maximum:F1} 중앙값={frameMedian:F1} FPS={(FrameStats.Average > 0 ? 1000 / FrameStats.Average : 0):F1} 횟수={DetectionStats.FrameCount}");
+        }
+#endif
         if (landmarker == null || cameraTexture == null || !cameraTexture.didUpdateThisFrame || cameraTexture.width < 32 || cameraTexture.height < 32) return;
         try
         {

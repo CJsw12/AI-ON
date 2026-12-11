@@ -25,8 +25,40 @@ public class Story
     public Func<int, string, string> Spoken = (professor, text) => text;   // Extra per-professor rewording.
     public Func<int, int, string> Mood = Stories.Mood;   // (chapter, stage) → music: Campus, Study or Crisis.
 
+    string[][] followUpSplit, expFollowUpSplit;
+    string[][][] dialogueSplit, expDialogueSplit;
+
+    string[] GetFollowUpLines(bool experienced, int chapter)
+    {
+        bool useExp = experienced && ExperiencedFollowUp != null;
+        string[] src = useExp ? ExperiencedFollowUp : FollowUp;
+        string[][] cache = useExp ? expFollowUpSplit : followUpSplit;
+        if (cache == null)
+        {
+            cache = new string[src.Length][];
+            if (useExp) expFollowUpSplit = cache; else followUpSplit = cache;
+        }
+        return cache[chapter] ?? (cache[chapter] = src[chapter].Split('\n'));
+    }
+
+    string[] GetDialogueParts(bool experienced, int chapter, int index)
+    {
+        bool useExp = experienced && ExperiencedDialogue != null;
+        string[][] src = useExp ? ExperiencedDialogue : Dialogue;
+        string[][][] cache = useExp ? expDialogueSplit : dialogueSplit;
+        if (cache == null)
+        {
+            cache = new string[src.Length][][];
+            if (useExp) expDialogueSplit = cache; else dialogueSplit = cache;
+        }
+        string[] lines = src[chapter];
+        int clamped = Math.Min(index, lines.Length - 1);
+        string[][] chapCache = cache[chapter] ?? (cache[chapter] = new string[lines.Length][]);
+        return chapCache[clamped] ?? (chapCache[clamped] = lines[clamped].Split('|'));
+    }
+
     public Slot Slot(int chapter, int stage) => Slots[(chapter - 1) * 2 + stage];
-    public int Lines(int chapter, int stage) => stage == 0 ? Dialogue[chapter].Length : FollowUp[chapter].Split('\n').Length;
+    public int Lines(int chapter, int stage) => stage == 0 ? Dialogue[chapter].Length : GetFollowUpLines(false, chapter).Length;
 
     public bool ProfessorOnStage(int chapter, int stage, int line)
     {
@@ -37,9 +69,7 @@ public class Story
     // Speaker "교수" stands for the chosen professor; the caller puts the name in.
     public void Line(int professor, int chapter, int index, out string speaker, out string text, bool experienced = false)
     {
-        string[][] source = experienced && ExperiencedDialogue != null ? ExperiencedDialogue : Dialogue;
-        string[] lines = source[chapter];
-        string[] parts = lines[Math.Min(index, lines.Length - 1)].Split('|');
+        string[] parts = GetDialogueParts(experienced, chapter, index);
         speaker = parts[0];
         text = parts.Length > 2 ? parts[1 + professor] : parts[1];
         if (speaker == "교수") text = Spoken(professor, text);
@@ -47,8 +77,7 @@ public class Story
 
     public string FollowUpLine(int professor, int chapter, int index, bool experienced = false)
     {
-        string[] source = experienced && ExperiencedFollowUp != null ? ExperiencedFollowUp : FollowUp;
-        string text = source[chapter].Split('\n')[index];
+        string text = GetFollowUpLines(experienced, chapter)[index];
         const string prefix = "교수님: ";
         return text.StartsWith(prefix) ? prefix + Spoken(professor, Pick(professor, text.Substring(prefix.Length))) : text;
     }
@@ -138,12 +167,24 @@ public static class Stories
     public static readonly Story[] All = { AiSwStory.Data, SmartSystemsStory.Data, BusinessStory.Data, ArtsHealthStory.Data, PhysicsStory.Data, ChemistryStory.Data, LifeScienceStory.Data, PsychologyStory.Data, MusicStory.Data,
         MechanicalStory.Data, ArchitectureStory.Data, MathStory.Data, SocialWelfareStory.Data, MediaStory.Data, VisualDesignStory.Data, TheaterFilmStory.Data };
 
+    static int[][] byCollege;
+
     // Faculty indexes in one college, in the order above.
     public static int[] In(int college)
     {
-        var faculties = new System.Collections.Generic.List<int>();
-        for (int i = 0; i < All.Length; i++) if (All[i].College == Colleges[college]) faculties.Add(i);
-        return faculties.ToArray();
+        if (byCollege == null)
+        {
+            var grouped = new int[Colleges.Length][];
+            var faculties = new System.Collections.Generic.List<int>();
+            for (int c = 0; c < Colleges.Length; c++)
+            {
+                faculties.Clear();
+                for (int i = 0; i < All.Length; i++) if (All[i].College == Colleges[c]) faculties.Add(i);
+                grouped[c] = faculties.ToArray();
+            }
+            byCollege = grouped;
+        }
+        return byCollege[college];
     }
     public static int CollegeOf(int faculty) => Math.Max(0, Array.IndexOf(Colleges, All[faculty].College));
 

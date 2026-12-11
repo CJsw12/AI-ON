@@ -21,11 +21,16 @@ public partial class GameController : MonoBehaviour
 
     // Presentation state: typewriter, auto mode, portrait fade and the affection popup.
     string lineKey, voiceKey;   // voiceKey: the line the professor's voice last started on.
+    string cachedLineText, cachedLinePlain, cachedReadPosition, cachedDialogueBoxText;
+    float cachedDialogueBoxW, cachedDialogueBoxH;
+    int cachedDialogueFontSize = 26;
     float lineStartedAt, typedAt, portraitAlpha, affectionChangedAt = -10;
     int shownAffection, lastDelta;
     float introTime;   // Advances at most 50 ms per frame, so a loading hitch can't skip a line.
     bool introDone, introChimed;
     bool endingRecorded, endingNew;   // The ending screen adds its ending to the book once.
+    int cachedEnding = -1;
+    string[] cachedEndingStats;
     // Skip mode: readKey names the line on screen in ReadLog; resultKey names the reply to the last choice.
     string readKey, resultKey;
     bool skip;
@@ -87,6 +92,25 @@ public partial class GameController : MonoBehaviour
     }
     Texture2D Background => Load(S.Background(scene, choiceStage, dialogueIndex));
 
+    static readonly string[] FullFigurePrefixes =
+    {
+        "ProfessorJungChem", "ProfessorOhChem", "ProfessorGuMath", "ProfessorSeolMath",
+        "ProfessorMoonBio", "ProfessorLimBio", "ProfessorShinDoYoon", "ProfessorRyuBoRa",
+        "ProfessorNamgungHyun", "ProfessorHaEunChae", "ProfessorEomTaeO", "ProfessorChaYuRi"
+    };
+    static readonly Dictionary<string, bool> fullFigureCache = new Dictionary<string, bool>();
+
+    static bool IsFullFigure(string professorImage)
+    {
+        if (string.IsNullOrEmpty(professorImage)) return false;
+        if (!fullFigureCache.TryGetValue(professorImage, out bool full))
+        {
+            for (int i = 0; i < FullFigurePrefixes.Length; i++)
+                if (professorImage.StartsWith(FullFigurePrefixes[i], System.StringComparison.Ordinal)) { full = true; break; }
+            fullFigureCache[professorImage] = full;
+        }
+        return full;
+    }
     // OnGUI asks for the same few pictures many times a frame; keep them by path.
     static readonly System.Collections.Generic.Dictionary<string, Texture2D> textures = new System.Collections.Generic.Dictionary<string, Texture2D>();
     static Texture2D Load(string path)
@@ -97,7 +121,7 @@ public partial class GameController : MonoBehaviour
     }
 
     void OnApplicationPause(bool paused) { if (paused) { CancelStoryDictation(); ReadLog.Flush(); GameSettings.Save(); } }
-    void OnDestroy() { ResetGeneralEducation(); DisposeHeartHud(); CloseVoiceChat(); DisposeSpeechInput(); if (miniGame is CodeTutorPractice tutor) tutor.Release(); if (miniGame is ArCodeLab arCode) arCode.Release(); }
+    void OnDestroy() { ResetGeneralEducation(); DisposeHeartHud(); CloseVoiceChat(); DisposeSpeechInput(); DisposeEyeMatchTextures(); if (miniGame is CodeTutorPractice tutor) tutor.Release(); if (miniGame is ArCodeLab arCode) arCode.Release(); }
 
     void OnApplicationQuit() { StopAnalyticsRuns(); DisposeHeartHud(); CloseHandProbe(false); CloseGazeTest(); ReadLog.Flush(); GameSettings.Save(); }
     void QuitGame()
@@ -132,21 +156,16 @@ public partial class GameController : MonoBehaviour
         {
             float lit = duo ? DuoBrightness(true) : 1f;
             Color tint = new Color(lit, lit, lit, portraitAlpha);
+            Texture2D professorTexture = Portrait;
             // Laid out by the face (same size for everyone); in a duo right of centre, facing the player on the left.
-            if (!DrawStageProfessor(Portrait, tint, duo))
+            if (!DrawStageProfessor(professorTexture, tint, duo))
             {
                 if (duo) GUI.matrix = DuoProfessorMatrix * sceneMatrix;
                 GUI.color = tint;
                 string professorImage = professor >= 0 ? S.Professors[professor].Image : "";
-                bool fullFigure = professorImage.StartsWith("ProfessorJungChem") || professorImage.StartsWith("ProfessorOhChem") ||
-                    professorImage.StartsWith("ProfessorGuMath") || professorImage.StartsWith("ProfessorSeolMath") ||
-                    professorImage.StartsWith("ProfessorMoonBio") || professorImage.StartsWith("ProfessorLimBio") ||
-                    professorImage.StartsWith("ProfessorShinDoYoon") || professorImage.StartsWith("ProfessorRyuBoRa") ||
-                    professorImage.StartsWith("ProfessorNamgungHyun") || professorImage.StartsWith("ProfessorHaEunChae") ||
-                    professorImage.StartsWith("ProfessorEomTaeO") || professorImage.StartsWith("ProfessorChaYuRi");
+                bool fullFigure = IsFullFigure(professorImage);
                 if (HasUpperBodyPortrait(professorImage))
                 {
-                    Texture2D professorTexture = Portrait;
                     if (professorTexture != null)
                     {
                         Rect frame = PortraitRect();
@@ -157,7 +176,6 @@ public partial class GameController : MonoBehaviour
                 }
                 else if (fullFigure)
                 {
-                    Texture2D professorTexture = Portrait;
                     if (professorTexture != null)
                     {
                         float height = Screen.height * .82f;
@@ -169,7 +187,6 @@ public partial class GameController : MonoBehaviour
                 }
                 else
                 {
-                    Texture2D professorTexture = Portrait;
                     if (professorTexture != null)
                     {
                         Rect drawn = PortraitRect();
@@ -355,8 +372,14 @@ public partial class GameController : MonoBehaviour
         if (key != lineKey) { lineKey = key; lineStartedAt = Time.unscaledTime; typedAt = -1; AddToBacklog(key, speaker, text); }
         SpeakOnce(key, speaker == ProfessorName ? text : null);
         string position = showResult && resultKey == null ? null : faculty + "/" + professor + "/" + scene + "/" + choiceStage + "/" + (showResult ? resultKey : dialogueIndex.ToString()) + (experienced ? "/E" : "");
-        readKey = ReadLog.ContentKey(position, text);
-        string plain = Tags.Replace(text, "");
+        if (text != cachedLineText || position != cachedReadPosition)
+        {
+            cachedLineText = text;
+            cachedReadPosition = position;
+            readKey = ReadLog.ContentKey(position, text);
+            cachedLinePlain = Tags.Replace(text, "");
+        }
+        string plain = cachedLinePlain;
         int shown = Mathf.FloorToInt((Time.unscaledTime - lineStartedAt) * GameSettings.LettersPerSecond);
         if (nonsenseResultActive && showResult && professor >= 0)
         {
@@ -427,7 +450,16 @@ public partial class GameController : MonoBehaviour
         NovelUI.Card(box, NovelUI.Alpha(NovelUI.Cream, .96f), 30, NovelUI.Pink);
         if (!narration) NovelUI.Pill(box.x + 34, box.y - 26, 52, speaker, SpeakerTag(speaker), SpeakerInk(speaker), 24);
         Rect textRect = new Rect(box.x + 42, box.y + 46, box.width - 100, inlineAnswer ? 58 : box.height - 64 - (boxField ? 76 : 0));
-        int size = NovelUI.Height(text, NovelUI.Soft, 26, textRect.width) > textRect.height ? 22 : 26;
+        int size;
+        if (text == cachedDialogueBoxText && Mathf.Approximately(textRect.width, cachedDialogueBoxW) && Mathf.Approximately(textRect.height, cachedDialogueBoxH))
+            size = cachedDialogueFontSize;
+        else
+        {
+            cachedDialogueBoxText = text;
+            cachedDialogueBoxW = textRect.width;
+            cachedDialogueBoxH = textRect.height;
+            size = cachedDialogueFontSize = NovelUI.Height(text, NovelUI.Soft, 26, textRect.width) > textRect.height ? 22 : 26;
+        }
         NovelUI.Label(textRect, displayed, NovelUI.Soft, size, narration ? NovelUI.Plum : NovelUI.Berry, TextAnchor.UpperLeft, FontStyle.Bold);
         return box;
     }
@@ -719,7 +751,7 @@ public partial class GameController : MonoBehaviour
         // Slow zoom on the campus with a pink haze.
         float zoom = 1.08f - .08f * Mathf.Clamp01(t / (LogoAt + 2));
         float w = Screen.width * zoom, h = Screen.height * zoom;
-        GUI.DrawTexture(new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h), Resources.Load<Texture2D>("CampusExterior"), ScaleMode.ScaleAndCrop);
+        GUI.DrawTexture(new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h), Load("CampusExterior"), ScaleMode.ScaleAndCrop);
         GUI.matrix = Canvas;
         NovelUI.Tint(new Color(1f, .82f, .9f, t < LogoAt ? .45f : .35f));
         Petals(t);
@@ -919,7 +951,7 @@ public partial class GameController : MonoBehaviour
         Rect photo = new Rect(face.x + 18, face.y + 18, face.width - 36, 190);
         NovelUI.Fill(photo, NovelUI.Blush, 22);
         string picture = Professor.Picture(info, who, hover ? (info.Image == "ProfessorKim" ? "Hover" : "Happy") : "");
-        Texture2D portrait = Resources.Load<Texture2D>(picture);
+        Texture2D portrait = Load(picture);
         // Hovering zooms in on the face.
         if (portrait != null && !DrawPortraitInFrame(photo, portrait, hover ? .44f : .3f, hover ? .42f : .3f) && NovelUI.Repaint)
         {
@@ -951,15 +983,17 @@ public partial class GameController : MonoBehaviour
         DrawScene(false);
         GUI.matrix = Canvas;
         NovelUI.Tint(new Color(1f, .82f, .9f, .3f));
-        int ending = Story.ResolveEnding(affection, questions, teamwork, interest, solo);
-        bool trueEnd = ending == 7;
         if (!endingRecorded)
         {
             endingRecorded = true;
+            cachedEnding = Story.ResolveEnding(affection, questions, teamwork, interest, solo);
+            cachedEndingStats = new[] { "♥ 호감도 " + affection, "질문 " + questions, "협업 " + teamwork, "관심 " + interest, "혼자 해결 " + solo };
             FinishPlayMetric(ref analyticsStory, "complete");
-            endingNew = EndingBook.Unlock(faculty, professor, ending);
+            endingNew = EndingBook.Unlock(faculty, professor, cachedEnding);
             if (endingNew) novelAudio.Play("Unlock");
         }
+        int ending = cachedEnding >= 0 ? cachedEnding : Story.ResolveEnding(affection, questions, teamwork, interest, solo);
+        bool trueEnd = ending == 7;
         SpeakOnce("ending/" + ending, S.EndingLines[professor][ending]);
         Rect card = new Rect(150, 130, 980, 650);
         NovelUI.Card(card, NovelUI.Alpha(NovelUI.Cream, .97f), 40, NovelUI.Pink, 4);
@@ -977,7 +1011,7 @@ public partial class GameController : MonoBehaviour
         NovelUI.Label(new Rect(card.x, card.y + 86, card.width, 64), S.EndingNames[ending], NovelUI.Round, 48, NovelUI.Berry, TextAnchor.MiddleCenter);
         NovelUI.Label(new Rect(card.x + 70, card.y + 176, card.width - 140, 250), S.Ending(professor, ending), NovelUI.Soft, 23, NovelUI.Berry, TextAnchor.UpperLeft, FontStyle.Bold);
 
-        string[] stats = { "♥ 호감도 " + affection, "질문 " + questions, "협업 " + teamwork, "관심 " + interest, "혼자 해결 " + solo };   // all four decide the ending
+        string[] stats = cachedEndingStats ?? new[] { "♥ 호감도 " + affection, "질문 " + questions, "협업 " + teamwork, "관심 " + interest, "혼자 해결 " + solo };   // all four decide the ending
         float total = -14;
         foreach (string s in stats) total += NovelUI.Width(s, NovelUI.Round, 20) + 40 + 14;
         float x = 640 - total / 2;
@@ -1015,9 +1049,11 @@ public partial class GameController : MonoBehaviour
         matchEventDone = dodgeEventDone = dodgePending = false; storyGazeEvent = GazeGame.None; gazeSession = GazeGame.None;
         professor = -1; showResult = false; resultLine = typed = ""; resultKey = null; skip = false; backlog.Clear(); wrongPick = -1;
         shownAffection = lastDelta = 0; lineKey = voiceKey = null; miniGame = null;
+        cachedLineText = cachedLinePlain = cachedReadPosition = cachedDialogueBoxText = null;
         novelAudio.StopVoice();
         nonsenseResultActive = false;
         endingRecorded = endingNew = false; chapterShown = 0; reactAt = -10; sparks.Clear();
+        cachedEnding = -1; cachedEndingStats = null;
         AiReset();
         ResetFitRun();
     }

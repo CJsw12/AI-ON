@@ -130,6 +130,7 @@ public static class PortraitFaces
         ["ProfessorYoonTransparent"] = new Entry(0.4959f, 0.1031f, 0.1003f, 0.9892f, 1.8348f),
     };
 
+#if UNITY_EDITOR
     // MD5 (first 12 hex digits) of each source file, so the Editor can tell when a picture changed.
     public static readonly Dictionary<string, string> SourceHash = new Dictionary<string, string>
     {
@@ -246,4 +247,5 @@ public static class PortraitFaces
         ["ProfessorYoonHappyTransparent"] = "eaef434653f9",
         ["ProfessorYoonTransparent"] = "04c9b2a9c0d8",
     };
+#endif
 }

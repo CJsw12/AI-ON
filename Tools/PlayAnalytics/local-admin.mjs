@@ -60,7 +60,7 @@ const sha = text => createHash("sha256").update(String(text)).digest();
 const sameSecret = (a, b) => timingSafeEqual(sha(a), sha(b));
 
 
-export function startServer({ port = 8790, dataDir, password, log = console.log, lan = false, bindHost, ingestKey, adminFromLan = false } = {}) {
+export function startServer({ port = 8790, dataDir, password, log = console.log, lan = false, bindHost, ingestKey, adminFromLan = false, writeStore = (path, text) => appendFileSync(path, text, "utf8") } = {}) {
   // The venue key is required in LAN mode only; on this PC alone the loopback binding is the boundary.
   const venueKey = lan ? (ingestKey || process.env.AION_INGEST_KEY || randomBytes(6).toString("hex")) : null;
   const hits = new Map();   // ip -> { start, count }: a simple per-minute limit for the open (non-admin) routes
@@ -75,6 +75,7 @@ export function startServer({ port = 8790, dataDir, password, log = console.log,
   const adminPassword = password || process.env.AION_ADMIN_PASSWORD || randomBytes(9).toString("base64url");
   const sessions = new Set();
   const events = new Map();            // id -> { pc, event }
+  let cachedPublicStats = null;
 
   // Reload what was already received: restarting the server must not count anything twice.
   if (existsSync(store)) {
@@ -122,8 +123,10 @@ export function startServer({ port = 8790, dataDir, password, log = console.log,
 
       if (req.method === "GET" && url.pathname === "/api/health") return send(res, 200, { ok: true, events: events.size });
       // Public, no sign-in: totals only (see publicStats), for students and the game.
-      if (req.method === "GET" && url.pathname === "/api/public-stats")
-        return send(res, 200, publicStats([...events.values()].map(r => r.event), [...MAJORS]));
+      if (req.method === "GET" && url.pathname === "/api/public-stats") {
+        if (!cachedPublicStats) cachedPublicStats = publicStats([...events.values()].map(r => r.event), [...MAJORS]);
+        return send(res, 200, cachedPublicStats);
+      }
       if (req.method === "GET" && url.pathname === "/stats") return send(res, 200, publicPage());
 
       if (req.method === "POST" && url.pathname === "/api/events") {
@@ -136,14 +139,19 @@ export function startServer({ port = 8790, dataDir, password, log = console.log,
         const pc = pcLabel(body.pc);
         const result = { added: 0, duplicates: 0, invalid: 0 };
         const lines = [];
+        const batchSeen = new Set();
+        const accepted = [];
         for (const event of body.events) {
           if (!validMetric(event)) { result.invalid++; continue; }
-          if (events.has(event.id)) { result.duplicates++; continue; }
-          events.set(event.id, { pc, event });
+          if (events.has(event.id) || batchSeen.has(event.id)) { result.duplicates++; continue; }
+          batchSeen.add(event.id);
+          accepted.push({ id: event.id, record: { pc, event } });
           lines.push(JSON.stringify({ pc, at: new Date().toISOString(), event }));
           result.added++;
         }
-        if (lines.length) appendFileSync(store, "\n" + lines.join("\n") + "\n", "utf8");
+        if (lines.length) writeStore(store, "\n" + lines.join("\n") + "\n");
+        for (const item of accepted) events.set(item.id, item.record);
+        if (accepted.length) cachedPublicStats = null;
         if (result.added) log(`[수집] ${pc}: 추가 ${result.added} · 중복 ${result.duplicates} · 거부 ${result.invalid} (전체 ${events.size}건)`);
         return send(res, 200, result);
       }

@@ -10,6 +10,7 @@ public sealed class HeartRateUdpReceiver : IDisposable
 {
     public const int DefaultPort = 11126;
     const int MaxQueueSize = 100;
+    const int MaxPacketsPerPoll = 64;
     const int ReceivePollMilliseconds = 250;
 
     readonly int port;
@@ -24,6 +25,8 @@ public sealed class HeartRateUdpReceiver : IDisposable
     Thread receiveThread;
     volatile bool stopping;
     volatile bool running;
+    int runGeneration;
+    long hrDropped, imuDropped;
     bool disposed;
     bool hasLastSummaryLog;
     double lastSummaryLogTime;
@@ -35,6 +38,8 @@ public sealed class HeartRateUdpReceiver : IDisposable
     public WatchImuTracker Imu { get { return imu; } }
     public HeartRateDiagnostics Diagnostics { get { return diagnostics; } }
     public long ImuRejected { get; private set; }
+    public long HrDropped { get { return Interlocked.Read(ref hrDropped); } }
+    public long ImuDropped { get { return Interlocked.Read(ref imuDropped); } }
     public string Error { get; private set; }
     public bool Running { get { return running; } }
     public int Port { get { return port; } }
@@ -74,8 +79,9 @@ public sealed class HeartRateUdpReceiver : IDisposable
             stopping = false;
             running = true;
             Error = null;
+            int generation = Interlocked.Increment(ref runGeneration);
 
-            receiveThread = new Thread(delegate() { ReceiveLoop(activeSocket); })
+            receiveThread = new Thread(delegate() { ReceiveLoop(activeSocket, generation); })
             {
                 IsBackground = true,
                 Name = "AI-ON HeartRate UDP"
@@ -112,8 +118,10 @@ public sealed class HeartRateUdpReceiver : IDisposable
         }
 
         string raw;
-        while (hrPackets.TryDequeue(out raw))
+        int hrProcessed = 0;
+        while (hrProcessed < MaxPacketsPerPoll && hrPackets.TryDequeue(out raw))
         {
+            hrProcessed++;
             HeartRatePacket packet;
             string reason;
             if (HeartRatePacket.TryParse(raw, out packet, out reason))
@@ -130,8 +138,10 @@ public sealed class HeartRateUdpReceiver : IDisposable
             }
         }
 
-        while (imuPackets.TryDequeue(out raw))
+        int imuProcessed = 0;
+        while (imuProcessed < MaxPacketsPerPoll && imuPackets.TryDequeue(out raw))
         {
+            imuProcessed++;
             WatchImuPacket imuPacket;
             string reason;
             if (WatchImuPacket.TryParse(raw, out imuPacket, out reason))
@@ -181,11 +191,11 @@ public sealed class HeartRateUdpReceiver : IDisposable
         StopInternal();
     }
 
-    void ReceiveLoop(UdpClient activeSocket)
+    void ReceiveLoop(UdpClient activeSocket, int generation)
     {
         try
         {
-            while (!stopping)
+            while (!stopping && generation == Volatile.Read(ref runGeneration))
             {
                 try
                 {
@@ -196,9 +206,14 @@ public sealed class HeartRateUdpReceiver : IDisposable
                         continue;
                     }
                     string text = Encoding.UTF8.GetString(bytes);
-                    ConcurrentQueue<string> target = IsImuPayload(text) ? imuPackets : hrPackets;
+                    bool isImu = IsImuPayload(text);
+                    ConcurrentQueue<string> target = isImu ? imuPackets : hrPackets;
                     string dropped;
-                    while (target.Count >= MaxQueueSize && target.TryDequeue(out dropped)) { }
+                    while (target.Count >= MaxQueueSize && target.TryDequeue(out dropped))
+                    {
+                        if (isImu) Interlocked.Increment(ref imuDropped);
+                        else Interlocked.Increment(ref hrDropped);
+                    }
                     target.Enqueue(text);
                 }
                 catch (SocketException e)
@@ -230,7 +245,10 @@ public sealed class HeartRateUdpReceiver : IDisposable
         }
         finally
         {
-            running = false;
+            if (generation == Volatile.Read(ref runGeneration))
+            {
+                running = false;
+            }
         }
     }
 
@@ -276,6 +294,7 @@ public sealed class HeartRateUdpReceiver : IDisposable
     void StopInternal()
     {
         stopping = true;
+        Interlocked.Increment(ref runGeneration);
         running = false;
         hasLastSummaryLog = false;
 

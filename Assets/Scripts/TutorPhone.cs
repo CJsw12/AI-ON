@@ -51,8 +51,9 @@ sealed class TutorPhone : IDisposable
                         else if (path.StartsWith(root + "ask?q=", StringComparison.Ordinal) && path.Length < 1700)
                         {
                             string input = WebUtility.UrlDecode(path.Substring((root + "ask?q=").Length)).Trim();
-                            if (input.Length > 0 && input.Length <= 160 && queue.Count < 4) queue.Enqueue(input);
-                            Reply(stream, "200 OK", "text/plain", "");
+                            if (input.Length == 0 || input.Length > 160) Reply(stream, "400 Bad Request", "text/plain", "질문을 1~160자로 입력해 주세요.");
+                            else if (queue.Count >= 4) Reply(stream, "429 Too Many Requests", "text/plain", "이전 질문이 처리될 때까지 잠시 기다려 주세요.");
+                            else { queue.Enqueue(input); Reply(stream, "200 OK", "text/plain", ""); }
                         }
                         else Reply(stream, "404 Not Found", "text/plain", "");
                     }
@@ -96,8 +97,8 @@ sealed class TutorPhone : IDisposable
 <form><label for='q'>조교에게 질문하기</label><input id='q' maxlength='160' required><button>질문 보내기</button><button type='button' id='next'>다음 시범 단계</button></form>
 <script>
 const out=document.querySelector('#out'), q=document.querySelector('#q');
-async function send(v){try{await fetch('ask?q='+encodeURIComponent(v));}catch{out.textContent='PC 연결을 확인해 주세요.';}}
-document.querySelector('form').onsubmit=e=>{e.preventDefault();send(q.value);q.value='';};
+async function send(v){try{const r=await fetch('ask?q='+encodeURIComponent(v));if(!r.ok){out.textContent=(await r.text())||'질문을 보내지 못했어요.';return false;}return true;}catch{out.textContent='PC 연결을 확인해 주세요.';return false;}}
+document.querySelector('form').onsubmit=async e=>{e.preventDefault();if(await send(q.value))q.value='';};
 document.querySelector('#next').onclick=()=>send('/next');
 async function refresh(){try{const r=await fetch('state');out.textContent=await r.text();}catch{out.textContent='PC 연결을 확인해 주세요.';}setTimeout(refresh,1000);}
 refresh();

@@ -29,6 +29,7 @@ export function validMetric(e) {
   if (typeof e.id !== "string" || !/^[a-f0-9]{32}$/.test(e.id) || !/^\d{4}-\d{2}-\d{2}$/.test(e.day)) return false;
   const date = new Date(e.day + "T00:00:00Z");
   if (!Number.isFinite(date.valueOf()) || date.toISOString().slice(0, 10) !== e.day) return false;
+  if (typeof e.kind !== "string" || typeof e.outcome !== "string" || typeof e.mode !== "string") return false;
   if (!Object.hasOwn(COUNTS, e.kind) || !COUNTS[e.kind].includes(e.outcome) || !integer(e.major, -1, MAJORS.length - 1) ||
       typeof e.item !== "string" || e.item.length > 72 || /[\u0000-\u001f\u007f]/.test(e.item) ||
       !integer(e.seconds, 0, 14400) || !integer(e.count, 0, 3600) || !integer(e.value, 0, 828000)) return false;

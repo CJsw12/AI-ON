@@ -43,9 +43,32 @@ async function limited(binding, request) {
   return !success;
 }
 async function readText(request) {
-  if (Number(request.headers.get("Content-Length")) > MAX_BODY) return null;
-  const text = await request.text();
-  return text.length > MAX_BODY ? null : text;
+  const len = Number(request.headers.get("Content-Length"));
+  if (Number.isFinite(len) && len > MAX_BODY) return null;
+  if (!request.body) {
+    const text = await request.text();
+    return encoder.encode(text).byteLength > MAX_BODY ? null : text;
+  }
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    return text;
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 /** Handles a request under /analytics, or returns null for any other path.

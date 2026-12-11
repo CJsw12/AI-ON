@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
@@ -12,7 +13,11 @@ public static class AiProfessorVoice
 {
     public sealed class Speech { public float[] Samples; }
     public static string LastError { get; private set; }
-    static readonly System.Collections.Generic.Dictionary<string, Speech> cache = new System.Collections.Generic.Dictionary<string, Speech>();
+    const int MaxCacheEntries = 12;
+    const string ProxyClient = "dugeun-campus";   // Must match AiProfessor.ProxyClient and CLIENT in Server/ai-proxy/worker.js.
+    sealed class CacheEntry { public string Key; public Speech Value; }
+    static readonly Dictionary<string, LinkedListNode<CacheEntry>> cache = new Dictionary<string, LinkedListNode<CacheEntry>>();
+    static readonly LinkedList<CacheEntry> cacheOrder = new LinkedList<CacheEntry>();
     static readonly object cacheLock = new object();
     public static bool CanSpeak(string voice) { return AiProfessor.Supported && !string.IsNullOrEmpty(voice) && voice != "ShimHanmoe"; }
 
@@ -21,15 +26,23 @@ public static class AiProfessorVoice
         if (!CanSpeak(voice) || string.IsNullOrWhiteSpace(text)) return null;
         LastError = null;
         string cacheKey = voice + "\n" + text;
-        Speech saved;
-        lock (cacheLock) if (cache.TryGetValue(cacheKey, out saved)) return saved;
+        lock (cacheLock)
+        {
+            LinkedListNode<CacheEntry> node;
+            if (cache.TryGetValue(cacheKey, out node))
+            {
+                cacheOrder.Remove(node);
+                cacheOrder.AddFirst(node);
+                return node.Value.Value;
+            }
+        }
         try
         {
             using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
             using (var request = new HttpRequestMessage(HttpMethod.Post, AiProfessor.ProxyEndpoint.TrimEnd('/') + "/tts"))
             {
                 deadline.CancelAfter(TimeSpan.FromSeconds(8));
-                request.Headers.Add("X-AION-Client", "dugeun-campus");
+                request.Headers.Add("X-AION-Client", ProxyClient);
                 request.Content = new StringContent("{\"voice\":" + AiProfessor.Json(voice) + ",\"text\":" + AiProfessor.Json(text) + "}", Encoding.UTF8, "application/json");
                 using (var response = await AiProfessor.client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token).ConfigureAwait(false))
                 {
@@ -38,13 +51,36 @@ public static class AiProfessorVoice
                     deadline.Token.ThrowIfCancellationRequested();
                     float volume = 0;
                     // Server owns voices.json; the header keeps builds in sync without shipping a second table.
-                    System.Collections.Generic.IEnumerable<string> values;
+                    IEnumerable<string> values;
                     if (response.Headers.TryGetValues("X-AION-Volume", out values))
                         foreach (string value in values) { float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out volume); break; }
                     if (float.IsNaN(volume) || float.IsInfinity(volume) || volume < -30 || volume > 30) return null;
                     var speech = Decode(wav, volume);
                     if (speech == null) LastError = "음성 데이터 형식 오류";
-                    else lock (cacheLock) { if (cache.Count >= 12) cache.Clear(); cache[cacheKey] = speech; }
+                    else
+                    {
+                        lock (cacheLock)
+                        {
+                            LinkedListNode<CacheEntry> existing;
+                            if (cache.TryGetValue(cacheKey, out existing))
+                            {
+                                cacheOrder.Remove(existing);
+                                existing.Value.Value = speech;
+                                cacheOrder.AddFirst(existing);
+                            }
+                            else
+                            {
+                                if (cache.Count >= MaxCacheEntries && cacheOrder.Last != null)
+                                {
+                                    var oldest = cacheOrder.Last;
+                                    cache.Remove(oldest.Value.Key);
+                                    cacheOrder.RemoveLast();
+                                }
+                                var node = cacheOrder.AddFirst(new CacheEntry { Key = cacheKey, Value = speech });
+                                cache[cacheKey] = node;
+                            }
+                        }
+                    }
                     return speech;
                 }
             }

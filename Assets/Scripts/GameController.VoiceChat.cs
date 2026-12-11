@@ -12,12 +12,16 @@ public partial class GameController
     int voiceChatCollege, voiceChatFaculty, voiceChatProfessor, voiceChatRun;
     string voiceChatTyped = "", voiceChatError;
     readonly List<string[]> voiceChatLog = new List<string[]>();
+    readonly List<float> voiceChatHeights = new List<float>();
     Vector2 voiceChatScroll;
     Task<AiProfessor.Result> voiceChatPending;
     bool careerCounseling;
     int careerTurns;
     string careerContext = "";
+    string careerPreviewText = "";
+    bool careerPreviewDirty = true;
     Vector2 careerPreviewScroll;
+    static readonly string[] CareerModeTabs = { "자유 질문", "내 체험으로 진로 상담" };
 
     void OpenVoiceChat()
     {
@@ -30,6 +34,8 @@ public partial class GameController
         voiceChatCollege = Stories.CollegeOf(voiceChatFaculty);
         voiceChatTyped = voiceChatError = "";
         voiceChatLog.Clear();
+        voiceChatHeights.Clear();
+        careerPreviewDirty = true;
         RefreshSpeechDevices();
     }
     void CloseVoiceChat()
@@ -46,6 +52,7 @@ public partial class GameController
         voiceChatStarted = true;
         voiceChatAuto = false;
         voiceChatLog.Clear();
+        voiceChatHeights.Clear();
         voiceChatTyped = voiceChatError = "";
         var story = Stories.All[voiceChatFaculty];
         careerTurns = 0;
@@ -68,6 +75,7 @@ public partial class GameController
         voiceChatLog.Add(new[] { Stories.All[voiceChatFaculty].Professors[voiceChatProfessor].Name, AiProfessor.Clean(result.Text, 500) });
         if (careerCounseling) careerTurns++;
         if (voiceChatLog.Count > 18) voiceChatLog.RemoveRange(0, voiceChatLog.Count - 18);
+        voiceChatHeights.Clear();
         voiceChatTyped = "";
         voiceChatScroll.y = float.MaxValue;
     }
@@ -96,7 +104,10 @@ public partial class GameController
         // The student text remains in a user message rather than becoming a system instruction.
         voiceChatPending = AiProfessor.Ask(prompt.ToString(), answer);
         if (voiceChatLog.Count == 0 || voiceChatLog[voiceChatLog.Count - 1][0] != "나" || voiceChatLog[voiceChatLog.Count - 1][1] != answer)
+        {
             voiceChatLog.Add(new[] { "나", answer });
+            voiceChatHeights.Clear();
+        }
         voiceChatScroll.y = float.MaxValue;
         storyMicStatus = "교수님이 답변을 생각하고 있습니다.";
     }
@@ -116,10 +127,20 @@ public partial class GameController
             Texture2D image = Load(Professor.Picture(topic.Professors[voiceChatProfessor], voiceChatProfessor, "Happy"));
             if (image != null) GUI.DrawTexture(new Rect(370, 355, 540, 225), image, ScaleMode.ScaleToFit);
 
-            careerCounseling = NovelUI.Segmented(new Rect(300, 585, 680, 45), new[] { "자유 질문", "내 체험으로 진로 상담" }, careerCounseling ? 1 : 0, 20) == 1;
+            bool nextCareer = NovelUI.Segmented(new Rect(300, 585, 680, 45), CareerModeTabs, careerCounseling ? 1 : 0, 20) == 1;
+            if (nextCareer != careerCounseling)
+            {
+                careerCounseling = nextCareer;
+                if (careerCounseling) careerPreviewDirty = true;
+            }
             if (careerCounseling)
             {
-                FitScroll(new Rect(180, 645, 920, 115), "상담 시작 시 아래 기록을 AI 서버로 전송해요.\n" + BuildCareerContext(), ref careerPreviewScroll, 17);
+                if (careerPreviewDirty)
+                {
+                    careerPreviewText = "상담 시작 시 아래 기록을 AI 서버로 전송해요.\n" + BuildCareerContext();
+                    careerPreviewDirty = false;
+                }
+                FitScroll(new Rect(180, 645, 920, 115), careerPreviewText, ref careerPreviewScroll, 17);
             }
             else NovelUI.Label(new Rect(180, 650, 920, 80), "궁금한 내용을 직접 입력하면 교수님이 글로 답해 줍니다.\n전공 지식과 대학 생활을 질문해 보세요. 마이크와 음성 재생은 사용하지 않습니다.", NovelUI.Soft, 20, NovelUI.Plum, TextAnchor.MiddleCenter);
             if (NovelUI.Button(new Rect(460, 785, 360, 50), "질문 시작", true, 24)) BeginVoiceChat();
@@ -131,14 +152,20 @@ public partial class GameController
         if (portrait != null) GUI.DrawTexture(new Rect(100, 180, 270, 330), portrait, ScaleMode.ScaleToFit);
         NovelUI.Label(new Rect(115, 520, 240, 100), careerCounseling ? "체험 기반 진로 상담\n응답 " + careerTurns + " / 4\n흥미와 고민을 적어 주세요." : "궁금한 점을 입력하고\n질문 보내기를 눌러 주세요.", NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
         Rect view = new Rect(390, 170, 760, 380);
+        if (voiceChatHeights.Count != voiceChatLog.Count)
+        {
+            voiceChatHeights.Clear();
+            foreach (var entry in voiceChatLog) voiceChatHeights.Add(NovelUI.Height(entry[1], NovelUI.Soft, 20, 690));
+        }
         float height = 0;
-        foreach (var entry in voiceChatLog) height += 42 + NovelUI.Height(entry[1], NovelUI.Soft, 20, 690);
+        for (int i = 0; i < voiceChatHeights.Count; i++) height += 42 + voiceChatHeights[i];
         voiceChatScroll = GUI.BeginScrollView(view, voiceChatScroll, new Rect(0, 0, 720, Mathf.Max(view.height, height)));
         float y = 0;
-        foreach (var entry in voiceChatLog)
+        for (int i = 0; i < voiceChatLog.Count; i++)
         {
+            var entry = voiceChatLog[i];
             NovelUI.Label(new Rect(5, y, 690, 26), entry[0], NovelUI.Round, 18, NovelUI.DeepPink); y += 30;
-            float h = NovelUI.Height(entry[1], NovelUI.Soft, 20, 690);
+            float h = voiceChatHeights[i];
             NovelUI.Label(new Rect(5, y, 690, h), entry[1], NovelUI.Soft, 20, NovelUI.Plum); y += h + 12;
         }
         GUI.EndScrollView();

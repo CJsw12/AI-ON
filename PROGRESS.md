@@ -8,6 +8,10 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Antigravity] 2026-12-11 전체 코드 효율 감사 및 Phase 1~3 리팩토링**: Orca 4워커(Claude 2·Codex 2) 감사 후 `OnGUI` 캐싱(대사 해시·진로 상담·`EndingBook`·`Story`·`NovelUI`·메뉴)과 `local-admin` 저장 후 메모리 커밋·공개 통계 캐시·Worker 스트리밍 1MiB 제한을 적용.
+  - 수어 `KnnClassifier` O(N·k)·`SignVote`/`SignFeatures` 버퍼 재사용, 워치 UDP 세대·상한·기준선 5초 주기, 오디오 캐시·AI 취소·분석/STT 비동기 쓰기, `ImpactLab`/`MicroscopeFocus`/`AiProfessorVoice` LRU/`TutorPhone` HTTP 정비를 반영.
+  - **플레이 방법**: 기존 스토리·진로 상담·엔딩 도감·미니게임·수어·플레이 통계(`node Tools/PlayAnalytics/local-admin.mjs`)를 그대로 실행(기존 동작·저장 호환 유지).
+  - 검증: `Tests/*.ps1` 46/46 PASS, Node 21/21 pass, `git diff --check` 통과, Phase 1·2 직후 Unity 재컴파일 오류 0. 미검증: Phase 3 이후 Unity 재컴파일(에디터 종료)·실기 프로파일링·수어 `LIVE_STREAM` 전환(보류).
 - **[Antigravity] 2026-12-11 GitHub 실행 화면·아키텍처·핵심 코드 링크 및 CI 수정**: `docs/images/screen-*.jpg` 6장 추출 및 `README.md` 갤러리·시스템 아키텍처 Mermaid·핵심 코드 표 추가, `.github/workflows/ci.yml` PowerShell Node 테스트 glob 수정.
   - **플레이 방법**: GitHub 저장소 메인에서 실행 화면 갤러리·시스템 아키텍처·핵심 코드 바로가기 표와 `v0.4.0-multimodal-showcase` 릴리즈 확인.
   - 검증: `RepoHygiene.Tests.ps1` PASS, `ci.yml` YAML 파싱·PowerShell Node 테스트 21/21 pass, `git diff --check` 통과. 미검증: 원격 Actions 실행·웹 렌더링(푸시 후 확인).

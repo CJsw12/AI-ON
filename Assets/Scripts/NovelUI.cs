@@ -13,6 +13,7 @@ public static class NovelUI
     static Texture2D heart, heartOutline, glow;
     static readonly Dictionary<int, GUIStyle> shapes = new Dictionary<int, GUIStyle>();
     static GUIStyle text;
+    static readonly GUIContent measureContent = new GUIContent();
 
     public static void Load()
     {
@@ -144,6 +145,7 @@ public static class NovelUI
     // Big title with a thick candy-coloured outline.
     public static void Outlined(Rect rect, string content, Font font, int size, Color color, Color outline, int width = 4)
     {
+        if (!Repaint) return;
         for (int i = 0; i < 16; i++)
         {
             float angle = i * Mathf.PI / 8;
@@ -151,8 +153,8 @@ public static class NovelUI
         }
         Label(rect, content, font, size, color, TextAnchor.MiddleCenter);
     }
-    public static float Width(string content, Font font, int size) => Text(font, size, Color.white).CalcSize(new GUIContent(content)).x;
-    public static float Height(string content, Font font, int size, float width) => Text(font, size, Color.white).CalcHeight(new GUIContent(content), width);
+    public static float Width(string content, Font font, int size) { measureContent.text = content ?? ""; return Text(font, size, Color.white).CalcSize(measureContent).x; }
+    public static float Height(string content, Font font, int size, float width) { measureContent.text = content ?? ""; return Text(font, size, Color.white).CalcHeight(measureContent, width); }
 
     // A rounded tag with centered text; returns its width so tags can be chained.
     public static float Pill(float x, float y, float height, string content, Color fill, Color color, int size, Font font = null)
@@ -408,7 +410,7 @@ public static class NovelUI
         for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color(color.r, color.g, color.b, pixels[i].a);
         Texture2D texture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
         texture.SetPixels(pixels);
-        texture.Apply();
+        texture.Apply(false, true);
         return texture;
     }
 }

@@ -11,6 +11,10 @@ public class MicroscopeFocus : MiniGame
     static readonly string[] Hints = {
         "네모난 세포가 벽돌처럼 줄지어 있어요", "둥글고 납작한 세포가 흩어져 있어요", "가장자리에 털(섬모)이 난 길쭉한 생물",
         "핵이 없고 가운데가 오목한 붉은 원반", "콩팥 모양 세포 한 쌍이 구멍(기공)을 감싸요" };
+    static readonly string[] KnobLabels = { "조동 나사 (← →)", "미동 나사 (↑ ↓)" };
+    static readonly Vector2[] CheekPositions = { new Vector2(-70, -60), new Vector2(60, -40), new Vector2(-20, 60), new Vector2(90, 80) };
+    static readonly float[] CheekSizes = { 110, 95, 120, 80 };
+    static readonly Vector2[] RedBloodPositions = { new Vector2(-90, -70), new Vector2(20, -95), new Vector2(110, -40), new Vector2(-110, 40), new Vector2(0, 20), new Vector2(95, 75), new Vector2(-30, 115) };
     const float SlideTime = 18f;
     enum State { Instructions, Focusing, Feedback, Completed }
     State state = State.Instructions;
@@ -149,14 +153,13 @@ public class MicroscopeFocus : MiniGame
         NovelUI.Label(new Rect(x, 225, 480, 30), "선명도", NovelUI.Round, 20, NovelUI.Berry);
         Box(new Rect(x, 258, 460, 20), NovelUI.Alpha(NovelUI.Plum, .15f));
         Box(new Rect(x, 258, 460 * clarity, 20), blur <= Sharp ? NovelUI.Mint : NovelUI.Pink);
-        string[] knob = { "조동 나사 (← →)", "미동 나사 (↑ ↓)" };
-        float[] val = { coarse, fine };
         for (int k = 0; k < 2; k++)
         {
             float y = 300 + k * 85;
-            NovelUI.Label(new Rect(x, y, 300, 30), knob[k], NovelUI.Round, 20, NovelUI.Plum);
+            float val = k == 0 ? coarse : fine;
+            NovelUI.Label(new Rect(x, y, 300, 30), KnobLabels[k], NovelUI.Round, 20, NovelUI.Plum);
             Box(new Rect(x + 110, y + 45, 240, 8), NovelUI.Alpha(NovelUI.Plum, .2f));
-            NovelUI.Fill(new Rect(x + 110 + 240 * val[k] - 9, y + 40, 18, 18), NovelUI.DeepPink, 9);
+            NovelUI.Fill(new Rect(x + 110 + 240 * val - 9, y + 40, 18, 18), NovelUI.DeepPink, 9);
             bool on = state == State.Focusing;
             if (on && NovelUI.Button(new Rect(x, y + 32, 90, 36), "◀", true, 20)) Turn(k, -1);
             if (on && NovelUI.Button(new Rect(x + 370, y + 32, 90, 36), "▶", true, 20)) Turn(k, 1);
@@ -235,23 +238,21 @@ public class MicroscopeFocus : MiniGame
         else if (kind == 1)
         {
             // Cheek epithelium: loose, rounded flat cells with a central nucleus.
-            Vector2[] at = { new Vector2(-70, -60), new Vector2(60, -40), new Vector2(-20, 60), new Vector2(90, 80) };
-            float[] size = { 110, 95, 120, 80 };
-            for (int i = 0; i < at.Length; i++)
+            for (int i = 0; i < CheekPositions.Length; i++)
             {
-                Vector2 p = c + at[i];
-                NovelUI.Fill(new Rect(p.x - size[i] / 2, p.y - size[i] * .4f, size[i], size[i] * .8f), NovelUI.Alpha(new Color(1f, .75f, .82f), alpha * .8f), size[i] * .35f);
+                Vector2 p = c + CheekPositions[i];
+                float sz = CheekSizes[i];
+                NovelUI.Fill(new Rect(p.x - sz / 2, p.y - sz * .4f, sz, sz * .8f), NovelUI.Alpha(new Color(1f, .75f, .82f), alpha * .8f), sz * .35f);
                 NovelUI.Fill(new Rect(p.x - 9, p.y - 9, 18, 18), nucleus, 9);
             }
         }
         else if (kind == 3)
         {
             // Red blood cells: round discs, paler in the middle (biconcave), no nucleus.
-            Vector2[] at = { new Vector2(-90, -70), new Vector2(20, -95), new Vector2(110, -40), new Vector2(-110, 40), new Vector2(0, 20), new Vector2(95, 75), new Vector2(-30, 115) };
             Color rim = NovelUI.Alpha(new Color(.85f, .25f, .3f), alpha), middle = NovelUI.Alpha(new Color(1f, .62f, .62f), alpha);
-            foreach (Vector2 o in at)
+            for (int i = 0; i < RedBloodPositions.Length; i++)
             {
-                Vector2 p = c + o;
+                Vector2 p = c + RedBloodPositions[i];
                 NovelUI.Fill(new Rect(p.x - 38, p.y - 38, 76, 76), rim, 38);
                 NovelUI.Fill(new Rect(p.x - 20, p.y - 20, 40, 40), middle, 20);
             }

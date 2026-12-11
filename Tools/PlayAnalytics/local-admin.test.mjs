@@ -2,7 +2,7 @@
 // Uses a temporary data folder, port 0 (any free port) and simulated events only.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { request } from "node:http";
@@ -198,6 +198,7 @@ test("analytics-core.mjs and dashboard.html validate records the same way", () =
     { ...base, kind: "score", outcome: "record", value: 1000 }, { ...base, kind: "score", outcome: "record", value: 1001 },
     { ...base, kind: "round", outcome: "near", count: 3 }, { ...base, kind: "round", outcome: "near", count: 0 },
     { ...base, kind: "heart", outcome: "summary", mode: "all", major: -1, count: 5, value: 400 }, { ...base, item: "a\u0001" },
+    { ...base, kind: 123 }, { ...base, kind: ["play"] }, { ...base, mode: 0 }, { ...base, outcome: null },
     { ...base, item: "x".repeat(73) }, { ...base, seconds: 14401 }, null, "junk"];
   for (const sample of samples) assert.equal(coreValid(sample), dashboard.validMetric(sample), JSON.stringify(sample));
   assert.deepEqual([...dashboard.MAJORS], coreMajors);
@@ -214,4 +215,46 @@ test("the dashboard reports the per-department 1~5 taste rating with the complet
   // 응답 4 · 평균 3.25 · 4~5점 50% · 1~2점 25% · 1점 1 · 2점 0 · 3점 1 · 4점 1 · 5점 1
   assert.match(html, /<th scope="row">컴퓨터공학과<\/th><td>4<\/td><td>3\.25<\/td><td>50\.0%<\/td><td>25\.0%<\/td><td>1<\/td><td>0<\/td><td>1<\/td><td>1<\/td><td>1<\/td>/);
   assert.match(html, /완료율 = 완료 ÷ \(완료 \+ 중단\)/);
+});
+
+test("storage failure does not poison in-memory deduplication before a retry succeeds", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "aion-admin-"));
+  let failWrites = true;
+  let srv = await startServer({
+    port: 0,
+    dataDir: dir,
+    password: PASSWORD,
+    log: quiet,
+    writeStore: (path, text) => {
+      if (failWrites) throw new Error("disk full");
+      appendFileSync(path, text, "utf8");
+    }
+  });
+  try {
+    const sample = { id: "f".repeat(32), day: "2026-12-07", kind: "play", major: 0, mode: "taste", item: "", outcome: "start", seconds: 0, count: 0, value: 0 };
+    const failed = await fetch(srv.address + "/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pc: "A", events: [sample, sample] })
+    });
+    assert.equal(failed.status, 500);
+    assert.equal(srv.events.size, 0);
+
+    failWrites = false;
+    const retry = await fetch(srv.address + "/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pc: "A", events: [sample, sample] })
+    });
+    assert.equal(retry.status, 200);
+    assert.deepEqual(await retry.json(), { added: 1, duplicates: 1, invalid: 0 });
+    assert.equal(srv.events.size, 1);
+
+    await srv.close();
+    srv = await startServer({ port: 0, dataDir: dir, password: PASSWORD, log: quiet });
+    assert.equal(srv.events.size, 1);
+  } finally {
+    await srv.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
