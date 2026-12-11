@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Antigravity] 2026-12-11 GitHub 실행 화면·아키텍처·핵심 코드 링크 및 CI 수정**: `docs/images/screen-*.jpg` 6장 추출 및 `README.md` 갤러리·시스템 아키텍처 Mermaid·핵심 코드 표 추가, `.github/workflows/ci.yml` PowerShell Node 테스트 glob 수정.
+  - **플레이 방법**: GitHub 저장소 메인에서 실행 화면 갤러리·시스템 아키텍처·핵심 코드 바로가기 표와 `v0.4.0-multimodal-showcase` 릴리즈 확인.
+  - 검증: `RepoHygiene.Tests.ps1` PASS, `ci.yml` YAML 파싱·PowerShell Node 테스트 21/21 pass, `git diff --check` 통과. 미검증: 원격 Actions 실행·웹 렌더링(푸시 후 확인).
 - **[Antigravity] 2026-12-11 GitHub 대문(README)·이슈 폼·CI 워크플로 구성**: `README.md` 전면 리뉴얼(아이콘·배지·Mermaid 흐름도·16학과/32교수 최신 표·팀원 가이드), `.github/ISSUE_TEMPLATE/*.yml` 3종(YAML 폼), `.github/workflows/ci.yml`(Windows PowerShell·Node 자동 검증) 추가.
   - **플레이 방법**: GitHub 저장소 메인에서 프로젝트 소개·16학과 표·통계 대시보드 링크 확인, Issues 탭에서 버그/기능 제보 폼 사용.
   - 검증: YAML 파싱 4종, `Tests/*.ps1` 46/46 PASS(CI 필터 40 PASS·6 Unity SKIP), Node 테스트 20/20 pass, `git diff --check` 통과. 미검증: GitHub 웹 렌더링·Actions 원격 실행(푸시 후 확인).

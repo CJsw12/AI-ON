@@ -32,7 +32,9 @@ jobs:
         run: git diff --check
 
       - name: PlayAnalytics & AI Proxy Node tests
-        run: node --test Tools/PlayAnalytics/*.test.mjs Server/ai-proxy/analytics.test.mjs
+        run: |
+          $files = @(Get-ChildItem Tools/PlayAnalytics -Filter '*.test.mjs' | Sort-Object Name | ForEach-Object { $_.FullName }) + (Resolve-Path Server/ai-proxy/analytics.test.mjs).Path
+          node --test $files
 
       - name: PowerShell regression tests (Unity-independent)
         env:
