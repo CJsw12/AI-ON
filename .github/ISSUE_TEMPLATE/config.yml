@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 📦 최신 릴리즈 다운로드
+    url: https://github.com/CJsw12/AI-ON/releases
+    about: 빌드된 실행 파일과 릴리즈 노트를 확인합니다.
+  - name: 📋 개발 진행 상황 (PROGRESS.md)
+    url: https://github.com/CJsw12/AI-ON/blob/main/PROGRESS.md
+    about: 현재 완료된 기능과 진행 중인 작업 현황을 확인합니다.
+  - name: 📊 플레이 통계 대시보드
+    url: https://ai-on-aion-eea7.vercel.app
+    about: 수집된 플레이 기록(.jsonl)을 브라우저에서 바로 집계합니다.

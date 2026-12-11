@@ -1,0 +1,60 @@
+name: "🐛 버그 제보"
+description: "플레이 중 발생한 오류, 화면·UI 문제, 음성·웹캠·워치 연동 이상을 알려주세요."
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        제보해 주셔서 감사합니다!
+        - **개인정보 보호**: 참여자 수어 CSV, `Logs/SignPlay/`, `Logs/WatchSensors/` 등 원본 데이터 파일은 첨부하지 마세요.
+        - **스포일러 주의**: 숨겨진 엔딩 조건이나 구체적인 해금 수치는 이슈 제목·본문에 적지 말아 주세요.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 발생 영역
+      options:
+        - 스토리 / 선택지 / 엔딩
+        - 미니게임 / 공통 교양 (수어 · 스트레칭)
+        - AI 대화 / 음성 (TTS · STT)
+        - 웹캠 시선 추적 / iPhone 시선
+        - Galaxy Watch 심박 연동
+        - UI / 접근성 / 저장 · 불러오기
+        - 기타
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 증상 설명
+      description: 어떤 문제가 발생했는지, 기대한 동작과 실제 동작을 적어주세요.
+      placeholder: 예) ○○학과 챕터 ○에서 버튼을 눌렀을 때 화면이 멈춥니다.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 방법
+      description: 문제를 다시 확인하기 위한 순서를 적어주세요.
+      placeholder: |
+        1. 타이틀에서 ...
+        2. ...
+        3. 오류 발생
+
+  - type: input
+    id: environment
+    attributes:
+      label: 실행 환경
+      description: 실행한 빌드나 Unity 에디터, OS 환경을 적어주세요.
+      placeholder: 예) Windows 11 / 릴리즈 빌드 v0.3.0 또는 Unity 6000.3.23f1
+
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: 확인 사항
+      options:
+        - label: 참여자 수어 CSV 및 개인 센서 로그(`Logs/SignPlay/`, `Logs/WatchSensors/`)가 포함되지 않았음을 확인했습니다.
+          required: true

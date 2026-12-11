@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Regression & Hygiene Checks
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Diff whitespace & marker check
+        run: git diff --check
+
+      - name: PlayAnalytics & AI Proxy Node tests
+        run: node --test Tools/PlayAnalytics/*.test.mjs Server/ai-proxy/analytics.test.mjs
+
+      - name: PowerShell regression tests (Unity-independent)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $tests = Get-ChildItem Tests -Filter '*.ps1' | Sort-Object Name
+          $failed = @()
+          $passed = 0
+          $skipped = 0
+
+          foreach ($test in $tests) {
+            if (Select-String -LiteralPath $test.FullName -Pattern 'UnityEngine\.CoreModule\.dll' -Quiet) {
+              Write-Host "[SKIP] $($test.Name) (requires local Unity Editor)"
+              $skipped++
+              continue
+            }
+
+            Write-Host "[RUN]  $($test.Name)"
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $test.FullName
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "[FAIL] $($test.Name) (exit $LASTEXITCODE)"
+              $failed += $test.Name
+            } else {
+              $passed++
+            }
+          }
+
+          Write-Host "Summary: Passed=$passed, Skipped=$skipped, Failed=$($failed.Count)"
+          if ($failed.Count -gt 0) {
+            Write-Host ("Failed tests: " + ($failed -join ', '))
+            exit 1
+          }

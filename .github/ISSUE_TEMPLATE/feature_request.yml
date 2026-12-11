@@ -1,0 +1,32 @@
+name: "✨ 기능 · 콘텐츠 제안"
+description: "새 학과, 미니게임, 접근성·UX 개선 아이디어를 제안해 주세요."
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: 제안 분류
+      options:
+        - 새 학과 · 스토리 콘텐츠
+        - 미니게임 · 공통 교양
+        - AI 대화 · 진로 탐색
+        - 접근성 · UI / UX 개선
+        - 개발 도구 · 테스트 · 문서
+        - 기타
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 제안 내용
+      description: 추가하거나 개선하고 싶은 기능과 이유를 설명해 주세요.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_flow
+    attributes:
+      label: 기대 효과 및 플레이 흐름
+      description: 플레이어 또는 팀원에게 어떤 도움이 되는지 자유롭게 적어주세요.

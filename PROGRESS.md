@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Antigravity] 2026-12-11 GitHub 대문(README)·이슈 폼·CI 워크플로 구성**: `README.md` 전면 리뉴얼(아이콘·배지·Mermaid 흐름도·16학과/32교수 최신 표·팀원 가이드), `.github/ISSUE_TEMPLATE/*.yml` 3종(YAML 폼), `.github/workflows/ci.yml`(Windows PowerShell·Node 자동 검증) 추가.
+  - **플레이 방법**: GitHub 저장소 메인에서 프로젝트 소개·16학과 표·통계 대시보드 링크 확인, Issues 탭에서 버그/기능 제보 폼 사용.
+  - 검증: YAML 파싱 4종, `Tests/*.ps1` 46/46 PASS(CI 필터 40 PASS·6 Unity SKIP), Node 테스트 20/20 pass, `git diff --check` 통과. 미검증: GitHub 웹 렌더링·Actions 원격 실행(푸시 후 확인).
 - **[Claude] 2026-12-10 플레이 통계 대시보드 Vercel 정적 배포 설정**: `Tools/PlayAnalytics/vercel.json`이 `dashboard.html`만 `dist/index.html`로 배포한다. 수집 서버가 없는 주소(`api/events` 404)에서는 파일 선택 집계만 보인다. 구현은 Codex 워커.
   - **플레이 방법**: Vercel에서 이 저장소를 가져와 Root Directory `Tools/PlayAnalytics` → 배포 주소에서 기록 파일(.jsonl) 선택. 기록은 브라우저 밖으로 나가지 않는다.
   - 검증: node 테스트 14/14·analytics 5/5, Tests 46종 exit 0(워커 worktree), diff 검사 통과. 미검증: 실제 Vercel 배포·응답 헤더·브라우저 화면, Vercel 프로젝트 연결 여부.

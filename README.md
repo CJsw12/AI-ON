@@ -1,179 +1,283 @@
-﻿# AI-ON · 두근두근 캠퍼스
+﻿<div align="center">
 
-대학교 첫 학기를 배경으로 한 **연애 시뮬레이션 비주얼 노벨**입니다. 열여섯 학과 중 하나의 신입생이 되어 교수님 두 분 중 한 명을 골라, 입학 OT부터 팀 프로젝트 마무리까지 6개 챕터를 함께합니다.
+<img src="Assets/Branding/CampusHeartIcon.png" alt="AI-ON 두근두근 캠퍼스" width="128" />
 
-- 엔진: **Unity 6000.3.23f1** (다른 버전으로 열면 프로젝트가 업그레이드되니 꼭 같은 버전을 쓰세요)
-- 화면: IMGUI로 직접 그리는 1280×900 고정 캔버스. 창 비율이 달라도 여백(레터박스)으로 맞춥니다.
-- 씬: `Assets/Scenes/Main.unity` 하나
+# AI-ON · 두근두근 캠퍼스
 
----
+**16개 학과 · 32명의 교수님과 함께하는 AI · 멀티모달 대학 전공 체험 비주얼 노벨**
 
-## 📢 팀원 공지
+[![Unity](https://img.shields.io/badge/Unity-6000.3.23f1-000000?logo=unity&logoColor=white)](https://unity.com/)
+[![Faculties](https://img.shields.io/badge/%ED%95%99%EA%B3%BC%20%C2%B7%20%EA%B5%90%EC%88%98-16%EA%B0%9C%20%ED%95%99%EA%B3%BC%20%C2%B7%2032%EB%AA%85-ff8fb1)](#16개-학과-및-교수님)
+[![CI](https://github.com/CJsw12/AI-ON/actions/workflows/ci.yml/badge.svg)](https://github.com/CJsw12/AI-ON/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/CJsw12/AI-ON?color=8ec9ff)](https://github.com/CJsw12/AI-ON/releases)
+[![License](https://img.shields.io/github/license/CJsw12/AI-ON?color=8fdcc0)](LICENSE)
 
-1. **작업 시작과 종료 시 [`PROGRESS.md`](PROGRESS.md)로 진행 상황을 동기화해 주세요.**
-   - **작업 시작 전**: `git pull` 후 최상위 루트의 [`PROGRESS.md`](PROGRESS.md)를 먼저 읽고, 다른 팀원의 작업 현황과 다음 할 일을 확인합니다.
-   - **작업 종료 시 1회만 갱신**: 자잘한 커밋마다 수정하면 충돌이 발생하므로, 작업 세션이 일단락되어 푸시하기 직전에만 `1. 완료된 작업 (Done)`과 `3. 다음 진행 작업 (Next Steps)`을 간결한 불릿 포인트로 갱신합니다.
-   - **버전 릴리스**: 세부 변경 이력은 [GitHub Releases](https://github.com/CJsw12/AI-ON/releases) 및 Git 커밋 히스토리에서 공식 관리합니다.
-   - **에셋 생성 주의**: 교수 초상화 및 배경 에셋은 학부별 분담에 따라 진행 중이므로, 타 학과 에셋 슬롯(`Image = ""`)은 임의로 일괄 생성하지 않습니다.
-   - **코드 품질 검증**: C# 코드 수정 후에는 반드시 `Tests/*.ps1` 단위 검증(전부)을 실행하여 전수 PASS를 확인합니다.
-2. **미니게임 담당자는 [`AGENTS.md`](AGENTS.md) 6.2절을 먼저 읽어 주세요.**
-   그 절을 통째로 AI에게 붙여 넣고 "이 규칙대로 ○○ 미니게임 만들어 줘"라고 하면 됩니다. 결과물은 C# 파일 1개이고, `Assets/Scripts/`의 같은 이름 파일과 바꾸면 끝입니다.
+<p>
+  <a href="#주요-기능">✨ 주요 기능</a> ·
+  <a href="#플레이-흐름">🗺️ 플레이 흐름</a> ·
+  <a href="#빠른-시작">🚀 빠른 시작</a> ·
+  <a href="#16개-학과-및-교수님">🏫 16개 학과</a> ·
+  <a href="#조작-안내">🕹️ 조작 안내</a> ·
+  <a href="#기술-스택-및-확장-도구">🛠️ 기술 스택</a> ·
+  <a href="#팀원-및-개발자-가이드">👥 팀원 가이드</a> ·
+  <a href="https://ai-on-aion-eea7.vercel.app">📊 통계 대시보드</a>
+</p>
 
-   | 미니게임 | 바꿀 파일 |
-   |---|---|
-   | 카드 짝맞추기 | `Assets/Scripts/CardMatch.cs` |
-   | 타이밍 맞추기 | `Assets/Scripts/LoopTiming.cs` |
-   | 커피 제조 (여러 학과 공통) | `Assets/Scripts/CoffeeOrder.cs` |
-   | 반복문 버그 사냥 | `Assets/Scripts/BugHunt.cs` |
-   | 멀티미터로 고장 찾기 | `Assets/Scripts/CircuitProbe.cs` |
-   | 배달이 길 안내 | `Assets/Scripts/RobotRoute.cs` |
-   | 계산대 거스름돈 | `Assets/Scripts/ChangeMaker.cs` |
-   | 가격 정하기 | `Assets/Scripts/PriceTag.cs` |
-   | 스트레칭 리듬 | `Assets/Scripts/StretchRhythm.cs` |
-   | 식판 짜기 | `Assets/Scripts/PlateBalance.cs` |
-   | 분자 모형 조립 (화학) | `Assets/Scripts/MoleculeBuilder.cs` |
-   | 지시약 판별 (화학) | `Assets/Scripts/IndicatorTest.cs` |
-   | 현미경 초점 맞추기 (생명과학) | `Assets/Scripts/MicroscopeFocus.cs` |
-   | DNA 염기쌍 잇기 (생명과학) | `Assets/Scripts/BasePairing.cs` |
-   | 스트룹 과제 (심리) | `Assets/Scripts/StroopTest.cs` |
-   | 행동 관찰 기록 (심리) | `Assets/Scripts/BehaviorCoding.cs` |
-   | 코드 진행 완성 (실용음악) | `Assets/Scripts/ChordProgression.cs` |
-   | 믹싱 콘솔 (실용음악) | `Assets/Scripts/MixingBoard.cs` |
-   | 멈춰라, 운동량! (물리학과) | `Assets/Scripts/ImpactLab.cs` |
-
-   미니게임은 모두 19종이고 `MiniGameKind`로 고릅니다. 카드·타이밍·커피는 여러 학과가 함께 쓰고, 나머지는 학과 전용입니다(아래 학과 표 참고). 제목·대사 같은 글자는 학과마다 `MiniGameTheme`으로 바뀝니다. 고칠 때는 클래스 이름과 생성자 형태(`MiniGameTheme theme`를 받아 `base(theme)`)만 유지하면 나머지 게임과 충돌하지 않습니다. 시간은 `Time.unscaledTime` 대신 기본 클래스의 `Now`를 써 주세요(설정 창이 열리면 멈춤).
-3. 가이드는 게임 쪽 규칙이 바뀔 때마다 같이 갱신됩니다. 작업 전에 `git pull`로 최신 버전을 받아 확인해 주세요.
-4. 새 파일을 추가하면 Unity가 만드는 `.meta` 파일도 **같이 커밋**해 주세요. 빠지면 다른 사람 컴퓨터에서 참조가 깨집니다.
-5. 열여섯 학과 스토리가 들어가 있습니다(물리학과를 뺀 새 학과 열한 개는 교수님 전용 사진이 없어 공용 사진 사용). 새 학과는 [`AGENTS.md`](AGENTS.md) 6.3절 규칙으로 만들 수 있습니다. 교수님 사진은 학과마다 다릅니다(기본·웃음·화남 세 장씩). 사진 이름은 `Professor`의 `Image`에 적고, 사진이 없으면 공용 사진이 나옵니다. 형식은 AGENTS.md 6.4절을 봐 주세요.
-6. 엔딩 조건, 특히 숨겨진 엔딩은 README나 커밋 메시지에 적지 말아 주세요. 직접 찾는 게 재미입니다 🤫
+</div>
 
 ---
 
-## 실행 방법
+**AI-ON · 두근두근 캠퍼스**는 대학교 첫 학기 신입생이 되어 4개 학부 16개 학과 중 하나를 고르고, 성격이 다른 두 교수님(엄격한 원칙파 / 유쾌한 소통파)과 입학 OT부터 팀 프로젝트 마무리까지 6개 챕터를 함께하는 **진로 탐색 · 연애 시뮬레이션 비주얼 노벨**입니다.
 
-1. Unity Hub에서 이 폴더를 **6000.3.23f1**로 엽니다.
-2. `Assets/Scenes/Main.unity`를 열고 ▶ Play.
-3. 빌드: File → Build Profiles에서 `Main` 씬 하나만 넣으면 됩니다.
+AI 자유 대화와 음성(TTS/STT), 웹캠 기반 시선 추적·한국수어 지문자·자세 스트레칭, Wear OS 실시간 심박 연동, 전공 관심도 체크·학과 비교·궁합 리포트까지 하나의 Unity 1280×900 캔버스에서 체험할 수 있습니다.
 
-## 게임 흐름
+> [!NOTE]
+> AI·네트워크·웹캠·워치 같은 외부 장치가 없어도 오프라인 및 마우스 모드로 모든 핵심 스토리와 미니게임을 정상 플레이할 수 있습니다.
 
-- **인트로** → **타이틀**(학과 선택 · 이어하기 · 미니게임 연습 · 엔딩 도감 · 설정) → **경험 선택**(컴퓨터공학·물리학은 전공자 / 비전공자, 다른 학과는 경험자 / 입문자) → **교수님 선택** → 챕터 1~6 → **엔딩**
-- 챕터마다 선택 자리가 2개씩, 모두 12개입니다. 학과마다 순서와 위치는 다르지만 구성은 같습니다.
-  - 일반 선택지 6개: 교수님 성격에 따라 호감도가 오르거나 내립니다.
-  - 문제 3개: 경험자는 답을 **직접 입력**하고, 입문자는 쉬운 **객관식**을 풉니다. 정답이면 호감도 +2, 오답이어도 감점은 없습니다.
-  - 미니게임 3개: 성적에 따라 호감도 +0~2.
-- 엔딩은 학과의 교수님마다 8개입니다. 호감도와 플레이 성향(질문 · 협업 · 관심 · 혼자 해결)에 따라 정해집니다.
+---
 
-### 학과와 교수님
+<a id="주요-기능"></a>
+## ✨ 주요 기능
 
-학과는 학부별로 묶여 있습니다. 타이틀 · 엔딩 도감 · 미니게임 연습에서 학부 탭(공학부 · 자연과학부 · 인문사회학부 · 예체능학부)을 고른 뒤 학과를 고릅니다. 아직 학과가 없는 학부는 "준비 중"으로 보입니다.
+### 🎓 진로 · 전공 탐색
+- **16개 학과 6챕터 스토리**: 공학·자연과학·인문사회·예체능 4개 학부의 학과별 전공 이야기를 경험자(전공자) / 입문자(비전공자) 난이도 분기로 플레이합니다.
+- **전공 관심도 체크 & 맛보기**: 6문항 선택형 관심도 체크로 어울리는 학과 2곳을 추천받고, 본편에 앞서 학과 맛보기 · 두 학과 비교 · 학과 체험 지도로 빠르게 탐색할 수 있습니다.
+- **엔딩 뒤 학과 궁합 리포트 & 공식 QR**: 플레이 데이터를 바탕으로 교수님이 전하는 맞춤 상담과 추천 학과 리포트를 확인하고, 명지전문대학 · 커리어넷 공식 학과 안내 QR로 바로 연결됩니다.
 
-모든 학과의 교수님은 엄격한 원칙파("~합니다 / ~하세요")와 유쾌한 소통파("~해요 / ~죠!") 두 분입니다.
+### 🤖 AI 대화 & 32명 풀 보이스
+- **32명 교수 전용 초상화 & 풀 보이스**: 모든 교수님 전용 초상화(표정 변화 · 눈 애니메이션)와 음성(심한뫼 교수 + 31명 Azure 한국어 음성)을 지원합니다.
+- **AI 자유 답변 & 실시간 TTS**: AI 모드에서 선택지 대신 직접 문장으로 답하면 교수님 성격에 맞춰 반응하고 실시간 TTS로 읽어 줍니다(실패 시 오프라인 fallback 유지).
+- **로컬 음성 입력 & 진로 상담**: 로컬 Whisper(`faster-whisper`) 한국어 받아쓰기로 말해서 답할 수 있으며, 내 체험 기록을 바탕으로 한 AI 진로 상담도 제공합니다.
 
-| 학과 | 첫 학기 이야기 | 엄격한 교수 | 유쾌한 교수 | 문제 (챕터) | 미니게임 (챕터) |
-|---|---|---|---|---|---|
-| 컴퓨터공학과 | 첫 코딩 수업과 팀 프로젝트 발표 | 김가람 | 이명희 | 3 · 4 · 6 | 카드 2 · 버그 사냥 3 · 커피 5 |
-| 스마트시스템공학과 | 정전된 OT에서 시작해, 운행 중단 위기의 배달 로봇 "배달이" 살리기 | 박태준 | 최유나 | 3 · 4 · 5 | 고장 찾기 2 · 길 안내 3 · 커피 6 |
-| 경영학과 | 지각한 OT에서 시작해, 정문 앞 40년 된 "행운문구" 컨설팅 | 한석진 | 윤소희 | 1 · 3 · 6 | 커피 2 · 계산대 3 · 가격 정하기 5 |
-| 체육학과 | 새벽 운동장 스트레칭, 발목 부상, 객석과 함께 추는 의자 안무 | 서진호 | 강하늘 | 2 · 4 · 5 | 스트레칭 리듬 1 · 식판 짜기 3 · 커피 5 |
-| 화학과 | 첫날 분홍색으로 변한 플라스크, 축제 부스에서 밝혀지는 비밀 | 정도윤 | 오하람 | 2 · 4 · 6 | 분자 조립 1 · 커피 3 · 지시약 판별 4 |
-| 생명과학과 | 연못의 개구리 알, 정전된 배양기, 효모 풍선 부스 | 문혜원 | 임초롱 | 1 · 4 · 6 | 현미경 2 · 커피 3 · 염기쌍 4 |
-| 심리학과 | 반응 시간 실험과 연구 윤리, 확증 편향 | 오세린 | 배준우 | 1 · 4 · 6 | 스트룹 2 · 관찰 기록 3 · 커피 5 |
-| 실용음악과 | 믹싱 콘솔에서 축제 무대까지 | 신도윤 | 류보라 | 1 · 4 · 6 | 믹싱 콘솔 2 · 코드 진행 3 · 커피 5 |
-| 기계공학과 | 멈춘 기어박스를 다시 돌리기까지 | 탁기훈 | 하은별 | 2 · 3 · 6 | 공구 카드 1 · 드릴 타이밍 4 · 커피 5 |
-| 건축학과 | 1:50 모형과 설계 크리틱 | 진서한 | 나윤슬 | 2 · 4 · 6 | 폼보드 타이밍 1 · 커피 3 · 건축 용어 카드 5 |
-| 수학과 | √2 증명과 축제 포스터의 오류 | 구민석 | 설아라 | 1 · 3 · 6 | 기호 카드 2 · 귀납법 타이밍 4 · 계산대 5 |
-| 사회복지학과 | 복지관 실습, 비밀보장과 자원 연계 | 권도경 | 백소담 | 2 · 4 · 6 | 용어 카드 1 · 경청 타이밍 3 · 커피 5 |
-| 미디어커뮤니케이션학과 | 학보사·채널 취재와 팩트체크 | 조민혁 | 송다온 | 1 · 4 · 6 | 팩트체크 카드 2 · 인터뷰 컷 타이밍 3 · 커피 5 |
-| 시각디자인학과 | 그림 없는 포스터에서 공모전까지 | 남궁현 | 하은채 | 1 · 4 · 6 | 색채 카드 2 · 행간 타이밍 3 · 커피 5 |
-| 연극영화과 | 단편영화 촬영과 막이 오르는 무대 | 엄태오 | 차유리 | 2 · 4 · 6 | 현장 용어 카드 1 · 액션 타이밍 3 · 커피 5 |
-| 물리학과 | 축제에서 안전한 카트 운동 시연을 준비하는 첫 학기 | 오명환 | 임재하 | 1 · 3 · 5 | 멈춰라, 운동량! 2 · 4 · 6 |
+### 📷 멀티모달 & 공통 교양 체험
+- **웹캠 / iPhone 시선 추적**: 눈빛 피하기 · 눈빛 맞추기 게임에서 선택 교수님의 눈 이미지와 시선 포인터를 활용한 인터랙션을 즐길 수 있습니다(마우스 모드 지원).
+- **공통 교양 2종(수어 · 스트레칭)**: 모든 학과 스토리 2장 뒤 **한국수어 지문자** 체험(국립국어원 예시 영상과 내 손 골격 비교), 4장 뒤 **웹캠 자세 추적 스트레칭** 교양 수업을 거칩니다.
+- **Galaxy Watch4 실시간 심박 연동 & AR 실습**: Wear OS 앱에서 UDP `11126`으로 심박을 전송해 우하단 실시간 심박 HUD와 심박 속마음 대사를 확인할 수 있으며, 컴퓨터공학과에서는 AR 코드 실행 실험실도 지원합니다.
 
-물리학 전공자는 일반물리학 I 계산과 조별 실험 데이터 분석을 다루며, 대사는 강의·실험 조·세미나 중심으로 진행됩니다. 비전공자는 고등학교 물리Ⅰ 역학 객관식과 시각 힌트를 풉니다. 세 미니게임은 같은 카트 충돌 규칙을 실습하며 대강의실, 광학 실험실, 연구 라운지로 배경과 조건이 달라집니다.
+### ♿ 편의성 · 접근성 · 플레이 통계
+- **비주얼 노벨 편의 기능**: 저장 슬롯 5개, 엔딩 도감, 대사 기록, 읽은 대사 스킵, 학과별 미니게임 연습 모드를 제공합니다.
+- **색약 보조 팔레트 4모드**: 기본 / 적색약 / 녹색약 / 청황색각 보조 팔레트와 색 이름 표시 토글을 지원합니다.
+- **오프라인 · 시연 · 온라인 플레이 통계**: 월별 JSONL 기록과 로컬 시연 서버, 온라인 집계를 지원하며 [정적 통계 대시보드](https://ai-on-aion-eea7.vercel.app)에서 기록 파일을 분석할 수 있습니다.
 
-### 새 학과 추가하기
+---
 
-AI로 만들 때는 [`AGENTS.md`](AGENTS.md) 6.3절과 `SmartSystemsStory.cs`를 함께 붙여 넣고 "○○학부 ○○학과 스토리를 만들어 줘"라고 하면 됩니다. 직접 넣는 순서는 아래와 같습니다.
+<a id="플레이-흐름"></a>
+## 🗺️ 플레이 흐름
 
-1. 학부 폴더(`Assets/Scripts/Stories/Engineering` 등)에 `○○Story.cs` 파일 하나를 만듭니다. `SmartSystemsStory.cs`를 복사해 이름과 내용을 바꾸는 게 가장 빠릅니다. 새 학부이면 폴더도 새로 만듭니다.
-2. `College`를 `Stories.Colleges`에 있는 이름(예: `"자연과학부"`)으로 적습니다. 새 학부 이름이 필요하면 `Stories.Colleges`에 추가하세요(탭은 다섯 개까지 무난합니다).
-3. `Story.cs`의 `Stories.All` **맨 끝에** 새 학과를 추가합니다. 순서 번호가 저장 슬롯과 엔딩 도감에 쓰이므로 중간에 넣거나 순서를 바꾸면 안 됩니다.
-4. 지켜야 할 틀: 챕터 6개 × 선택 자리 2개 = 12개 중 선택지 6 · 문제 3 · 미니게임 3(종류는 `MiniGameKind` 19종 중 자유, 겹치지 않게), 엔딩 8개. 순서와 위치는 자유입니다. 한 학부에 학과는 다섯 개까지 타이틀 화면에 들어갑니다.
+```mermaid
+flowchart LR
+    T["타이틀"] --> M["관심도 체크 / 학과 맛보기 / 학과 비교"]
+    T --> D["학과 · 난이도 · 교수 선택"]
+    M --> D
+    D --> C["챕터 1~6 (선택지 · 전공 퀴즈 · 미니게임)"]
+    C --> G["공통 교양 (2장 뒤 수어 · 4장 뒤 스트레칭)"]
+    G --> C
+    C --> E["엔딩 & 학과 궁합 리포트 · 공식 학과 QR"]
+```
 
-## 조작
+- **챕터 구성**: 각 학과는 **6개 챕터 × 선택 자리 2개 = 12개 슬롯**으로 이루어집니다. 일반적으로 일반 선택지 6개 · 전공 퀴즈 3개 · 미니게임 3개로 구성되며, 일부 학과(예: 컴퓨터공학과)는 전공 강의 등 특화 슬롯을 포함합니다.
+- **난이도 분기**: 경험자(전공자)는 단답형/심화 문제를 풀고, 입문자(비전공자)는 객관식과 친절한 안내 카드로 부담 없이 체험합니다.
+- **엔딩 도감**: 교수님마다 **8개의 엔딩**이 준비되어 있습니다. 숨겨진 엔딩을 포함한 구체적 해금 조건은 스포일러 방지를 위해 공개하지 않습니다. 🤫
+
+---
+
+<a id="빠른-시작"></a>
+## 🚀 빠른 시작
+
+| 항목 | 사양 |
+|---|---|
+| **엔진** | **Unity 6000.3.23f1** (다른 버전으로 열면 프로젝트가 업그레이드되니 동일 버전을 사용해 주세요) |
+| **OS** | Windows |
+| **메인 씬** | `Assets/Scenes/Main.unity` |
+| **화면** | IMGUI 1280×900 고정 논리 캔버스 (창 비율에 맞춰 레터박스 자동 적용) |
+
+### 실행 및 빌드 방법
+1. 저장소를 클론합니다.
+   ```bash
+   git clone https://github.com/CJsw12/AI-ON.git
+   ```
+2. **Unity Hub**에서 클론한 폴더를 **Unity 6000.3.23f1**로 엽니다.
+3. Project 창에서 `Assets/Scenes/Main.unity`를 열고 상단 ▶ **Play** 버튼을 누릅니다.
+4. **Windows 빌드**: `File → Build Profiles`에서 `Assets/Scenes/Main.unity` 씬 하나만 포함해 빌드합니다.
+   - 빌드된 실행 파일은 [GitHub Releases](https://github.com/CJsw12/AI-ON/releases)에서도 확인할 수 있습니다.
+
+---
+
+<a id="16개-학과-및-교수님"></a>
+## 🏫 16개 학과 및 교수님
+
+4개 학부 **16개 학과**, 성격이 뚜렷한 **32명의 교수님**이 전용 초상화와 목소리로 함께합니다. 모든 학과에서 0번 교수님은 **엄격한 원칙파(`~합니다 / ~하세요`)**, 1번 교수님은 **유쾌한 소통파(`~해요 / ~죠!`)** 어조로 이야기합니다.
+
+| 학부 | 개설 학과 (4개씩) |
+|---|---|
+| **공학부** | 컴퓨터공학과 · 스마트시스템공학과 · 기계공학과 · 건축학과 |
+| **자연과학부** | 물리학과 · 화학과 · 생명과학과 · 수학과 |
+| **인문사회학부** | 경영학과 · 심리학과 · 사회복지학과 · 미디어커뮤니케이션학과 |
+| **예체능학부** | 체육학과 · 실용음악과 · 시각디자인학과 · 연극영화과 |
+
+<details>
+<summary>📋 전체 16개 학과 · 32명 교수님 · 스토리 구성 펼치기</summary>
+
+| 학부 | 학과 | 첫 학기 이야기 | 엄격한 교수 (0) | 유쾌한 교수 (1) | 문제 (챕터) | 미니게임 (챕터) |
+|---|---|---|---|---|---|---|
+| 공학부 | **컴퓨터공학과** | 첫 코딩 수업과 팀 프로젝트 발표 | 심한뫼 | 이명희 | 3 · 6 | 용어 카드 2 · 버그 사냥 3 · 전공 강의 4 · 커피 5 |
+| 공학부 | **스마트시스템공학과** | 정전된 OT에서 시작해 배달 로봇 "배달이" 살리기 | 박태준 | 최유나 | 3 · 4 · 5 | 고장 찾기 2 · 길 안내 3 · 커피 6 |
+| 공학부 | **기계공학과** | 멈춘 기어박스를 다시 돌리기까지 | 탁기훈 | 하은별 | 2 · 3 · 6 | 공구 카드 1 · 드릴 타이밍 4 · 커피 5 |
+| 공학부 | **건축학과** | 1:50 모형과 설계 크리틱 | 진서한 | 나윤슬 | 2 · 4 · 6 | 폼보드 타이밍 1 · 커피 3 · 건축 용어 카드 5 |
+| 자연과학부 | **물리학과** | 축제에서 안전한 카트 운동 시연을 준비하는 첫 학기 | 오명환 | 임재하 | 1 · 3 · 5 | 쿠션 설계 2 · 렌즈 제동(F-t) 4 · 에너지 발사 6 |
+| 자연과학부 | **화학과** | 첫날 분홍색으로 변한 플라스크, 축제 부스의 비밀 | 정도윤 | 오하람 | 2 · 4 · 6 | 분자 조립 1 · 커피 3 · 지시약 판별 4 |
+| 자연과학부 | **생명과학과** | 연못의 개구리 알, 정전된 배양기, 효모 풍선 부스 | 문혜원 | 임초롱 | 1 · 4 · 6 | 현미경 2 · 커피 3 · 염기쌍 4 |
+| 자연과학부 | **수학과** | √2 증명과 축제 포스터의 오류 | 구민석 | 설아라 | 1 · 3 · 6 | 기호 카드 2 · 귀납법 타이밍 4 · 계산대 5 |
+| 인문사회학부 | **경영학과** | 지각한 OT에서 시작해 정문 앞 40년 된 "행운문구" 컨설팅 | 한석진 | 윤소희 | 1 · 3 · 6 | 커피 2 · 계산대 3 · 가격 정하기 5 |
+| 인문사회학부 | **심리학과** | 반응 시간 실험과 연구 윤리, 확증 편향 | 오세린 | 배준우 | 1 · 4 · 6 | 스트룹 2 · 관찰 기록 3 · 커피 5 |
+| 인문사회학부 | **사회복지학과** | 복지관 실습, 비밀보장과 자원 연계 | 권도경 | 백소담 | 2 · 4 · 6 | 용어 카드 1 · 경청 타이밍 3 · 커피 5 |
+| 인문사회학부 | **미디어커뮤니케이션학과** | 학보사 · 채널 취재와 팩트체크 | 조민혁 | 송다온 | 1 · 4 · 6 | 팩트체크 카드 2 · 인터뷰 컷 타이밍 3 · 커피 5 |
+| 예체능학부 | **체육학과** | 새벽 운동장 스트레칭, 발목 부상, 의자 안무 | 서진호 | 강하늘 | 2 · 4 · 5 | 스트레칭 리듬 1 · 식판 짜기 3 · 커피 5 |
+| 예체능학부 | **실용음악과** | 믹싱 콘솔에서 축제 무대까지 | 신도윤 | 류보라 | 1 · 4 · 6 | 믹싱 콘솔 2 · 코드 진행 3 · 커피 5 |
+| 예체능학부 | **시각디자인학과** | 그림 없는 포스터에서 공모전까지 | 남궁현 | 하은채 | 1 · 4 · 6 | 색채 카드 2 · 행간 타이밍 3 · 커피 5 |
+| 예체능학부 | **연극영화과** | 단편영화 촬영과 막이 오르는 무대 | 엄태오 | 차유리 | 2 · 4 · 6 | 현장 용어 카드 1 · 액션 타이밍 3 · 커피 5 |
+
+> 모든 학과 공통으로 **2장 뒤 수어 지문자 교양**, **4장 뒤 스트레칭 교양** 체험이 이어집니다.
+
+</details>
+
+---
+
+<a id="조작-안내"></a>
+## 🕹️ 조작 안내
 
 | 동작 | 방법 |
 |---|---|
-| 대사 넘기기 / 한 번에 표시 | 대화창 클릭, `Space`, `Enter` |
-| 선택지 고르기 | 클릭 또는 숫자 키 `1` `2` `3` |
-| 한 줄 뒤로 | 대화창 위 "이전" (이미 고른 선택은 되돌리지 않음) |
-| 지난 대사 보기 | 대화창 위 "기록" 또는 마우스 휠을 위로 |
-| 읽은 대사 건너뛰기 | 대화창 위 "스킵" 켜기, 또는 `Ctrl` 누르고 있기 |
-| 설정 열기 / 닫기 | 오른쪽 위 ⚙ 또는 `Esc` |
-| 저장 · 불러오기 | 오른쪽 위 📁 |
-| 자동 진행 켜기 / 끄기 | 오른쪽 위 ▶ |
+| **대사 넘기기 / 한 번에 표시** | 대화창 클릭, `Space`, `Enter` |
+| **선택지 고르기** | 클릭 또는 숫자 키 `1` `2` `3` |
+| **한 줄 뒤로** | 대화창 위 **이전** 버튼 (이미 고른 선택은 되돌리지 않음) |
+| **지난 대사 보기** | 대화창 위 **기록** 버튼 또는 마우스 휠 위로 |
+| **읽은 대사 건너뛰기** | 대화창 위 **스킵** 켜기, 또는 `Ctrl` 누르고 있기 |
+| **설정 열기 / 닫기** | 오른쪽 위 ⚙ 또는 `Esc` |
+| **저장 · 불러오기** | 오른쪽 위 📁 |
+| **자동 진행 켜기 / 끄기** | 오른쪽 위 ▶ |
 
-## 주요 기능
+설정 · 저장 슬롯(5개) · 엔딩 도감 · 읽은 대사 기록은 `PlayerPrefs`(`AION.*` 키)에 저장됩니다.
 
-- **저장 슬롯 5개**: 게임 중 언제든 저장하고, 타이틀의 "이어하기"로 불러옵니다. 이미 저장된 슬롯을 덮어쓰려면 한 번 더 눌러야 합니다.
-- **엔딩 도감**: 학과 → 교수님별로 본 엔딩을 모아 봅니다. 아직 못 본 엔딩은 모두 "???"로 가려집니다.
-- **대사 기록**: 이번 플레이에서 지나간 대사를 스크롤해서 다시 봅니다.
-- **스킵**: 이전 회차까지 포함해 한 번 읽은 대사만 빠르게 넘기고, 처음 보는 대사나 선택지에서 멈춥니다.
-- **미니게임 연습**: 타이틀에서 학과별 미니게임 세 개를 따로 해 볼 수 있습니다. 결과는 호감도에 반영되지 않습니다. 미니게임 중 설정 창을 열면 미니게임 시간도 멈춥니다.
-- **설정**: 글자 속도(미리보기 포함), 자동 진행과 속도, 배경음·효과음 볼륨, 화면 효과 켜기/끄기, 창 모드/전체 화면, 타이틀로 돌아가기.
-- **연출**: 교수님 그림의 호흡·등장·반응(폴짝 / 흔들림), 선택 직후 표정 변화, 하트·별 파티클, 천천히 움직이는 배경, 챕터 제목 띠. 설정의 "화면 효과"로 끌 수 있습니다.
-- **효과음**: 다음 · 이전 · 선택 · 창 열기/닫기 · 토글 · 마우스 올림 · 저장 · 불러오기 · 호감도 상승/하락 · 엔딩 해금 · 챕터 시작이 각각 다른 소리입니다. `Assets/Resources/Audio/Ui/`의 같은 이름 파일을 바꾸면 소리가 바뀝니다.
+---
 
-설정 · 저장 · 도감 · 읽은 대사 기록은 `PlayerPrefs`(`AION.*` 키)에 저장됩니다.
+<a id="기술-스택-및-확장-도구"></a>
+## 🛠️ 기술 스택 및 확장 도구
 
-## 폴더 구조
+| 영역 | 기술 · 구성 | 경로 / 링크 |
+|---|---|---|
+| **게임 클라이언트** | Unity 6000.3.23f1 · C# · IMGUI (1280×900) | `Assets/Scripts/` |
+| **AI 프록시 & 실시간 TTS** | Cloudflare Workers (`/tts`, `/analytics` 등) | [`Server/ai-proxy/`](Server/ai-proxy) |
+| **음성 합성 & 받아쓰기** | Azure Speech TTS (31명) · 로컬 `faster-whisper` STT | [`Tools/Voice/`](Tools/Voice) · [`Tools/StorySpeech/`](Tools/StorySpeech) |
+| **비전 · 수어 · AR** | MediaPipe / UnitEye 시선·손·자세 추적 · AR.js | [`Tools/SignTrain/`](Tools/SignTrain) · [`Tools/GazeAnalysis/`](Tools/GazeAnalysis) · [`Tools/ArCodeLab/`](Tools/ArCodeLab) |
+| **웨어러블 (심박/IMU)** | Galaxy Watch4 Wear OS Kotlin 앱 (UDP `11126`) | [`Tools/WearOS/HeartRateStreamer/`](Tools/WearOS/HeartRateStreamer) |
+| **플레이 통계** | 로컬 시연 서버(`local-admin.mjs`) & 정적 대시보드 | [`Tools/PlayAnalytics/`](Tools/PlayAnalytics) · [웹 대시보드](https://ai-on-aion-eea7.vercel.app) |
+| **에디터 자동화 & 테스트** | Unity CLI 모듈 · PowerShell 회귀 테스트 · Node 테스트 | [`Tools/codemode/`](Tools/codemode) · [`Tests/`](Tests) |
 
-```
-Assets/
-  Scenes/Main.unity
-  Scripts/
-    GameController.cs        게임 진행, 대화, 선택, 타이틀, 엔딩
-    GameMenus.cs             설정 · 저장 슬롯 · 엔딩 도감 · 대사 기록 · 미니게임 연습 창
-    GameEffects.cs           교수님 움직임, 파티클, 챕터 제목 띠
-    GameSettings.cs          설정값
-    GameSave.cs              저장 슬롯 5개
-    EndingBook.cs            엔딩 도감 기록
-    ReadLog.cs               읽은 대사 기록 (스킵용)
-    Stories/
-      Story.cs               학과 스토리의 공통 틀(챕터 · 선택 자리 12개 · 엔딩 8개), 문제, 엔딩 판정, 학부 목록
-      Engineering/           공학부
-        AiSwStory.cs           컴퓨터공학과 대사, 선택지, 엔딩
-        AiSwPersonality.cs     컴퓨터공학과 교수님별 점수, 반응, 엔딩 대사
-        AiSwQuizzes.cs         컴퓨터공학과 문제 (전공자 / 비전공자)
-        SmartSystemsStory.cs   스마트시스템공학과 (대사 · 문제 · 미니게임 글자 · 엔딩이 한 파일)
-      HumanSocial/           인문사회학부
-        BusinessStory.cs       경영학과
-      ArtsSports/            예체능학부
-        ArtsHealthStory.cs     체육학과
-      Natural/               자연과학부
-        PhysicsStory.cs        물리학과 대사 · 문제 · 미니게임 글자 · 엔딩
-    MiniGames.cs             미니게임 기본 클래스, 학과별 글자(MiniGameTheme), 생성
-    PhysicsImpactRules.cs    카트 완충 구간의 평균 힘 계산
-    ImpactLab.cs             물리학과 운동량 미니게임
-    CardMatch.cs / LoopTiming.cs / CoffeeOrder.cs   ← 팀원이 교체할 미니게임
-    NovelUI.cs               둥근 패널, 버튼, 하트 게이지 등 UI 도우미
-    NovelAudio.cs            배경음 · 효과음
-  Resources/
-    Audio/                   배경음(Campus, Study, Crisis), Audio/Ui 효과음
-    Fonts/                   주아, 고운돋움 (OFL)
-    UI/                      하트 · 아이콘 텍스처
-    (배경, 교수님 이미지)
-  Editor/NovelAudioImport.cs Resources/Audio 가져오기 설정 자동화
-AGENTS.md                    작업 규칙 · 미니게임/스토리 제작 규칙 · 도구 사용법
-PROGRESS.md                  현재 진행 상황
-docs/plans/                  진행 중인 계획
-AUDIO-CREDITS.md             사운드 출처
+---
+
+<a id="프로젝트-구조"></a>
+## 📂 프로젝트 구조
+
+```text
+AI-ON/
+├── Assets/                 Unity 씬(Main.unity), C# 스크립트, 리소스(음성·배경·폰트·브랜딩)
+├── Server/ai-proxy/        Cloudflare Worker AI 프록시, 실시간 TTS 및 온라인 통계 API
+├── Tools/                  음성 합성·STT·수어 학습·시선 분석·AR 실습·WearOS·통계 대시보드
+├── Tests/                  PowerShell 회귀 테스트 및 품질·불변식 자동 검사
+├── docs/                   아키텍처·기기 연동 핸드오프·보고서 및 진행 중 계획(docs/plans/)
+├── AGENTS.md               에이전트 · 협업 · 검증 · 도메인 핵심 규칙
+├── PROGRESS.md             팀원 간 작업 현황(Done / Blockers / Next Steps) 동기화 로그
+└── AUDIO-CREDITS.md        배경음 · 효과음 출처 및 라이선스
 ```
 
-## 크레딧
+<details>
+<summary>세부 스크립트 구조 보기 (Assets/Scripts/)</summary>
 
-- 폰트: [Jua](https://fonts.google.com/specimen/Jua), [Gowun Dodum](https://fonts.google.com/specimen/Gowun+Dodum) (Google Fonts, SIL Open Font License, 라이선스 파일 동봉)
-- UI 텍스처 · 아이콘: Modern UI Pack (Michsky, Unity Asset Store) — 유료 에셋이므로 퍼블릭 저장소에서는 제외되며(`.gitignore`), 팀원은 비공개로 공유된 패키지를 `Assets/Resources/UI/`에 배치해 사용합니다(미배치 시 기본 도형 fallback으로 실행).
-- 사운드: [`AUDIO-CREDITS.md`](AUDIO-CREDITS.md) 참고
-- 이명희 교수 TTS: ElevenLabs — [elevenlabs.io](https://elevenlabs.io/) (Nieve / Eleven v4, 무료 플랜 비상업적 생성물)
-- 코드: [MIT License](LICENSE)
+- **핵심 진행 · UI**: `GameController*.cs` (진행, 대화, 선택, 맛보기, 궁합 리포트, 시선/수어/교양 연동), `GameMenus.cs`, `GameEffects.cs`, `GameSettings.cs`, `GameSave.cs`, `EndingBook.cs`, `ReadLog.cs`, `NovelUI.cs`, `NovelAudio.cs`, `ColorVisionPalette.cs`
+- **스토리 (`Assets/Scripts/Stories/`)**:
+  - `Story.cs`: 6챕터 · 12슬롯 · 8엔딩 공통 프레임 및 학부 목록
+  - `Engineering/`: `AiSwStory.cs` (및 `AiSwLectures.cs`, `AiSwPersonality.cs`, `AiSwQuizzes.cs`), `SmartSystemsStory.cs`, `MechanicalStory.cs`, `ArchitectureStory.cs`
+  - `Natural/`: `PhysicsStory.cs`, `ChemistryStory.cs`, `LifeScienceStory.cs`, `MathStory.cs`
+  - `HumanSocial/`: `BusinessStory.cs`, `PsychologyStory.cs`, `SocialWelfareStory.cs`, `MediaStory.cs`
+  - `ArtsSports/`: `ArtsHealthStory.cs`, `MusicStory.cs`, `VisualDesignStory.cs`, `TheaterFilmStory.cs`
+- **미니게임 & AI · 센서**: `MiniGames.cs` + 개별 미니게임 20종, `AiProfessor.cs`, `ProfessorVoice.cs`, `LocalSpeechWorker.cs`, `HeartRate*.cs`, `WatchImu*.cs`, `Gaze*.cs`, `StretchPractice.cs`, `ArCodeLab.cs`
+
+</details>
+
+---
+
+<a id="팀원-및-개발자-가이드"></a>
+## 👥 팀원 및 개발자 가이드
+
+### 협업 핵심 원칙
+1. **작업 시작 전 동기화**: `git pull` 후 [`PROGRESS.md`](PROGRESS.md)와 `bash Tools/agent-sync.sh status`로 현재 현황과 선점 파일을 확인합니다.
+2. **규칙 확인**: 상세한 도메인 · 미니게임 · 스토리 · 보안 규칙은 [`AGENTS.md`](AGENTS.md)를 따릅니다.
+3. **`.meta` 파일 동반 커밋**: Unity에서 새 에셋이나 스크립트를 추가할 때 생성되는 `.meta` 파일을 반드시 함께 커밋합니다.
+4. **개인정보 · 스포일러 금지**: 참여자 수어 CSV, `Logs/SignPlay/`, `Logs/WatchSensors/`는 열람하거나 Git/이슈에 올리지 않으며, 엔딩 해금 조건도 커밋·문서에 적지 않습니다.
+
+### 로컬 검증 실행
+
+```powershell
+# 1. PowerShell 회귀 테스트 전수 실행 (Windows PowerShell 5.1)
+Get-ChildItem Tests/*.ps1 | ForEach-Object {
+    powershell -NoProfile -ExecutionPolicy Bypass -File $_.FullName
+    if ($LASTEXITCODE -ne 0) { throw "Failed: $($_.Name)" }
+}
+
+# 2. 플레이 통계 및 Worker 테스트
+node --test Tools/PlayAnalytics/*.test.mjs Server/ai-proxy/analytics.test.mjs
+
+# 3. 공백 · 충돌 마커 검사
+git diff --check
+```
+
+<details>
+<summary>🎮 미니게임 20종 파일 매핑 & 새 학과 추가 가이드</summary>
+
+#### 미니게임 파일 매핑 (`MiniGameKind`)
+`MiniGameTheme`으로 학과별 제목과 대사를 교체할 수 있으며, `Time.unscaledTime` 대신 기본 클래스의 `Now`를 사용합니다.
+
+| `MiniGameKind` | 담당 미니게임 | 파일 경로 |
+|---|---|---|
+| `Cards` | 카드 짝맞추기 (여러 학과 공통) | `Assets/Scripts/CardMatch.cs` |
+| `Timing` | 타이밍 맞추기 (여러 학과 공통) | `Assets/Scripts/LoopTiming.cs` |
+| `Coffee` | 커피 제조 (여러 학과 공통) | `Assets/Scripts/CoffeeOrder.cs` |
+| `BugHunt` | 반복문 버그 사냥 (컴퓨터공학) | `Assets/Scripts/BugHunt.cs` |
+| `Lecture` | 주제 선택형 전공 강의 (컴퓨터공학) | `Assets/Scripts/LectureQuiz.cs` |
+| `CircuitProbe` | 멀티미터로 고장 찾기 (스마트시스템) | `Assets/Scripts/CircuitProbe.cs` |
+| `Route` | 배달이 길 안내 (스마트시스템) | `Assets/Scripts/RobotRoute.cs` |
+| `Cashier` | 계산대 거스름돈 (경영·수학) | `Assets/Scripts/ChangeMaker.cs` |
+| `PriceTag` | 가격 정하기 (경영) | `Assets/Scripts/PriceTag.cs` |
+| `Rhythm` | 스트레칭 리듬 (체육) | `Assets/Scripts/StretchRhythm.cs` |
+| `Tray` | 식판 짜기 (체육) | `Assets/Scripts/PlateBalance.cs` |
+| `Molecule` | 분자 모형 조립 · 결합 설계 (화학) | `Assets/Scripts/MoleculeBuilder.cs` · `BondDesigner.cs` |
+| `Indicator` | 지시약 판별 (화학) | `Assets/Scripts/IndicatorTest.cs` |
+| `Microscope` | 현미경 초점 맞추기 (생명과학) | `Assets/Scripts/MicroscopeFocus.cs` |
+| `BasePair` | DNA 염기쌍 잇기 (생명과학) | `Assets/Scripts/BasePairing.cs` |
+| `Stroop` | 스트룹 과제 (심리) | `Assets/Scripts/StroopTest.cs` |
+| `Observation` | 행동 관찰 기록 (심리) | `Assets/Scripts/BehaviorCoding.cs` |
+| `Chord` | 코드 진행 완성 (실용음악) | `Assets/Scripts/ChordProgression.cs` |
+| `Mixer` | 믹싱 콘솔 (실용음악) | `Assets/Scripts/MixingBoard.cs` |
+| `ImpactLab` | 멈춰라, 운동량! 3종 (물리) | `Assets/Scripts/ImpactLab.cs` |
+
+#### 새 학과 추가 순서
+1. 학부 폴더(`Assets/Scripts/Stories/<학부>/`)에 `SmartSystemsStory.cs` 등을 참고해 `○○Story.cs`를 추가합니다.
+2. `College`를 `Stories.Colleges`의 학부 이름으로 지정합니다.
+3. `Story.cs`의 `Stories.All` **맨 끝에** 새 학과를 추가합니다(순서 번호가 저장 슬롯과 엔딩 도감에 쓰이므로 기존 순서를 바꾸지 마세요).
+4. 6챕터 × 2슬롯 = 12슬롯(일반 선택지 6 · 문제 3 · 미니게임 3)과 엔딩 8개 구성을 맞춘 뒤 `Tests/*.ps1` 전수 통과를 확인합니다.
+
+</details>
+
+---
+
+<a id="크레딧-및-라이선스"></a>
+## 📄 크레딧 및 라이선스
+
+- **폰트**: [Jua](https://fonts.google.com/specimen/Jua), [Gowun Dodum](https://fonts.google.com/specimen/Gowun+Dodum) (Google Fonts, SIL Open Font License)
+- **UI 텍스처 · 아이콘**: Modern UI Pack (Michsky, Unity Asset Store — 유료 에셋으로 퍼블릭 저장소에서 제외되며(`.gitignore`), 미배치 시 기본 도형 fallback으로 동작)
+- **사운드**: [`AUDIO-CREDITS.md`](AUDIO-CREDITS.md)
+- **한국수어 예시 영상**: 국립국어원 한국수어사전 지문자 `ㅂ·ㅇ·ㅎ·ㄹ·ㅅ` (CC BY-NC-ND 2.0 KR, 원본 재생, `Assets/StreamingAssets/SignExamples/NOTICE.txt`)
+- **시선 추적 서드파티 고지**: [`docs/AI/UnitEye-THIRD-PARTY-NOTICES.md`](docs/AI/UnitEye-THIRD-PARTY-NOTICES.md)
+- **음성 합성**: Azure Speech TTS (교수 31명) · ElevenLabs (초기 이명희 교수 참고 크레딧, [elevenlabs.io](https://elevenlabs.io/))
+- **코드 라이선스**: [MIT License](LICENSE)
