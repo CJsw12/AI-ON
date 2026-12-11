@@ -34,7 +34,7 @@ public partial class GameController
     const int AnalyticsUploadBatch = 200, AnalyticsOutboxLimit = 2000;
 
     /// <summary>이 PC, 같은 공유기의 사설 IPv4, Vercel 또는 팀 AI 프록시의 통계 주소를 반환한다.
-    /// 지원하지 않는 주소는 null을 반환한다.</summary>
+    /// 지원하지 않는 주소는 null을 반환한다. 게임은 이 밖의 인터넷 주소로 플레이 기록을 보내지 않는다.</summary>
     static string AnalyticsServerBase
     {
         get
@@ -664,7 +664,7 @@ public partial class GameController
         float x = card.x + 44, w = card.width - 88;
         NovelUI.Label(new Rect(x, 100, w, 50), "시연 서버 설정", NovelUI.Round, 26, NovelUI.Berry);
         NovelUI.Label(new Rect(x, 150, w, 84),
-            "이 PC의 서버, 같은 공유기의 운영 PC 서버, 온라인 통계 서버 또는 팀 AI 프록시로 이름 없는 플레이 기록을 자동으로 보내요.",
+            "이 PC의 서버, 같은 공유기의 운영 PC 서버, 온라인 통계 서버 또는 팀 AI 프록시로 이름 없는 플레이 기록을 자동으로 보내요. 다른 인터넷 주소로는 보내지 않아요.",
             NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.UpperLeft);
 
         bool upload = analyticsUpload;

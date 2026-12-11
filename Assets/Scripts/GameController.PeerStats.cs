@@ -6,6 +6,7 @@ using UnityEngine.Networking;
 // 다른 체험자 기록은 설정된 시연 서버의 /api/public-stats에서 읽는다.
 // 자동 전송을 켜고 맛보기 관심도에 답하면 해당 학과의 체험 횟수를 보여 준다.
 // 응답이 서버의 공개 기준만큼 모이면 평균과 4~5점 비율도 표시한다.
+// 학생이 자기 점수를 먼저 답한 뒤에만 보여 줘서 다른 사람의 평균이 답을 끌고 가지 않게 한다.
 public partial class GameController
 {
 

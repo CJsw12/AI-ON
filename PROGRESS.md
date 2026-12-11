@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Claude] 2026-12-11 Vercel 실시간 플레이 통계 코드**: `Tools/PlayAnalytics/api/*.mjs`(Vercel Functions)·`redis-store.mjs`(Upstash REST, 의존성 없음)·공용 `analytics-server.mjs`, 게임 "온라인" = https://ai-on-aion-eea7.vercel.app. 구현 Codex 워커.
+  - **플레이 방법**: 게임 설정 → 시연 서버 설정 → "온라인" + 전송 키(세훈에게 개인 메시지로 받기) → 맛보기 → 휴대폰으로 https://ai-on-aion-eea7.vercel.app/stats. Vercel 저장소·비밀값은 sehun이 2026-12-11 설정.
+  - 검증: node 32/32, `Tests/*.ps1` 46종 exit 0, `git diff --check` 통과, C# 컴파일은 푸시 훅. 미검증: Upstash 연결 후 실제 수집·Unity 실기 전송. 상태 `docs/reports/status/vercel-play-stats.md`.
 - **[Claude] 2026-12-11 상태 기록 폴더**: `docs/reports/status/`에 main 동기화·남은 워크트리·로컬 WIP 백업 브랜치, Vercel 배포 검증·실시간 통계 진행·권한자 할 일, 열린 항목을 주제별로 모음.
   - **플레이 방법**: 해당 없음(문서). `docs/reports/status/README.md`부터 읽고, 상태가 바뀌면 해당 파일만 고치며 끝난 항목은 지운다.
 - **[Claude] 2026-12-11 Vercel 실시간 통계 인계 문서**: `docs/plans/Vercel-Live-Stats-Handoff.md`에 다른 Wi-Fi에서도 `/stats`를 실시간으로 보는 Vercel Functions + Upstash Redis 설계·할 일·완료 확인을 정리(미구현). Vercel 권한자가 저장소 연결·비밀값 2개 설정.

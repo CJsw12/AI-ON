@@ -11,26 +11,31 @@
   - `/dashboard.html`은 308로 `/dashboard`에 보내지는데, 그 주소는 404다. 구현 중인 작업에서 `/dashboard`를 `/`로 보내도록 고친다.
 - 브라우저 화면 확인은 미검증.
 
-## 실시간 통계 (다른 Wi-Fi에서도 `/stats`) — 구현 중
+## 실시간 통계 (다른 Wi-Fi에서도 `/stats`) — 코드·Vercel 설정 완료, 배포 후 확인 대기
 - 설계·할 일·완료 확인: `docs/plans/Vercel-Live-Stats-Handoff.md`(Kimdohun03, 2026-12-11).
-- 2026-12-11 Codex 워커가 워크트리 `vercel-live-stats`에서 구현 중이다. 범위는 아래와 같다.
-  - `Tools/PlayAnalytics/api/*.mjs`에 Vercel Functions를 만든다.
-  - 공용 핸들러를 `Tools/PlayAnalytics/analytics-server.mjs`로 옮긴다. `Server/ai-proxy/analytics.mjs`는 다시 내보내기만 하므로 Worker 동작은 그대로다.
-  - Upstash Redis REST 저장소(`redis-store.mjs`, npm 의존성 없음)를 붙인다.
-  - 게임의 "온라인" 주소를 Vercel로 바꾼다.
-  - 테스트를 추가한다.
+- 2026-12-11 main 반영. Codex 워커가 구현했고 코디네이터가 검토했다. 반영한 내용은 아래와 같다.
+  - `Tools/PlayAnalytics/api/*.mjs`: Vercel Functions(`events`, `public-stats`, `health`, `login`, `logout`, `stats`)
+  - `analytics-server.mjs`: 공용 핸들러. `Server/ai-proxy/analytics.mjs`는 이것을 다시 내보내기만 하므로 Worker 동작은 그대로다.
+  - `redis-store.mjs`: Upstash Redis REST 저장소. npm 의존성이 없다.
+  - `vercel-handler.mjs`: 공용 진입점
+  - 게임의 "온라인" 주소를 `https://ai-on-aion-eea7.vercel.app`로 바꿨다.
+  - 테스트: `redis-store.test.mjs`, `vercel-api.test.mjs`
+- 미검증: Unity 실기에서 온라인 전송·QR·"다른 체험자 통계"가 실제로 동작하는지.
 - 결정(2026-12-11, 사용자가 코디네이터에게 위임):
   1. `/`는 지금 대시보드를 그대로 둔다. `api/events`가 401이면 로그인으로 가므로 데이터는 관리자만 본다. 학생용은 `/stats`다.
   2. 홈 PC 로컬 서버의 기존 기록(약 6건, 시험용)은 옮기지 않는다.
   3. 게임의 "온라인" 버튼은 `https://ai-on-aion-eea7.vercel.app`로 보낸다. `aion-ai-proxy` 주소를 직접 입력하면 지금처럼 그 주소의 `/analytics`로 보낸다.
-- 아직 없음: Vercel 쪽 저장소 연결과 비밀값(아래). 이것이 없으면 배포 후에도 `/api/events`·`/api/public-stats`가 503("storage not configured")이다.
+- 저장소나 비밀값이 빠지면 `/api/events`·`/api/public-stats`가 503(`storage not configured`/`collector not configured`)을 돌려준다.
 
-## Vercel 권한자가 직접 할 일
-1. Vercel 프로젝트 `ai-on` → Storage(Marketplace)에서 Upstash Redis를 연결한다. 코드는 `KV_REST_API_URL`·`KV_REST_API_TOKEN` 또는 `UPSTASH_REDIS_REST_URL`·`UPSTASH_REDIS_REST_TOKEN`을 읽는다.
-2. Production 환경 변수 두 개를 추가한다. 값은 채팅·Git에 올리지 않는다.
-   - `ANALYTICS_ADMIN_PASSWORD`: 관리자 비밀번호
-   - `ANALYTICS_INGEST_KEY`: 게임 전송 키. 게임 설정 → 시연 서버 설정에 같은 값을 넣는다.
-3. 환경 변수는 다음 배포부터 적용된다. `Tools/PlayAnalytics`를 바꾼 main 푸시가 있어야 새 배포가 생긴다.
+## Vercel 설정 — 2026-12-11 완료 (sehun-claude-opus55)
+- Production에 Upstash Redis `aion-analytics`를 연결했다. 환경 변수는 아래와 같다.
+  - Upstash가 넣어 준 것: `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL`, `REDIS_URL`
+  - 직접 추가한 것(sensitive): `ANALYTICS_ADMIN_PASSWORD`, `ANALYTICS_INGEST_KEY`
+- 코드는 `KV_REST_API_URL`·`KV_REST_API_TOKEN`을 읽는다. `UPSTASH_REDIS_REST_URL`·`UPSTASH_REDIS_REST_TOKEN`도 받는다.
+- 비밀값은 세훈 PC에만 있다. 게임 PC 운영자와 관리자에게는 개인 메시지로만 전달하고 채팅·Git에 올리지 않는다.
+  - 게임 PC: 설정 → 시연 서버 설정에 `ANALYTICS_INGEST_KEY`와 같은 값을 넣는다.
+  - 관리자: `/login`에서 `ANALYTICS_ADMIN_PASSWORD`를 쓴다.
+- 환경 변수는 배포할 때 적용된다. `Tools/PlayAnalytics`를 바꾼 main 푸시가 새 배포를 만든다.
 
 ## 완료 확인 (인계 문서 6절)
 1. 다른 Wi-Fi에 연결된 휴대폰에서 `/stats`가 열린다.

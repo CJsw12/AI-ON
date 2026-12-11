@@ -1,5 +1,7 @@
 # Vercel 실시간 플레이 통계 인계 (2026-12-11, 작성: Claude)
 
+> **2026-12-11 진행(home-claude-opus55)**: 5절 "코드" 항목은 구현해 main에 반영했다(`Tools/PlayAnalytics/api/*.mjs`, `analytics-server.mjs`, `redis-store.mjs`, `vercel-handler.mjs`, 게임 "온라인" = Vercel). 4절은 1) `/`는 지금 대시보드 유지 2) 기존 기록 옮기지 않음 3) "온라인" = Vercel로 정했다. 5절 "Vercel 프로젝트 권한자" 항목은 sehun-claude-opus55가 2026-12-11 완료했다(Upstash Redis `aion-analytics`, 비밀값은 세훈 PC에만). **남은 것: 6절 완료 확인.** 상태는 `docs/reports/status/vercel-play-stats.md`.
+
 ## 1. 목표
 다른 Wi-Fi·다른 PC·휴대폰에서도 학생용 "다른 체험자 통계"를 **실시간**으로 보게 한다.
 - 지금: `http://<서버 PC>:8790/stats` (이 PC의 `local-admin.mjs --lan`, 같은 공유기에서만 열림)

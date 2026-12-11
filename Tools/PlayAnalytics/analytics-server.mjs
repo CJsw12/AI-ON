@@ -1,4 +1,9 @@
-// Cloudflare 릴레이와 Vercel에서 공통으로 쓰는 플레이 통계 경로. 저장소와 대시보드는 호출자가 제공한다.
+// Cloudflare 릴레이(prefix "/analytics")와 Vercel(prefix "")에서 공통으로 쓰는 플레이 통계 경로.
+// local-admin.mjs와 같은 경로라 게임·학생 페이지·관리자 페이지가 어느 서버에서나 동작한다. 저장소와 대시보드는 호출자가 제공한다.
+//   POST <prefix>/api/events        게임이 익명 기록 전송, 헤더 X-AION-Key = ANALYTICS_INGEST_KEY
+//   GET  <prefix>/api/public-stats  누구나 보는 합계(ID·PC 이름 없음, 20건 미만 평균 숨김)
+//   GET  <prefix>/stats             학생 페이지 "다른 체험자들은?"
+//   GET  <prefix>/api/events        전체 기록, 관리자 로그인(ANALYTICS_ADMIN_PASSWORD, HMAC 서명 쿠키 12시간)만
 import { validMetric, publicStats, publicPage, loginPage, pcLabel } from "./analytics-core.mjs";
 
 export const PREFIX = "/analytics";
