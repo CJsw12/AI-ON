@@ -8,7 +8,7 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
-- **[Antigravity] 2026-12-13 Windows 실행 빌드 릴리즈(v0.5.0) 업로드 및 README 안내 추가**: `Builds/DugeunCampus_20261213`을 `DoNotShip` 제외 ZIP(`373.4 MB`, 215파일)으로 묶어 `v0.5.0-windows-build` 릴리즈 Asset 업로드, `README.md` 빠른 시작에 바로 실행 안내 추가.
+- **[Antigravity] 2026-12-13 Windows 실행 빌드 릴리즈(v0.5.0) 업로드 및 README 안내 추가**: `Builds/DugeunCampus_20261213`을 `DoNotShip` 제외 ZIP(`373.4 MB`, 215파일)으로 묶어 `v0.5.0-windows-build` 릴리즈 Asset 업로드, `README.md` 상단 원클릭 다운로드 버튼·빠른 시작 안내 추가.
   - **플레이 방법**: GitHub Releases `v0.5.0-windows-build`에서 `DugeunCampus_20261213_Windows.zip` 다운로드 후 압축 해제 → `DugeunCampus.exe` 실행.
   - 검증: 빌드 DLL·파일 내 API 키/민감 확장자 0건, SHA-256 검증(`575D8D03...`), 릴리즈 에셋 `uploaded` 확인, `RepoHygiene.Tests.ps1`·`git diff --check` 통과. 미검증: 다운로드 후 타 PC 실기 실행.
 - **[Claude] 2026-12-11 Vercel 실시간 플레이 통계 코드**: `Tools/PlayAnalytics/api/*.mjs`(Vercel Functions)·`redis-store.mjs`(Upstash REST, 의존성 없음)·공용 `analytics-server.mjs`, 게임 "온라인" = https://ai-on-aion-eea7.vercel.app. 구현 Codex 워커.
