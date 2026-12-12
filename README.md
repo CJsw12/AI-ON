@@ -154,7 +154,11 @@ flowchart TB
 | **메인 씬** | `Assets/Scenes/Main.unity` |
 | **화면** | IMGUI 1280×900 고정 논리 캔버스 (창 비율에 맞춰 레터박스 자동 적용) |
 
-### 실행 및 빌드 방법
+### 1. Unity 없이 바로 실행하기 (Windows)
+1. [최신 릴리즈(`v0.5.0-windows-build`)](https://github.com/CJsw12/AI-ON/releases/latest)에서 `DugeunCampus_20261213_Windows.zip`을 다운로드합니다.
+2. 압축을 해제한 뒤 `DugeunCampus_20261213/DugeunCampus.exe`를 실행합니다.
+
+### 2. Unity 에디터에서 실행 · 빌드하기
 1. 저장소를 클론합니다.
    ```bash
    git clone https://github.com/CJsw12/AI-ON.git
@@ -162,7 +166,7 @@ flowchart TB
 2. **Unity Hub**에서 클론한 폴더를 **Unity 6000.3.23f1**로 엽니다.
 3. Project 창에서 `Assets/Scenes/Main.unity`를 열고 상단 ▶ **Play** 버튼을 누릅니다.
 4. **Windows 빌드**: `File → Build Profiles`에서 `Assets/Scenes/Main.unity` 씬 하나만 포함해 빌드합니다.
-   - 빌드된 실행 파일은 [GitHub Releases](https://github.com/CJsw12/AI-ON/releases)에서도 확인할 수 있습니다.
+   - 모든 릴리즈 목록은 [GitHub Releases](https://github.com/CJsw12/AI-ON/releases)에서 확인할 수 있습니다.
 
 ---
 
