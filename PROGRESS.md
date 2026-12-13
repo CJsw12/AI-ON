@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **2026-12-13 v0.5.0 릴리스 빌드 교체(HeartBeatCampus)**: main `63f189d`를 별도 worktree에서 재빌드, 릴리스 zip을 `HeartBeatCampus_Windows_v0.5.0.zip`(373.4 MB, 215파일, DoNotShip 제외) 하나로 교체, README 링크 갱신.
+  - **플레이 방법**: Releases `v0.5.0-windows-build`에서 zip 받아 압축 해제 → `HeartBeatCampus/HeartBeatCampus.exe`. 교수 선택 후 "시선 추적 없이 계속"으로 웹캠 없이 시작.
+  - 검증: 빌드 오류 0, DLL에 웹캠 생략 버튼 포함, 20초 실행 예외 0, zip 무결성·API 키 스캔 0건, SHA-256 `3762AE14...`. 미검증: 다른 PC 실기·웹캠 실동작.
 - **[Codex] 2026-12-13 게임·통계 최적화** 대사 높이와 동일 초상 재사용, 음성 보정 캐시 제한, 수어 분류기 백그라운드 준비, 웹캠 배열 할당 감소, 통계 변경이 없으면 전체 조회 생략.
   - **플레이 방법** 스토리에서 대사 기록을 열고 스크롤하거나 미니게임 하이라이트에서 수어를 시작한다. 통계는 공개 화면과 관리자 화면에서 자동 갱신된다.
   - PowerShell 48개·Node 41개 통과. 합성 5만 건의 변경 없는 통계 재조회에서 HVALS 0회. 카메라 실기, 실제 FPS와 운영 서버 부하는 미검증.

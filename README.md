@@ -13,14 +13,14 @@
 [![License](https://img.shields.io/github/license/CJsw12/AI-ON?color=8fdcc0)](LICENSE)
 
 <p>
-  <a href="https://github.com/CJsw12/AI-ON/releases/download/v0.5.0-windows-build/DugeunCampus_20261213_Windows.zip">
+  <a href="https://github.com/CJsw12/AI-ON/releases/download/v0.5.0-windows-build/HeartBeatCampus_Windows_v0.5.0.zip">
     <img src="https://img.shields.io/badge/Windows_%EC%8B%A4%ED%96%89_%ED%8C%8C%EC%9D%BC_%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-v0.5.0_%C2%B7_373MB-e0457b?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 실행 파일 다운로드 (v0.5.0)" />
   </a>
   <a href="https://github.com/CJsw12/AI-ON/releases/latest">
     <img src="https://img.shields.io/badge/%EB%A6%B4%EB%A6%AC%EC%A6%88_%EC%95%88%EB%82%B4-Releases-555555?style=for-the-badge&logo=github&logoColor=white" alt="최신 릴리즈 안내" />
   </a>
 </p>
-<p><sub>Unity 설치 불필요 · Windows 10/11 (64-bit) · 압축 해제 후 <code>DugeunCampus_20261213/DugeunCampus.exe</code> 실행</sub></p>
+<p><sub>Unity 설치 불필요 · Windows 10/11 (64-bit) · 압축 해제 후 <code>HeartBeatCampus/HeartBeatCampus.exe</code> 실행</sub></p>
 
 <p>
   <a href="#실행-화면">📸 실행 화면</a> ·
@@ -165,8 +165,8 @@ flowchart TB
 | **화면** | IMGUI 1280×900 고정 논리 캔버스 (창 비율에 맞춰 레터박스 자동 적용) |
 
 ### 1. Unity 없이 바로 실행하기 (Windows)
-1. [**`DugeunCampus_20261213_Windows.zip` 바로 다운로드 (`373.4 MB`)**](https://github.com/CJsw12/AI-ON/releases/download/v0.5.0-windows-build/DugeunCampus_20261213_Windows.zip) ([릴리즈 안내 보기](https://github.com/CJsw12/AI-ON/releases/latest))
-2. 압축을 해제한 뒤 `DugeunCampus_20261213/DugeunCampus.exe`를 실행합니다.
+1. [**`HeartBeatCampus_Windows_v0.5.0.zip` 바로 다운로드 (`373.4 MB`)**](https://github.com/CJsw12/AI-ON/releases/download/v0.5.0-windows-build/HeartBeatCampus_Windows_v0.5.0.zip) ([릴리즈 안내 보기](https://github.com/CJsw12/AI-ON/releases/latest))
+2. 압축을 해제한 뒤 `HeartBeatCampus/HeartBeatCampus.exe`를 실행합니다.
 
 ### 2. Unity 에디터에서 실행 · 빌드하기
 1. 저장소를 클론합니다.
