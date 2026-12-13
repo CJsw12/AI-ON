@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $cs = "using System;`nusing System.Reflection;`n" + (Get-Content (Join-Path $repo 'Assets/Scripts/NovelAudio.cs') -Raw -Encoding UTF8)
 # Windows PowerShell's in-memory C# compiler predates these syntax-only C# 7 forms.
@@ -132,8 +132,23 @@ public static class NovelAudioChecks
         Require(voice.clip == tts && tts.DestroyCalls == 0, "eviction must preserve the new TTS clip");
         audio.StopVoice();
         Require(tts.DestroyCalls == 1 && voice.clip == null, "stopping should release the TTS clip exactly once");
+        audio.Speak(new List<UnityEngine.AudioClip> { small });
+        var replay = voice.clip;
+        Require(replay != null && replay != adjusted && replay != small && small.GetDataCalls == 2,
+            "캐시 정리 후 같은 대사를 재생하면 보정본을 다시 만들어야 합니다.");
+        audio.Speak(new List<UnityEngine.AudioClip> { small });
+        Require(voice.clip == replay && small.GetDataCalls == 2, "새 보정본을 재사용해야 합니다.");
         typeof(NovelAudio).GetMethod("OnDestroy", flags).Invoke(audio, null);
+        Require(replay.DestroyCalls == 1 && !replay.DestroyedWhileAttached, "새 보정본도 분리 후 한 번만 해제해야 합니다.");
         Require(adjusted.DestroyCalls == 1 && largeAdjusted.DestroyCalls == 1 && tts.DestroyCalls == 1, "cleanup must not double-destroy released clips");
+
+        var interrupted = new NovelAudio();
+        typeof(NovelAudio).GetMethod("Awake", flags).Invoke(interrupted, null);
+        var pending = new UnityEngine.AudioClip(4, 1, 44100);
+        interrupted.SpeakTransient(pending);
+        typeof(NovelAudio).GetField("voice", flags).SetValue(interrupted, null);
+        typeof(NovelAudio).GetMethod("OnDestroy", flags).Invoke(interrupted, null);
+        Require(pending.DestroyCalls == 1, "음성 출력이 먼저 사라져도 합성 음성을 해제해야 합니다.");
     }
 }
 '@

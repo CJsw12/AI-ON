@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Codex] 2026-12-13 음성 재생 수정** 캐시 정리 후 같은 대사를 다시 재생해도 음량을 보정하고, 음성 출력이 먼저 사라져도 합성 음성을 안전하게 해제한다.
+  - **플레이 방법** 스토리에서 이미 들은 대사를 다시 재생해 음량을 비교한다.
+  - PowerShell 48개와 Node 41개, Unity 재생 모드의 음량 보정·재생·해제 검사 통과.
 - **2026-12-13 옛 빌드 정리**: 저장소의 `Builds/AI-ON`(11/8 빌드, LFS 173파일)과 `.gitignore`·`.gitattributes` 예외를 삭제. 빌드는 Releases zip으로만 배포한다.
   - **플레이 방법**: Releases `v0.5.0-windows-build`의 `HeartBeatCampus_Windows_v0.5.0.zip` 압축 해제 → `HeartBeatCampus/HeartBeatCampus.exe`.
 - **2026-12-13 v0.5.0 릴리스 빌드 교체(HeartBeatCampus)**: main `63f189d`를 별도 worktree에서 재빌드, 릴리스 zip을 `HeartBeatCampus_Windows_v0.5.0.zip`(373.4 MB, 215파일, DoNotShip 제외) 하나로 교체, README 링크 갱신.

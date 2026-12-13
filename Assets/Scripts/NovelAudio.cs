@@ -75,7 +75,7 @@ public class NovelAudio : MonoBehaviour
     void ReleaseTransientVoice()
     {
         if (transientVoice == null) return;
-        if (voice.clip == transientVoice) voice.clip = null;
+        if (voice != null && voice.clip == transientVoice) voice.clip = null;
         Destroy(transientVoice);
         transientVoice = null;
     }
@@ -109,6 +109,7 @@ public class NovelAudio : MonoBehaviour
             if (clip != null) Destroy(clip);
         }
         ownedLeveledClips.Clear();
+        leveledCache.Clear();
         leveledVoiceSamples = 0;
     }
     void OnDestroy()
@@ -116,7 +117,6 @@ public class NovelAudio : MonoBehaviour
         if (voice != null) StopVoice();
         else ReleaseTransientVoice();
         ReleaseLeveledCache();
-        leveledCache.Clear();
     }
     IEnumerator SpeakAll(List<AudioClip> lines)
     {
