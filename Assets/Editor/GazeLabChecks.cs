@@ -11,6 +11,12 @@ public static class GazeLabChecks
     [MenuItem("Tools/Checks/Gaze Lab")]
     public static void Run()
     {
+        var sample = GazeMapper.Features(new Vector2(.5f, -.25f), new Vector2(1, 2), new Vector2(-3, 4), new Vector2(5, 6), webcam: true);
+        double[] expected = { .5, -.25, 1, 2, -3, 4, .25, .0625, -.125, .125, -.015625, 5, 6 };
+        var next = GazeMapper.Features(Vector2.zero, Vector2.zero, webcam: true);
+        Check(sample.Length == 26 && sample != next && GazeMapper.Features(Vector2.zero, Vector2.zero).Length == 13,
+            "웹캠과 기본 표본의 길이 및 독립성");
+        for (int i = 0; i < expected.Length; i++) Check(sample[i] == expected[i], "시선 보정 특징 순서 " + i);
         foreach (GazeLabPath path in Enum.GetValues(typeof(GazeLabPath)))
             for (int i = 0; i < 1800; i++)
             {

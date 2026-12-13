@@ -63,7 +63,8 @@ public partial class GameController
         confirmTitle = false;
         confirmQuit = false;
         confirmResetProgress = false;
-        for (int i = 0; i < slots.Length; i++) slots[i] = GameSave.Read(i);
+        if (next == Menu.SaveSlots || next == Menu.LoadSlots)
+            for (int i = 0; i < slots.Length; i++) slots[i] = GameSave.Read(i);
         if (next == Menu.Gallery) { galleryFaculty = faculty; galleryCollege = Stories.CollegeOf(faculty); galleryProfessor = Mathf.Max(0, professor); }
         if (next == Menu.Practice) practiceCollege = Stories.CollegeOf(practiceFaculty);
         if (next == Menu.Backlog) backlogScroll = new Vector2(0, float.MaxValue);   // Opens on the newest line.
@@ -259,7 +260,6 @@ public partial class GameController
         confirmResetProgress = confirmTitle = confirmQuit = false;
         menu = Menu.None;
         GameSettings.Save();
-        PlayerPrefs.Save();
         ShowToast("전체 플레이 기록을 초기화했어요");
     }
 
@@ -553,6 +553,9 @@ public partial class GameController
 
     // ---- Backlog ------------------------------------------------------------------------------
 
+    readonly List<float> backlogHeights = new List<float>();
+    float backlogHeight, backlogWidth;
+
     // `replace`: a line sent again under the same key (an AI answer or question re-sent after a failure, or answered
     // anew after stepping back) supersedes the old one and moves to the end, so the next AI request sees what the
     // player actually said last.
@@ -563,6 +566,7 @@ public partial class GameController
         else foreach (string[] entry in backlog) if (entry[0] == key) return;
         backlog.Add(new[] { key, speaker, text });
         if (backlog.Count > 300) backlog.RemoveAt(0);
+        backlogHeights.Clear(); // 대사 교체나 가장 오래된 줄 삭제 시 개수는 그대로일 수 있다.
     }
 
     void Backlog()
@@ -575,17 +579,31 @@ public partial class GameController
             NovelUI.Label(view, "아직 기록이 없어요", NovelUI.Soft, 22, NovelUI.Plum, TextAnchor.MiddleCenter, FontStyle.Bold);
             return;
         }
-        float width = view.width - 30, total = 0;
-        foreach (string[] entry in backlog) total += EntryHeight(entry, width);
+        float width = view.width - 30;
+        if (backlogHeights.Count != backlog.Count || backlogWidth != width)
+        {
+            backlogHeights.Clear();
+            backlogWidth = width;
+            backlogHeight = 0;
+            foreach (string[] entry in backlog)
+            {
+                float h = EntryHeight(entry, width);
+                backlogHeights.Add(h);
+                backlogHeight += h;
+            }
+        }
+        float total = backlogHeight;
         float overflow = Mathf.Max(0, total - view.height);
         backlogScroll.y = Mathf.Clamp(backlogScroll.y, 0, overflow);
         backlogScroll = GUI.BeginScrollView(view, backlogScroll, new Rect(0, 0, width, total), GUIStyle.none, GUIStyle.none);
         float y = 0;
-        foreach (string[] entry in backlog)
+        for (int i = 0; i < backlog.Count; i++)
         {
-            float height = EntryHeight(entry, width), top = y;
+            float height = backlogHeights[i], top = y;
+            if (top > backlogScroll.y + view.height) break;
             y += height;
-            if (y < backlogScroll.y || top > backlogScroll.y + view.height) continue;
+            if (y < backlogScroll.y) continue;
+            string[] entry = backlog[i];
             bool narration = entry[1] == "나레이션";
             if (!narration) NovelUI.Pill(0, top, 34, entry[1], SpeakerTag(entry[1]), SpeakerInk(entry[1]), 17);
             NovelUI.Label(new Rect(4, top + (narration ? 0 : 42), width - 8, height), entry[2], NovelUI.Soft, 21, narration ? NovelUI.Plum : NovelUI.Berry);
@@ -599,8 +617,10 @@ public partial class GameController
         float thumb = Mathf.Max(40, track.height * view.height / total);
         NovelUI.Fill(new Rect(track.x, track.y + (track.height - thumb) * backlogScroll.y / overflow, 8, thumb), NovelUI.Pink, 4);
     }
-    static float EntryHeight(string[] entry, float width) =>
-        (entry[1] == "나레이션" ? 0 : 42) + NovelUI.Height(entry[2], NovelUI.Soft, 21, width - 8) + 30;
+    static float EntryHeight(string[] entry, float width)
+    {
+        return (entry[1] == "나레이션" ? 0 : 42) + NovelUI.Height(entry[2], NovelUI.Soft, 21, width - 8) + 30;
+    }
 
     // ---- Minigame practice --------------------------------------------------------------------
 

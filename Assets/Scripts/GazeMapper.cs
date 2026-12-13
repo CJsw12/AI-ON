@@ -84,12 +84,18 @@ public sealed class GazeMapper
         WebIrisY = 19, WebShapeX = 20, WebShapeY = 21, WebHeadYaw = 22, WebHeadPitch = 23, WebPlaneX = 24, WebPlaneY = 25,
         WebFeatureCount = 26;
 
-    public static double[] Features(Vector2 eye, Vector2 head, Vector2 look = default, Vector2 pos = default) => new double[]
+    public static double[] Features(Vector2 eye, Vector2 head, Vector2 look = default, Vector2 pos = default, bool webcam = false)
     {
-        eye.x, eye.y, head.x, head.y, look.x, look.y,
-        eye.x * eye.x, eye.y * eye.y, eye.x * eye.y, eye.x * eye.x * eye.x, eye.y * eye.y * eye.y,
-        pos.x, pos.y,
-    };
+        // 보정 기록은 배열 자체를 보관하므로 매번 최종 크기의 배열 하나만 만든다.
+        var f = new double[webcam ? WebFeatureCount : PosY + 1];
+        f[EyeX] = eye.x; f[EyeY] = eye.y;
+        f[HeadX] = head.x; f[HeadY] = head.y;
+        f[LookX] = look.x; f[LookY] = look.y;
+        f[EyeX2] = eye.x * eye.x; f[EyeY2] = eye.y * eye.y; f[EyeXY] = eye.x * eye.y;
+        f[EyeX3] = eye.x * eye.x * eye.x; f[EyeY3] = eye.y * eye.y * eye.y;
+        f[PosX] = pos.x; f[PosY] = pos.y;
+        return f;
+    }
 
     public void Reset()
     {
@@ -145,8 +151,8 @@ public sealed class GazeMapper
             }
             Axis x = Read(parts[0]), y = Read(parts[1]);
             // Feature layout changed since the save: drop it rather than predict nonsense.
-            foreach (int u in x.Used) if (u >= Features(Vector2.zero, Vector2.zero).Length) return false;
-            foreach (int u in y.Used) if (u >= Features(Vector2.zero, Vector2.zero).Length) return false;
+            foreach (int u in x.Used) if (u < 0 || u > PosY) return false;
+            foreach (int u in y.Used) if (u < 0 || u > PosY) return false;
             fitFeatures.Clear(); fitTargets.Clear(); clickFeatures.Clear(); clickTargets.Clear(); checkFeatures.Clear(); checkTargets.Clear(); CheckP95 = -1; ClicksRejectedByGuard = 0; AnchorClicks = 0;
             axisX = x; axisY = y; Drift = Vector2.zero;
             ErrorPixels = Mathf.Sqrt(x.Error * x.Error + y.Error * y.Error);

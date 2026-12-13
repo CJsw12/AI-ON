@@ -116,8 +116,10 @@ public partial class GameController : MonoBehaviour
     static Texture2D Load(string path)
     {
         if (path == null) return null;
-        if (!textures.TryGetValue(path, out Texture2D texture)) textures[path] = texture = Resources.Load<Texture2D>(path);
-        return texture;
+        if (textures.TryGetValue(path, out Texture2D texture)) return texture;
+        string source = Professor.TexturePath(path);
+        if (source != path) texture = Load(source);
+        return textures[path] = texture != null ? texture : Resources.Load<Texture2D>(path);
     }
 
     void OnApplicationPause(bool paused) { if (paused) { CancelStoryDictation(); ReadLog.Flush(); GameSettings.Save(); } }

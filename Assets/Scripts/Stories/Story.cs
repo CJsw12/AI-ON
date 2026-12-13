@@ -123,6 +123,16 @@ public class Professor
 
     public static string Picture(Professor info, int who, string mood = "") =>
         (string.IsNullOrEmpty(info.Image) ? (who == 0 ? "ProfessorKim" : "ProfessorLee") : info.Image) + mood + "Transparent";
+
+    // 눈동자 좌표는 표정별 키를 유지하고, 같은 파일과 구도인 경우에만 기본 텍스처를 재사용한다.
+    public static string TexturePath(string key)
+    {
+        if (!PortraitFaces.SourceHash.TryGetValue(key, out string hash)) return key;
+        string neutral = key.Replace("HappyTransparent", "Transparent").Replace("FrownTransparent", "Transparent");
+        if (key == neutral || !PortraitFaces.SourceHash.TryGetValue(neutral, out string original) || hash != original)
+            return key;
+        return PortraitFaces.Face[key].Equals(PortraitFaces.Face[neutral]) ? neutral : key;
+    }
 }
 
 // One of the twelve slots: a choice (Options), a quiz (Major/Minor) or a minigame (Game).

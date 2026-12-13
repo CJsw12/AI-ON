@@ -210,9 +210,7 @@ public partial class GameController
     /// gaze or the metric head pose is missing this frame; such a frame is neither fitted nor pointed with.</summary>
     double[] WebcamFeatures(Vector2 raw, Vector3 pose, Vector2 look, out bool complete)
     {
-        var f = new double[GazeMapper.WebFeatureCount];
-        double[] basic = GazeMapper.Features(new Vector2(raw.x / 1280f, raw.y / 900f), new Vector2(pose.y, pose.x), look);
-        Array.Copy(basic, f, basic.Length);
+        var f = GazeMapper.Features(new Vector2(raw.x / 1280f, raw.y / 900f), new Vector2(pose.y, pose.x), look, webcam: true);
         f[GazeMapper.WebShapeX] = look.x; f[GazeMapper.WebShapeY] = look.y;
         f[GazeMapper.WebHeadYaw] = pose.y; f[GazeMapper.WebHeadPitch] = pose.x;
         complete = false;

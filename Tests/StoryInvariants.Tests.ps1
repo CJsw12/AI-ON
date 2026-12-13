@@ -51,8 +51,20 @@ static class Check
 
     static void Require(bool ok, string msg) { if (!ok) throw new Exception(msg); }
 
-    static void Main()
+    static void Main(string[] args)
     {
+        // 표정 키는 눈동자 좌표 조회에 그대로 사용하고, 파일과 구도가 같을 때만 텍스처를 공유한다.
+        foreach (string key in PortraitFaces.Face.Keys)
+        {
+            string neutral = Regex.Replace(key, "(Happy|Frown)Transparent$", "Transparent");
+            if (key == neutral || !PortraitFaces.Face.ContainsKey(neutral)) continue;
+            string file = System.IO.Path.Combine(args[0], key + ".png");
+            string original = System.IO.Path.Combine(args[0], neutral + ".png");
+            bool same = PortraitFaces.Face[key].Equals(PortraitFaces.Face[neutral])
+                && System.IO.File.ReadAllBytes(file).AsSpan().SequenceEqual(System.IO.File.ReadAllBytes(original));
+            Require(Professor.TexturePath(key) == (same ? neutral : key), "교수 이미지 공유 확인 필요 " + key);
+        }
+        Require(Professor.TexturePath("IconBook") == "IconBook", "일반 리소스의 경로 변경");
         var all = Stories.All;
         Require(all.Length >= CanonicalFirst16.Length, "Stories.All shrank below 16 faculties");
         for (int i = 0; i < CanonicalFirst16.Length; i++)
@@ -162,7 +174,7 @@ static class Check
     }
 }
 '@ | Set-Content (Join-Path $work 'Program.cs') -Encoding UTF8
-    & dotnet run --project (Join-Path $work 'Check.csproj') --verbosity quiet
+    & dotnet run --project (Join-Path $work 'Check.csproj') --verbosity quiet -- (Join-Path $repo 'Assets/Resources')
     if ($LASTEXITCODE -ne 0) { throw "StoryInvariants checks failed; diagnostics at $work" }
 }
 finally {

@@ -691,8 +691,8 @@ public partial class GameController
             analyticsServerField = server; analyticsKeyField = key;
             PlayerPrefs.SetString(AnalyticsServerKey, server.Trim());
             PlayerPrefs.SetString(AnalyticsVenueKey, key.Trim());
-            PlayerPrefs.Save();
-            analyticsNextUploadAt = 0;   // try the new address right away
+            // 설정을 닫거나 앱을 중단할 때 GameSettings.Save에서 함께 저장한다.
+            analyticsNextUploadAt = Time.realtimeSinceStartupAsDouble + 1;
         }
 
         string serverBase = AnalyticsServerBase;

@@ -218,10 +218,16 @@ if (typeof document !== "undefined") {
     const liveBox = document.querySelector("#livebox");
     liveBox.hidden = false;
     let lastOk = "";
+    let etag = "";
+    let polling = false;
     const poll = async () => {
+      if (polling) return;
+      polling = true;
       try {
-        const response = await fetch("api/events", { credentials: "same-origin", cache: "no-store" });
+        const response = await fetch("api/events", { credentials: "same-origin", cache: "no-store",
+          headers: etag ? { "If-None-Match": etag } : {} });
         if (!live) return;
+        if (response.status === 304) return;
         if (response.status === 404) {
           live = false;
           liveBox.hidden = true;
@@ -234,14 +240,16 @@ if (typeof document !== "undefined") {
         const data = await response.json();
         serverMetrics.clear();
         for (const event of data.events) serverMetrics.set(event.id, event);
+        render();
+        etag = response.headers.get("ETag") || "";
         lastOk = new Date().toLocaleTimeString("ko-KR");
         const pcs = Object.entries(data.pcs).map(([pc, n]) => pc + " " + number(n) + "건").join(", ");
         liveNote.textContent = "수집 서버 연결됨 · 서버 기록 " + number(serverMetrics.size) + "건" + (pcs ? " (" + pcs + ")" : "") +
           " · 마지막 갱신 " + lastOk + " · 5초마다 자동 갱신";
       } catch {
+        etag = "";
         liveNote.textContent = "수집 서버에 연결할 수 없어요" + (lastOk ? " · 마지막 성공 " + lastOk : "") + " · 서버가 켜져 있는지 확인해 주세요.";
-      }
-      render();
+      } finally { polling = false; }
     };
     const pollTimer = setInterval(poll, 5000);
     poll();

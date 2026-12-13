@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Codex] 2026-12-13 게임·통계 최적화** 대사 높이와 동일 초상 재사용, 음성 보정 캐시 제한, 수어 분류기 백그라운드 준비, 웹캠 배열 할당 감소, 통계 변경이 없으면 전체 조회 생략.
+  - **플레이 방법** 스토리에서 대사 기록을 열고 스크롤하거나 미니게임 하이라이트에서 수어를 시작한다. 통계는 공개 화면과 관리자 화면에서 자동 갱신된다.
+  - PowerShell 48개·Node 41개 통과. 합성 5만 건의 변경 없는 통계 재조회에서 HVALS 0회. 카메라 실기, 실제 FPS와 운영 서버 부하는 미검증.
 - **[Antigravity] 2026-12-13 Windows 실행 빌드 릴리즈(v0.5.0) 업로드 및 README 안내 추가**: `Builds/DugeunCampus_20261213`을 `DoNotShip` 제외 ZIP(`373.4 MB`, 215파일)으로 묶어 `v0.5.0-windows-build` 릴리즈 Asset 업로드, `README.md` 상단 원클릭 다운로드 버튼·빠른 시작 안내 추가.
   - **플레이 방법**: GitHub Releases `v0.5.0-windows-build`에서 `DugeunCampus_20261213_Windows.zip` 다운로드 후 압축 해제 → `DugeunCampus.exe` 실행.
   - 검증: 빌드 DLL·파일 내 API 키/민감 확장자 0건, SHA-256 검증(`575D8D03...`), 릴리즈 에셋 `uploaded` 확인, `RepoHygiene.Tests.ps1`·`git diff --check` 통과. 미검증: 다운로드 후 타 PC 실기 실행.

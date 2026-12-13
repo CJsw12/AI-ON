@@ -9,6 +9,9 @@ const pc = "test-private-pc";
 
 function memoryStore() {
   const rows = new Map();
+  let revision = 0;
+  let listCalls = 0;
+  let versionCalls = 0;
   return {
     add(pc, events) {
       let added = 0;
@@ -17,9 +20,18 @@ function memoryStore() {
         rows.set(event.id, { pc, event });
         added++;
       }
+      if (added) revision++;
       return { added, duplicates: events.length - added };
     },
-    list() { return [...rows.values()]; }
+    list() { listCalls++; return [...rows.values()]; },
+    version() { versionCalls++; return `${revision}:${rows.size}`; },
+    reset(events = []) {
+      rows.clear();
+      revision++;
+      for (const event of events) rows.set(event.id, { pc, event });
+    },
+    get listCalls() { return listCalls; },
+    get versionCalls() { return versionCalls; }
   };
 }
 
@@ -69,6 +81,76 @@ test("공개 합계에는 실제 체험만 집계하고 ID·PC 이름·20건 미
   assert.ok(!body.includes(event(1).id));
   assert.ok(!body.includes(pc));
   assert.doesNotMatch(body, /"(?:id|pc|pcs)":/);
+});
+
+test("변경 없는 공개·관리자 폴링은 전체 목록 조회 없이 no-store 304를 반환한다", async () => {
+  const store = memoryStore();
+  await upload(store, [event(1)]);
+  let limited = 0;
+  const limiter = { limit: async () => { limited++; return { success: true }; } };
+  const first = await call("/api/public-stats", {}, { store, env: { ...env, ANALYTICS_LIMITER: limiter } });
+  const publicTag = first.headers.get("ETag");
+  assert.equal(first.status, 200);
+  assert.match(publicTag, /^W\/"[a-f0-9]{64}"$/);
+  const before = store.listCalls;
+  const unchanged = await call("/api/public-stats", { headers: { "If-None-Match": publicTag } },
+    { store, env: { ...env, ANALYTICS_LIMITER: limiter } });
+  assert.equal(unchanged.status, 304);
+  assert.equal(await unchanged.text(), "");
+  assert.equal(unchanged.headers.get("Cache-Control"), "no-store");
+  assert.equal(store.listCalls, before);
+  assert.equal(limited, 2);
+
+  const versionChecks = store.versionCalls;
+  assert.equal((await call("/api/events", { headers: { "If-None-Match": publicTag } }, { store })).status, 401);
+  assert.equal(store.versionCalls, versionChecks);
+  const cookie = (await login(env.ANALYTICS_ADMIN_PASSWORD)).headers.get("Set-Cookie").split(";")[0];
+  const headers = { Cookie: cookie };
+  const adminFirst = await call("/api/events", { headers }, { store });
+  const adminTag = adminFirst.headers.get("ETag");
+  assert.equal(adminFirst.status, 200);
+  assert.ok(adminTag);
+  assert.notEqual(adminTag, publicTag);
+  const afterFirst = store.listCalls;
+  const adminSame = await call("/api/events", { headers: { ...headers, "If-None-Match": adminTag } }, { store });
+  assert.equal(adminSame.status, 304);
+  assert.equal(adminSame.headers.get("Cache-Control"), "no-store");
+  assert.equal(store.listCalls, afterFirst);
+});
+
+test("기록 추가나 같은 수의 기록 재설정은 이전 검증자를 무효화한다", async () => {
+  const store = memoryStore();
+  await upload(store, [event(1)]);
+  const first = await call("/api/public-stats", {}, { store });
+  const tag = first.headers.get("ETag");
+  await upload(store, [event(2)]);
+  const added = await call("/api/public-stats", { headers: { "If-None-Match": tag } }, { store });
+  assert.equal(added.status, 200);
+  const secondTag = added.headers.get("ETag");
+  store.reset([event(3), event(4)]);
+  const reset = await call("/api/public-stats", { headers: { "If-None-Match": secondTag } }, { store });
+  assert.equal(reset.status, 200);
+  assert.equal(store.listCalls, 3);
+});
+
+test("버전 API가 없는 기존 저장소는 첫 조회와 기존 전체 조회 동작을 유지한다", async () => {
+  const store = { list: () => [{ pc, event: event(1) }] };
+  const first = await call("/api/public-stats", {}, { store });
+  const second = await call("/api/public-stats", { headers: { "If-None-Match": '"old"' } }, { store });
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.has("ETag"), false);
+  assert.equal(second.status, 200);
+});
+
+test("버전 확인에만 실패하면 저장소 전체 조회로 폴백하고 오류를 숨긴다", async () => {
+  const store = memoryStore();
+  await upload(store, [event(1)]);
+  store.version = () => { throw new Error("fake-private-version-details"); };
+  const response = await call("/api/public-stats", {}, { store });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.has("ETag"), false);
+  assert.equal(store.listCalls, 1);
+  assert.doesNotMatch(await response.text(), /fake-private-version-details/);
 });
 
 test("관리자 기록은 루트 범위의 서명 쿠키로만 읽을 수 있다", async () => {

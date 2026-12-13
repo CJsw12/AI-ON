@@ -7,9 +7,12 @@ Add-Type -Path $dll
 function Assert($condition, $message) { if (-not $condition) { throw $message } }
 $cases = Get-Content (Join-Path $PSScriptRoot 'Fixtures/sign-features.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 Assert ($cases.Count -eq 10) 'fixture count'
+$buffer = [float[]]::new([SignFeatures]::FeatureCount)
 foreach ($case in $cases) {
     $actual=$null
     Assert ([SignFeatures]::TryCompute([float[]]$case.landmarks,$case.width,$case.height,$case.isLeft,[ref]$actual)) 'fixture compute'
+    Assert ([SignFeatures]::TryComputeInto([float[]]$case.landmarks,$case.width,$case.height,$case.isLeft,$buffer)) 'reuse buffer'
+    Assert ([Linq.Enumerable]::SequenceEqual($actual,$buffer)) 'reused features match fresh features'
     for ($i=0;$i -lt $actual.Length;$i++) { Assert ([Math]::Abs($actual[$i]-$case.features[$i]) -le 0.00001) "fixture $i" }
 }
 $base=[float[]]$cases[0].landmarks; $original=$null

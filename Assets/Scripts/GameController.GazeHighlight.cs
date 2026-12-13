@@ -1,4 +1,6 @@
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using UnityEngine;
 using Stopwatch = System.Diagnostics.Stopwatch;
 
@@ -123,11 +125,13 @@ public partial class GameController
 
     bool handProbeConfirm, handProbeOpen, signEducationActive, signEducationCompleted;
     HandLandmarkSource handProbe;
-    SignDataset signData;
+    SignDataset.RuntimeModel signData;
+    CancellationTokenSource signLoad;
+    bool signLoadFailed;
     SignGameSession signSession;
-    KnnClassifier signClassifier;
     float[] signRatios;
     readonly float[] signLandmarks = new float[63];
+    readonly float[] signFeatures = new float[SignFeatures.FeatureCount];
     readonly Stopwatch signClassificationTimer = new Stopwatch();
     SignVote signVote;
     SignVote.Result signVoteResult;
@@ -149,7 +153,7 @@ public partial class GameController
     const bool SignLabelsAreMirrored = false;
     static readonly SignLabels SignRuleLabels = new SignLabels(SignRuleClassifier.Letters);
     SignLabels ActiveSignLabels => signUseKnn ? signData.Labels : SignRuleLabels;
-    bool SignHasKnn => signClassifier != null;
+    bool SignHasKnn => signData != null;
     string SignMode => signUseKnn ? "knn" : "rule";
     static long SignTimeMs => (long)(Time.realtimeSinceStartupAsDouble * 1000);
     static readonly string[] signLines = { "…천천히, 손 모양을 살펴봐요.", "…네, 잘했어요.", "다시 해 보세요 ({0}로 보였어요)", "…시간이 지났어요. 괜찮아요.", "…수고했어요. 함께 살펴봐요." };
@@ -160,25 +164,48 @@ public partial class GameController
     void StartHandProbe()
     {
         StopSignRecording();
+        signLoad?.Cancel();
         if (signStartCamera != null) { StopCoroutine(signStartCamera); signStartCamera = null; }
         if (handProbe != null) { handProbe.Release(); Destroy(handProbe); handProbe = null; }
         menu = Menu.None; handProbeOpen = true;
         signDebug = signBrowse = signUseKnn = false;
         signLenient = PlayerPrefs.GetInt("AION.SignLenient", 1) != 0;
         signBrowseIndex = 0; signError = signLogError = null; signData = null;
-        signSession = null; signClassifier = null; signVote = new SignVote();
+        signSession = null; signLoadFailed = false; signVote = new SignVote();
         signOtherElapsed = signNextTimingUpdate = 0;
         signTiming = signDebugTiming = null;
         signClassificationTimer.Reset();
         try
         {
-            signData = SignDataset.Load(Path.Combine(Application.streamingAssetsPath, "SignData"), SignLabelsAreMirrored);
-            if (!signData.IsEmpty && (signData.Labels.Count > 1 || signData.Labels[0] != SignLabels.Other))
-                signClassifier = new KnnClassifier(signData.Samples, signData.Labels, maxDistance: signData.SuggestedMaxDistance);
             RestartSignSession();
+            signStartCamera = StartCoroutine(StartSignCameraNextFrame());
+            _ = PrepareSignModelAsync();
         }
         catch (System.Exception e) { signError = "모델 생성 실패: " + e.Message; }
-        if (signError == null) signStartCamera = StartCoroutine(StartSignCameraNextFrame());
+    }
+
+    async Task PrepareSignModelAsync()
+    {
+        // 카메라와 규칙 인식은 즉시 시작한다. 닫힌 화면의 결과는 재진입 후에도 적용하지 않는다.
+        using var load = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
+        signLoad = load;
+        try
+        {
+            string path = Path.Combine(Application.streamingAssetsPath, "SignData");
+            var model = await SignDataset.LoadModelAsync(path, SignLabelsAreMirrored, load.Token);
+            if (!load.IsCancellationRequested) signData = model;
+        }
+        catch (System.OperationCanceledException) when (load.IsCancellationRequested) { }
+        catch (System.Exception e)
+        {
+            if (load.IsCancellationRequested) return;
+            signLoadFailed = true;
+            Debug.LogWarning("수어 학습 자료를 불러오지 못해 규칙 인식을 유지합니다. " + e.GetType().Name);
+        }
+        finally
+        {
+            if (signLoad == load) signLoad = null;
+        }
     }
     void BeginSignEducation()
     {
@@ -206,6 +233,9 @@ public partial class GameController
         ReleaseSignExamples();
         handProbeOpen = false; handProbeConfirm = false;
         StopSignRecording();
+        signLoad?.Cancel();
+        signData = null;
+        signUseKnn = signBrowse = false;
         if (signStartCamera != null) { StopCoroutine(signStartCamera); signStartCamera = null; }
         if (handProbe != null) { handProbe.Release(); Destroy(handProbe); handProbe = null; }
         if (signRecalibrate) { signRecalibrate = false; signRecalibrateNotice = showNotice; }
@@ -303,7 +333,8 @@ public partial class GameController
         int strictPrediction = SignVote.NoHand;
         float[] points = null;
         signClassificationTimer.Reset();
-        bool left; float[] features;
+        bool left;
+        float[] features = signFeatures;
         if (handProbe.IsHandDetected)
         {
             points = signLandmarks;
@@ -311,12 +342,12 @@ public partial class GameController
             if (!signUseKnn) prediction = SignVote.Unknown;
             strictPrediction = prediction;
             if (SignHandedness.TryIsLeft(handProbe.Handedness, SignLabelsAreMirrored, out left) &&
-                SignFeatures.TryCompute(points, handProbe.FrameWidth, handProbe.FrameHeight, left, out features))
+                SignFeatures.TryComputeInto(points, handProbe.FrameWidth, handProbe.FrameHeight, left, features))
             {
                 signClassificationTimer.Start();
                 if (signUseKnn)
                 {
-                    var scores = signClassifier.Classify(features);
+                    var scores = signData.Classifier.Classify(features);
                     signRatios = scores.LabelScores;
                     prediction = scores.PredictedLabel;
                     strictPrediction = prediction;
@@ -541,7 +572,8 @@ public partial class GameController
                 RestartSignSession();
             }
         }
-        else NovelUI.Label(modeButton, modeText, NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
+        else NovelUI.Label(modeButton, signLoad != null ? "규칙 (k-NN 준비 중)" : signLoadFailed ? "규칙 (학습 자료 오류)" : modeText,
+            NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
         if (signEducationActive)
         {
             bool finished = signSession != null && signSession.CurrentStage == SignGameSession.Stage.Result;

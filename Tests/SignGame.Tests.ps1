@@ -7,6 +7,8 @@ $dir = Join-Path ([IO.Path]::GetTempPath()) ('sign-game-' + [guid]::NewGuid().To
 try {
  New-Item -ItemType Directory $dir | Out-Null
  Assert ([SignDataset]::Load($dir).IsEmpty) 'empty'
+ $none = [Threading.CancellationToken]::None
+ Assert ($null -eq [SignDataset]::LoadModelAsync($dir,$false,$none).GetAwaiter().GetResult()) 'empty model'
  $fixture = (Get-Content (Join-Path $PSScriptRoot 'Fixtures/sign-features.json') -Raw -Encoding UTF8 | ConvertFrom-Json)[0]
  $s = [SignSample]::new(); $s.Person='p'; $s.Session='s'; $s.Trial='t'; $s.Label='A'; $s.Width=640; $s.Height=480; $s.Handedness='Right'; $s.Landmarks=[float[]]$fixture.landmarks
  $a=$s.ToCsvLine(); $s.Label='_other'; $other=$s.ToCsvLine()
@@ -18,6 +20,23 @@ try {
  Assert ($data.FileCount -eq 2 -and $data.InvalidLines -eq 2 -and $data.Samples.Count -eq 4) 'load counts'
  Assert ($data.Labels.IndexOf('_other') -ge 0 -and $data.Counts['A'] -eq 2) 'labels'
  Assert ([Math]::Abs($data.SuggestedMaxDistance - 0.05) -lt 0.000001) 'minimum distance'
+ $model = [SignDataset]::LoadModelAsync($dir,$false,$none).GetAwaiter().GetResult()
+ Assert ($model.Labels.IndexOf('A') -eq $data.Labels.IndexOf('A') -and $model.SuggestedMaxDistance -eq $data.SuggestedMaxDistance) 'runtime model metadata'
+ $expected = [KnnClassifier]::new($data.Samples,$data.Labels,5,$data.SuggestedMaxDistance,1)
+ foreach ($sample in $data.Samples) {
+    $actual=$model.Classifier.Classify($sample.Features)
+    $baseline=$expected.Classify($sample.Features)
+    Assert ($actual.PredictedLabel -eq $baseline.PredictedLabel -and ($actual.LabelVotes -join ',') -eq ($baseline.LabelVotes -join ',')) 'runtime model votes'
+ }
+ $cancel = [Threading.CancellationTokenSource]::new()
+ $cancel.Cancel()
+ Assert ([SignDataset]::LoadModelAsync($dir,$false,$cancel.Token).IsCanceled) 'cancelled model'
+ $cancel.Dispose()
+ $otherDir = Join-Path $dir 'other'
+ New-Item -ItemType Directory $otherDir | Out-Null
+ [IO.File]::WriteAllLines((Join-Path $otherDir 'only.csv'),[string[]]@($other))
+ Assert ($null -eq [SignDataset]::LoadModelAsync($otherDir,$false,$none).GetAwaiter().GetResult()) 'other only model'
+ Remove-Item -LiteralPath (Join-Path $otherDir 'only.csv')
  $s.Label='A'; $points=[float[]]$s.Landmarks.Clone(); $points[3]+=0.05; $s.Landmarks=$points; $changed=$s.ToCsvLine()
  [IO.File]::WriteAllLines((Join-Path $dir 'nested/second.csv'), [string[]]@([SignSample]::Header,$changed,$other2))
  $different=[SignDataset]::Load($dir); $vectors=@($different.Samples | Where-Object { $_.Label -eq $different.Labels.IndexOf('A') }); $sum=0.0

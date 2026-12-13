@@ -10,9 +10,27 @@ export const PREFIX = "/analytics";
 const MAX_BODY = 1024 * 1024, MAX_EVENTS = 500, SESSION_SECONDS = 12 * 3600;
 const BASE_HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
 const html = (status, body, headers = {}) => new Response(body, { status, headers: { ...BASE_HEADERS, "Content-Type": "text/html; charset=utf-8", ...headers } });
-const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...BASE_HEADERS, "Content-Type": "application/json; charset=utf-8" } });
+const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { ...BASE_HEADERS, "Content-Type": "application/json; charset=utf-8", ...headers } });
+const notModified = etag => new Response(null, { status: 304, headers: { ...BASE_HEADERS, ETag: etag } });
 const redirect = (location, headers = {}) => new Response(null, { status: 303, headers: { ...BASE_HEADERS, Location: location, ...headers } });
 const storageUnavailable = () => json(503, { error: "storage unavailable" });
+const matchesTag = (request, etag) => {
+  const expected = etag.replace(/^W\//, "");
+  return (request.headers.get("If-None-Match") || "").split(",").some(tag => {
+    const candidate = tag.trim();
+    return candidate === "*" || candidate.replace(/^W\//, "") === expected;
+  });
+};
+async function currentTag(store, scope) {
+  if (typeof store?.version !== "function") return "";
+  try {
+    const version = await store.version();
+    if (version == null) return "";
+    // 공개 응답에 전체 건수가 노출되지 않도록 경로별로 구분해 해시한다.
+    const bytes = await digest(scope + ":" + version);
+    return `W/"${Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("")}"`;
+  } catch { return ""; } // 버전을 알 수 없으면 이전처럼 전체 조회한다.
+}
 
 const encoder = new TextEncoder();
 async function digest(text) { return new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(String(text)))); }
@@ -85,8 +103,12 @@ export async function handleAnalytics(request, env, store, dashboard, now = Date
   if (method === "GET" && path === "/api/public-stats") {
     if (await limited(env.ANALYTICS_LIMITER, request)) return json(429, { error: "too many requests" });
     let rows;
-    try { rows = await store.list(); } catch { return storageUnavailable(); }
-    return json(200, publicStats(rows.map(r => r.event)));
+    const etag = await currentTag(store, "public");
+    if (etag && matchesTag(request, etag)) return notModified(etag);
+    try {
+      rows = await store.list();
+    } catch { return storageUnavailable(); }
+    return json(200, publicStats(rows.map(r => r.event)), etag ? { ETag: etag } : {});
   }
 
   if (method === "POST" && path === "/api/events") {
@@ -126,10 +148,14 @@ export async function handleAnalytics(request, env, store, dashboard, now = Date
     if (method === "GET" && path === "/api/events") {
       if (!signedIn) return json(401, { error: "login required" });
       let rows;
-      try { rows = await store.list(); } catch { return storageUnavailable(); }
+      const etag = await currentTag(store, "admin");
+      if (etag && matchesTag(request, etag)) return notModified(etag);
+      try {
+        rows = await store.list();
+      } catch { return storageUnavailable(); }
       const pcs = {};
       for (const { pc } of rows) pcs[pc] = (pcs[pc] || 0) + 1;
-      return json(200, { events: rows.map(r => r.event), pcs, serverTime: new Date(now).toISOString() });
+      return json(200, { events: rows.map(r => r.event), pcs, serverTime: new Date(now).toISOString() }, etag ? { ETag: etag } : {});
     }
     if (method === "GET" && (path === "/" || path === "/dashboard.html")) {
       if (!signedIn) return redirect(prefix + "/login");
