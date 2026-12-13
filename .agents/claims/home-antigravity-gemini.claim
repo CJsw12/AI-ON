@@ -1,9 +1,0 @@
-agent: home-antigravity-gemini
-task: 옛 빌드 Builds/AI-ON 삭제
-host: ccom
-started: 2026-12-13T17:12:25+0900
-updated: 2026-12-13T17:12:25+0900
-paths:
-- Builds/
-- .gitignore
-- .gitattributes

@@ -8,6 +8,8 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **2026-12-13 옛 빌드 정리**: 저장소의 `Builds/AI-ON`(11/8 빌드, LFS 173파일)과 `.gitignore`·`.gitattributes` 예외를 삭제. 빌드는 Releases zip으로만 배포한다.
+  - **플레이 방법**: Releases `v0.5.0-windows-build`의 `HeartBeatCampus_Windows_v0.5.0.zip` 압축 해제 → `HeartBeatCampus/HeartBeatCampus.exe`.
 - **2026-12-13 v0.5.0 릴리스 빌드 교체(HeartBeatCampus)**: main `63f189d`를 별도 worktree에서 재빌드, 릴리스 zip을 `HeartBeatCampus_Windows_v0.5.0.zip`(373.4 MB, 215파일, DoNotShip 제외) 하나로 교체, README 링크 갱신.
   - **플레이 방법**: Releases `v0.5.0-windows-build`에서 zip 받아 압축 해제 → `HeartBeatCampus/HeartBeatCampus.exe`. 교수 선택 후 "시선 추적 없이 계속"으로 웹캠 없이 시작.
   - 검증: 빌드 오류 0, DLL에 웹캠 생략 버튼 포함, 20초 실행 예외 0, zip 무결성·API 키 스캔 0건, SHA-256 `3762AE14...`. 미검증: 다른 PC 실기·웹캠 실동작.

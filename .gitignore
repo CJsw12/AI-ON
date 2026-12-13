@@ -11,8 +11,6 @@
 /[Oo]bj/
 /[Bb]uild/
 /Builds/*
-!/Builds/AI-ON/
-!/Builds/AI-ON/**
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 *.log
