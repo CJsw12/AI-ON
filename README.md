@@ -165,7 +165,7 @@ flowchart TB
 | **화면** | IMGUI 1280×900 고정 논리 캔버스 (창 비율에 맞춰 레터박스 자동 적용) |
 
 ### 1. Unity 없이 바로 실행하기 (Windows)
-1. [**`HeartBeatCampus_Windows_v0.5.0.zip` 바로 다운로드 (`373.4 MB`)**](https://github.com/CJsw12/AI-ON/releases/download/v0.5.0-windows-build/HeartBeatCampus_Windows_v0.5.0.zip) ([릴리즈 안내 보기](https://github.com/CJsw12/AI-ON/releases/latest))
+1. [**`HeartBeatCampus_Windows_v0.5.0.zip` 바로 다운로드 (`373.5 MB`)**](https://github.com/CJsw12/AI-ON/releases/download/v0.5.0-windows-build/HeartBeatCampus_Windows_v0.5.0.zip) ([릴리즈 안내 보기](https://github.com/CJsw12/AI-ON/releases/latest))
 2. 압축을 해제한 뒤 `HeartBeatCampus/HeartBeatCampus.exe`를 실행합니다.
 
 ### 2. Unity 에디터에서 실행 · 빌드하기
