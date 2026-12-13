@@ -749,21 +749,29 @@ public partial class GameController : MonoBehaviour
     {
         if (NovelUI.Repaint) introTime += Mathf.Min(Time.unscaledDeltaTime, .05f);
         float t = introTime;
+        bool fx = GameSettings.Effects;
 
-        // Slow zoom on the campus with a pink haze.
-        float zoom = 1.08f - .08f * Mathf.Clamp01(t / (LogoAt + 2));
-        float w = Screen.width * zoom, h = Screen.height * zoom;
-        GUI.DrawTexture(new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h), Load("CampusExterior"), ScaleMode.ScaleAndCrop);
+        // Slow zoom on the campus with a pink haze when screen effects are enabled.
+        Rect bgRect;
+        if (fx)
+        {
+            float zoom = 1.08f - .08f * Mathf.Clamp01(t / (LogoAt + 2));
+            float w = Screen.width * zoom, h = Screen.height * zoom;
+            bgRect = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
+        }
+        else
+            bgRect = new Rect(0, 0, Screen.width, Screen.height);
+        GUI.DrawTexture(bgRect, Load("CampusExterior"), ScaleMode.ScaleAndCrop);
         GUI.matrix = Canvas;
         NovelUI.Tint(new Color(1f, .82f, .9f, t < LogoAt ? .45f : .35f));
-        Petals(t);
+        if (fx) Petals(t);
 
         if (t < LogoAt)
         {
             int index = Mathf.Min(IntroLines.Length - 1, (int)((t - .8f) / 2.4f));
             float local = (t - .8f) - index * 2.4f;
             float alpha = t < .8f ? 0 : Mathf.Clamp01(local / .5f) * Mathf.Clamp01((2.4f - local) / .5f);
-            float y = 400 - (1 - alpha) * 12, band = NovelUI.Width(IntroLines[index], NovelUI.Soft, 38) + 140;
+            float y = fx ? 400 - (1 - alpha) * 12 : 400, band = NovelUI.Width(IntroLines[index], NovelUI.Soft, 38) + 140;
             NovelUI.Fill(new Rect(640 - band / 2, y, band, 84), NovelUI.Alpha(NovelUI.Cream, .82f * alpha), 42);
             NovelUI.Label(new Rect(0, y, 1280, 84), IntroLines[index], NovelUI.Soft, 38, NovelUI.Alpha(NovelUI.Berry, alpha), TextAnchor.MiddleCenter, FontStyle.Bold);
             if (NovelUI.Button(new Rect(28, 24, 120, 42), "건너뛰기", false, 18) || IntroPressed()) { novelAudio.Play("Select"); introTime = LogoAt; }
@@ -772,27 +780,34 @@ public partial class GameController : MonoBehaviour
         {
             float k = t - LogoAt;
             if (!introChimed) { introChimed = true; novelAudio.Play("Bonus"); }
-            // White flash, then the logo pops in with a small overshoot and a ring of hearts.
-            NovelUI.Tint(new Color(1, 1, 1, Mathf.Clamp01(1 - k / .4f)));
-            for (int i = 0; i < 12; i++)
+            if (fx)
             {
-                float angle = i * Mathf.PI / 6, reach = 120 + 260 * Mathf.Clamp01(k / 1.2f);
-                float fade = 1 - Mathf.Clamp01(k / 1.4f), size = 26 + i % 3 * 10;
-                Vector2 c = new Vector2(640 + Mathf.Cos(angle) * reach * 1.4f, 130 + Mathf.Sin(angle) * reach * .6f);
-                NovelUI.Heart(new Rect(c.x - size / 2, c.y - size / 2, size, size), NovelUI.Alpha(i % 2 == 0 ? NovelUI.DeepPink : Color.white, fade));
+                // White flash, then the logo pops in with a small overshoot and a ring of hearts.
+                NovelUI.Tint(new Color(1, 1, 1, Mathf.Clamp01(1 - k / .4f)));
+                for (int i = 0; i < 12; i++)
+                {
+                    float angle = i * Mathf.PI / 6, reach = 120 + 260 * Mathf.Clamp01(k / 1.2f);
+                    float fade = 1 - Mathf.Clamp01(k / 1.4f), size = 26 + i % 3 * 10;
+                    Vector2 c = new Vector2(640 + Mathf.Cos(angle) * reach * 1.4f, 130 + Mathf.Sin(angle) * reach * .6f);
+                    NovelUI.Heart(new Rect(c.x - size / 2, c.y - size / 2, size, size), NovelUI.Alpha(i % 2 == 0 ? NovelUI.DeepPink : Color.white, fade));
+                }
+                float pop = k < .35f ? Mathf.Lerp(.4f, 1.12f, k / .35f) : k < .6f ? Mathf.Lerp(1.12f, 1f, (k - .35f) / .25f) : 1;
+                Matrix4x4 before = GUI.matrix;
+                GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), new Vector2(640, 130));
+                NovelUI.Outlined(new Rect(0, 70, 1280, 120), "두근두근 캠퍼스", NovelUI.Round, 92, Color.white, NovelUI.DeepPink, 6);
+                GUI.matrix = before;
             }
-            float pop = k < .35f ? Mathf.Lerp(.4f, 1.12f, k / .35f) : k < .6f ? Mathf.Lerp(1.12f, 1f, (k - .35f) / .25f) : 1;
-            Matrix4x4 before = GUI.matrix;
-            GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), new Vector2(640, 130));
-            NovelUI.Outlined(new Rect(0, 70, 1280, 120), "두근두근 캠퍼스", NovelUI.Round, 92, Color.white, NovelUI.DeepPink, 6);
-            GUI.matrix = before;
+            else
+            {
+                NovelUI.Outlined(new Rect(0, 70, 1280, 120), "두근두근 캠퍼스", NovelUI.Round, 92, Color.white, NovelUI.DeepPink, 6);
+            }
 
-            float sub = Mathf.Clamp01((k - .5f) / .5f);
+            float sub = fx ? Mathf.Clamp01((k - .5f) / .5f) : 1f;
             float width = NovelUI.Width(Subtitle, NovelUI.Round, 26) + 46;
             NovelUI.Pill(640 - width / 2, 192 + (1 - sub) * 16, 52, Subtitle, NovelUI.Alpha(NovelUI.Cream, .95f * sub), NovelUI.Alpha(NovelUI.DeepPink, sub), 26);
-            if (k > 1.2f)
+            if (k > 1.2f || (!fx && k > .6f))
             {
-                float blink = .55f + .45f * Mathf.Sin((k - 1.2f) * 4);
+                float blink = fx ? .55f + .45f * Mathf.Sin((k - 1.2f) * 4) : 1f;
                 float start = NovelUI.Width("클릭해서 시작하기", NovelUI.Round, 28) + 56;
                 NovelUI.Pill(640 - start / 2, 630, 60, "클릭해서 시작하기", NovelUI.Alpha(NovelUI.Cream, .9f * blink), NovelUI.Alpha(NovelUI.DeepPink, blink), 28);
             }
@@ -836,6 +851,7 @@ public partial class GameController : MonoBehaviour
         GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Background, ScaleMode.ScaleAndCrop);
         GUI.matrix = Canvas;
         NovelUI.Tint(new Color(1f, .82f, .9f, haze));
+        if (!GameSettings.Effects) return;
         for (int i = 0; i < 12; i++)
         {
             float size = 18 + i % 3 * 12;
@@ -1004,10 +1020,13 @@ public partial class GameController : MonoBehaviour
         NovelUI.Pill(640 - width / 2, card.y - 24, 50, badge, trueEnd ? NovelUI.DeepPink : NovelUI.Pink, Color.white, 22);
         if (trueEnd)
             for (int i = 0; i < 5; i++)
-                NovelUI.Heart(new Rect(470 + i * 70, card.y + 44 + Mathf.Sin(Time.unscaledTime * 3 + i) * 5, 30, 30), NovelUI.Alpha(NovelUI.DeepPink, .8f));
+            {
+                float heartBob = GameSettings.Effects ? Mathf.Sin(Time.unscaledTime * 3 + i) * 5 : 0f;
+                NovelUI.Heart(new Rect(470 + i * 70, card.y + 44 + heartBob, 30, 30), NovelUI.Alpha(NovelUI.DeepPink, .8f));
+            }
         if (endingNew)
         {
-            float wobble = Mathf.Sin(Time.unscaledTime * 4) * 3;
+            float wobble = GameSettings.Effects ? Mathf.Sin(Time.unscaledTime * 4) * 3 : 0f;
             NovelUI.Pill(card.xMax - 190, card.y + 24 + wobble, 40, "NEW! 도감 등록", NovelUI.Lemon, NovelUI.Berry, 18);
         }
         NovelUI.Label(new Rect(card.x, card.y + 86, card.width, 64), S.EndingNames[ending], NovelUI.Round, 48, NovelUI.Berry, TextAnchor.MiddleCenter);

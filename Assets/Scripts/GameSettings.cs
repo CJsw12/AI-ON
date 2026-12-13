@@ -10,7 +10,7 @@ public static class GameSettings
 
     public static int TextSpeed = 1, AutoSpeed = 1;
     public static int ColorVisionMode;
-    public static bool Auto, Effects = true, MiniGameSkip, ColorAssist;
+    public static bool Auto, Effects, MiniGameSkip, ColorAssist;
     public static float Music = .8f, Sfx = .9f, Voice = 1f;
 
     public static float LettersPerSecond => Letters[Mathf.Clamp(TextSpeed, 0, Letters.Length - 1)];
@@ -22,7 +22,7 @@ public static class GameSettings
         TextSpeed = PlayerPrefs.GetInt("AION.TextSpeed", 1);
         AutoSpeed = PlayerPrefs.GetInt("AION.AutoSpeed", 1);
         Auto = PlayerPrefs.GetInt("AION.Auto", 0) == 1;
-        Effects = PlayerPrefs.GetInt("AION.Effects", 1) == 1;
+        Effects = PlayerPrefs.GetInt("AION.Effects", 0) == 1;
         MiniGameSkip = PlayerPrefs.GetInt("AION.MiniGameSkip", 0) == 1;
         ColorAssist = PlayerPrefs.GetInt("AION.ColorAssist", 0) == 1;
         ColorVisionMode = ColorVisionPalette.NormalizeMode(PlayerPrefs.GetInt("AION.ColorVisionMode", 0));

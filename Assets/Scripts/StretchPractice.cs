@@ -24,11 +24,15 @@ public sealed class StretchPractice : MiniGame
     float leanAngle;
     int dragging = -1;
     static readonly int[] ArmJoints = { 13, 14, 15, 16 };
-    static readonly int[] PoseJoints = { 0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28 };
     static readonly int[] PoseBones = {
-        0, 7, 0, 8, 7, 11, 8, 12,
         11, 12, 11, 13, 13, 15, 12, 14, 14, 16,
         11, 23, 12, 24, 23, 24, 23, 25, 25, 27, 24, 26, 26, 28
+    };
+    static readonly int[] PoseDetailBones = {
+        0, 1, 1, 2, 2, 3, 3, 7, 0, 4, 4, 5, 5, 6, 6, 8, 9, 10, 7, 11, 8, 12,
+        15, 17, 15, 19, 15, 21, 17, 19, 16, 18, 16, 20, 16, 22, 18, 20,
+        27, 29, 29, 31, 27, 31, 28, 30, 30, 32, 28, 32,
+        11, 24, 12, 23
     };
     readonly Vector2[] webcamJoints = new Vector2[33];
     readonly bool[] webcamJointVisible = new bool[33];
@@ -238,33 +242,52 @@ public sealed class StretchPractice : MiniGame
         GUI.DrawTextureWithTexCoords(frame, texture, uv);
         if (!HasLivePose) return;
 
-        foreach (int joint in PoseJoints)
+        for (int joint = 0; joint < webcamJoints.Length; joint++)
         {
             Vector3 point = source.Landmarks[joint];
             webcamJointVisible[joint] = source.Visibility[joint] >= .4f &&
                 point.x >= 0f && point.x <= 1f && point.y >= 0f && point.y <= 1f;
-            webcamJoints[joint] = new Vector2(point.x * size.x, point.y * size.y);
+            webcamJoints[joint] = frame.position + new Vector2(point.x * size.x, point.y * size.y);
         }
 
-        GUI.BeginGroup(frame);
-        Matrix4x4 matrix = GUI.matrix;
-        for (int i = 0; i < PoseBones.Length; i += 2)
+        Color outline = NovelUI.Alpha(NovelUI.Plum, .9f);
+        DrawPoseBones(PoseDetailBones, 2f, NovelUI.Alpha(NovelUI.Sky, .8f), outline);
+        DrawPoseBones(PoseBones, 4f, Color.cyan, outline);
+        for (int joint = 0; joint < webcamJoints.Length; joint++)
         {
-            int from = PoseBones[i], to = PoseBones[i + 1];
+            if (!webcamJointVisible[joint]) continue;
+            Vector2 point = webcamJoints[joint];
+            // 얼굴, 손끝, 발끝에는 가까운 점이 많으므로 관절을 작게 그린다.
+            bool detail = joint < 11 || (joint >= 17 && joint <= 22) || joint >= 29;
+            float radius = detail ? 2.5f : 5f;
+            float rim = radius + (detail ? 1f : 2f);
+            NovelUI.Fill(new Rect(point.x - rim, point.y - rim, rim * 2f, rim * 2f), outline, rim);
+            NovelUI.Fill(new Rect(point.x - radius, point.y - radius, radius * 2f, radius * 2f), NovelUI.Pink, radius);
+            if (!detail)
+                NovelUI.Fill(new Rect(point.x - 1.5f, point.y - 1.5f, 3, 3), NovelUI.Cream, 1.5f);
+        }
+    }
+
+    void DrawPoseBones(int[] bones, float width, Color color, Color outline)
+    {
+        Color glow = NovelUI.Alpha(color, .25f);
+        Matrix4x4 matrix = GUI.matrix;
+        float core = width * .5f;
+        float rim = core + 1.5f;
+        float halo = rim + 1.5f;
+        for (int i = 0; i < bones.Length; i += 2)
+        {
+            int from = bones[i], to = bones[i + 1];
             if (!webcamJointVisible[from] || !webcamJointVisible[to]) continue;
             Vector2 start = webcamJoints[from];
             Vector2 delta = webcamJoints[to] - start;
             NovelUI.RotateAround(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, start);
-            NovelUI.Fill(new Rect(start.x, start.y - 2, delta.magnitude, 4), NovelUI.Mint, 2);
+            float length = delta.magnitude;
+            NovelUI.Fill(new Rect(start.x, start.y - halo, length, halo * 2f), glow, halo);
+            NovelUI.Fill(new Rect(start.x, start.y - rim, length, rim * 2f), outline, rim);
+            NovelUI.Fill(new Rect(start.x, start.y - core, length, width), color, core);
             GUI.matrix = matrix;
         }
-        foreach (int joint in PoseJoints)
-        {
-            if (!webcamJointVisible[joint]) continue;
-            Vector2 point = webcamJoints[joint];
-            NovelUI.Fill(new Rect(point.x - 4, point.y - 4, 8, 8), NovelUI.Pink, 4);
-        }
-        GUI.EndGroup();
     }
 
     void DrawPose(Rect area)
