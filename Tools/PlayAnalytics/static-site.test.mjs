@@ -14,6 +14,30 @@ const dashboard = readFileSync(join(projectDir, "dashboard.html"));
 const connecting = "수집 서버에 연결하는 중이에요.";
 const importNotice = "기록 파일을 선택하면 통계가 표시됩니다.";
 
+test("Vercel 학생 페이지는 빈 집계에 시연 표시를 붙이고 새 실제 집계가 오면 전환한다", async () => {
+  const { GET } = await import("./api/stats.mjs");
+  const url = "https://example.test/stats";
+  const actual = publicStats([{ major: 0, kind: "play", mode: "taste", outcome: "start" }]);
+  for (const demoOnly of [false, true]) {
+    const page = await (await GET(new Request(url + (demoOnly ? "?demo=1" : "")))).text();
+    const elements = {};
+    let poll, reads = 0;
+    runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], {
+      document: { querySelector: key => elements[key] ??= {} },
+      setInterval(fn) { poll = fn; },
+      async fetch() { return Response.json(++reads === 1 ? publicStats([]) : actual); }
+    });
+    await setImmediate();
+    assert.match(elements["#sum"].textContent, /시연용 예시 데이터.*107회/);
+    if (demoOnly) {
+      assert.equal(reads, 0);
+    } else {
+      await poll();
+      assert.match(elements["#sum"].textContent, /지금까지 학과 체험 1회/);
+    }
+  }
+});
+
 test("공개 통계는 변경이 없으면 다시 그리지 않고 오류 후에는 새 응답을 받는다", async () => {
   const tags = [], elements = {};
   let release, poll, draws = 0;

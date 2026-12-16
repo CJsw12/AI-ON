@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Codex] 2026-12-16 Vercel 학생용 통계 시연**: 운영 공개 집계가 비어 있으면 6개 학과의 예시 체험 107회를 표시한다. 시연 여부를 화면에 표시하고 운영 저장소와 집계 API는 그대로 사용한다.
+  - **플레이 방법**: Vercel `/stats`를 연다. 실제 기록이 쌓인 뒤에도 `/stats?demo=1`에서 예시를 볼 수 있다.
+  - 검증: Node 42종 통과(빈 집계·실제 집계 전환·시연 고정 모드 포함).
 - **2026-12-14 v0.5.0 릴리스 zip 재빌드 교체**: main `8f10a4b`를 별도 worktree에서 빌드해 `HeartBeatCampus_Windows_v0.5.0.zip`(373.5 MB, 215파일)으로 교체, v0.5.0 태그를 빌드 커밋으로 이동.
   - **플레이 방법**: Releases `v0.5.0-windows-build`에서 zip 받아 압축 해제 → `HeartBeatCampus/HeartBeatCampus.exe`.
   - 검증: 빌드 오류 0, 웹캠 생략 버튼 포함, 20초 실행 예외 0, API 키 스캔 0건, SHA-256 `372B385A...`. 미검증: 다른 PC 실기·웹캠 실동작.

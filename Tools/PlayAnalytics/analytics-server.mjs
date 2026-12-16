@@ -88,7 +88,7 @@ async function readText(request) {
 /** 지정한 경로 접두사 아래의 요청을 처리한다. 접두사 밖의 요청은 null을 반환한다.
  *  store: { add(pc, events) → { added, duplicates }, list() → [{ pc, event }] } */
 export async function handleAnalytics(request, env, store, dashboard, now = Date.now(), options = {}) {
-  const { prefix = PREFIX, path: overridePath } = options;
+  const { prefix = PREFIX, path: overridePath, pageOptions } = options;
   const pathname = overridePath ?? new URL(request.url).pathname;
   if (pathname !== prefix && !pathname.startsWith(prefix + "/")) return null;
   const path = pathname.slice(prefix.length);
@@ -99,7 +99,7 @@ export async function handleAnalytics(request, env, store, dashboard, now = Date
   const ingestKey = (env.ANALYTICS_INGEST_KEY || "").trim();
 
   if (method === "GET" && path === "/api/health") return json(200, { ok: true });
-  if (method === "GET" && path === "/stats") return html(200, publicPage());
+  if (method === "GET" && path === "/stats") return html(200, publicPage(pageOptions));
   if (method === "GET" && path === "/api/public-stats") {
     if (await limited(env.ANALYTICS_LIMITER, request)) return json(429, { error: "too many requests" });
     let rows;

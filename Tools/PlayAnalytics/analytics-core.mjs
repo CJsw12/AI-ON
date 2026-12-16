@@ -87,7 +87,7 @@ export function publicStats(events, majors = MAJORS) {
 const esc = text => String(text).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** The student page "다른 체험자들은?" (served at /stats). It reads api/public-stats next to itself every 10 s. */
-export const publicPage = () => `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+export const publicPage = ({ demoStats = null, demoOnly = false } = {}) => `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'">
 <title>다른 체험자들은?</title><style>*{box-sizing:border-box}body{margin:0;background:#fff7fa;color:#3d1f33;font:16px/1.5 system-ui,'Malgun Gothic',sans-serif}
 header{background:#e0457b;color:white;padding:26px max(5vw,18px)}h1{margin:0;font-size:clamp(24px,5vw,34px)}header p{margin:6px 0 0;color:#ffe3ec}
@@ -99,18 +99,13 @@ main{max-width:860px;margin:auto;padding:18px}.row{background:white;border:1px s
 <script>
 const list = document.querySelector("#list"), sum = document.querySelector("#sum"), colleges = document.querySelector("#colleges"), interest = document.querySelector("#interest");
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const demoStats = ${JSON.stringify(demoStats).replace(/</g, "\\u003c")};
 let etag = "";
 let loading = false;
-async function load() {
-  if (loading) return;
-  loading = true;
-  try {
-    const response = await fetch("api/public-stats", { cache: "no-store", headers: etag ? { "If-None-Match": etag } : {} });
-    if (response.status === 304) return;
-    if (!response.ok) throw new Error(String(response.status));
-    const data = await response.json();
+function render(data, demo) {
     const most = Math.max(1, ...data.departments.map(d => d.plays));
-    sum.textContent = "지금까지 학과 체험 " + data.plays.toLocaleString("ko-KR") + "회 · 10초마다 갱신";
+    const count = data.plays.toLocaleString("ko-KR");
+    sum.textContent = demo ? "시연용 예시 데이터 · 학과 체험 " + count + "회" : "지금까지 학과 체험 " + count + "회 · 10초마다 갱신";
     colleges.innerHTML = data.colleges.map(c => '<span>' + esc(c.name) + '</span><div class="bar college"><i style="width:' + c.share + '%"></i></div><span>' +
       c.share + '% (' + c.plays + '회)</span>').join("");
     interest.innerHTML = data.interest.length
@@ -120,13 +115,25 @@ async function load() {
       '<span>체험 횟수</span><div class="bar"><i style="width:' + (100 * d.plays / most).toFixed(1) + '%"></i></div><span>' + d.plays + '회</span>' +
       '<span>더 알아보고 싶어요</span><div class="bar like"><i style="width:' + (d.average === null ? 0 : (100 * d.average / 5).toFixed(1)) + '%"></i></div><span>' +
       (d.average === null ? '모으는 중 (' + d.answers + '건)' : d.average.toFixed(1) + '점 · 4~5점 ' + d.top + '%') + '</span></div></div>').join("");
+}
+async function load() {
+  if (loading) return;
+  loading = true;
+  try {
+    const response = await fetch("api/public-stats", { cache: "no-store", headers: etag ? { "If-None-Match": etag } : {} });
+    if (response.status === 304) return;
+    if (!response.ok) throw new Error(String(response.status));
+    const data = await response.json();
+    const showDemo = !!demoStats && data.plays === 0 && data.departments.every(dept => dept.answers === 0);
+    render(showDemo ? demoStats : data, showDemo);
     etag = response.headers.get("ETag") || "";
   } catch {
     etag = "";
     sum.textContent = "통계를 불러오지 못했어요. 잠시 뒤 다시 시도해요.";
   } finally { loading = false; }
 }
-load(); setInterval(load, 10000);
+if (${demoOnly} && demoStats) render(demoStats, true);
+else { load(); setInterval(load, 10000); }
 </script></html>`;
 
 /** The admin sign-in page; it posts to "login" next to itself. */
