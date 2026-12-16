@@ -137,9 +137,9 @@ else { load(); setInterval(load, 10000); }
 </script></html>`;
 
 /** The admin sign-in page; it posts to "login" next to itself. */
-export const loginPage = message => `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+export const loginPage = (message, demo = false) => `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI-ON 운영 통계 로그인</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f5fa;font:16px system-ui,'Malgun Gothic',sans-serif;color:#201c30}
 form{background:white;border:1px solid #e7e3ef;border-radius:16px;padding:28px;display:grid;gap:12px;width:min(360px,90vw)}h1{margin:0;font-size:24px}
 input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #ccc4da}button{background:#573a94;color:white;border-color:#573a94;cursor:pointer}p{margin:0;color:#b3261e}</style>
-<form method="post" action="login"><h1>AI-ON 운영 통계</h1><label>관리자 비밀번호<br><input name="password" type="password" autocomplete="current-password" required autofocus></label>
+<form method="post" action="login${demo ? "?demo=1" : ""}"><h1>AI-ON 운영 통계</h1><label>관리자 비밀번호<br><input name="password" type="password" autocomplete="current-password" required autofocus></label>
 <button>로그인</button>${message ? `<p role="alert">${esc(message)}</p>` : ""}</form></html>`;

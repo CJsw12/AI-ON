@@ -50,6 +50,26 @@ const login = password => serveVercel(new Request("https://stats.example.test/ap
   method: "POST", body: new URLSearchParams({ password })
 }), "/login", { env, now });
 
+test("관리자 시연 데이터는 로그인 뒤에만 제공되고 실제 저장소와 섞이지 않는다", async () => {
+  const store = memoryStore();
+  const demoRows = () => [{ pc: "DEMO-A", event: event(2, { source: "simulation" }) }];
+  const read = (query, cookie) => serveVercel(new Request("https://stats.example.test/api/events" + query, {
+    headers: cookie ? { Cookie: cookie } : {}
+  }), "/api/events", { env, now, store, demoRows });
+  assert.equal((await read("?demo=1")).status, 401);
+  const cookie = (await login(env.ANALYTICS_ADMIN_PASSWORD)).headers.get("Set-Cookie").split(";")[0];
+  assert.equal((await (await read("", cookie)).json()).demo, true);
+  assert.equal(store.list().length, 0);
+  store.add(pc, [event(1)]);
+  assert.deepEqual((await (await read("", cookie)).json()).events, [event(1)]);
+  assert.equal((await (await read("?demo=1", cookie)).json()).demo, true);
+  assert.equal(store.list().length, 1);
+
+  const signedIn = await serveVercel(new Request("https://stats.example.test/api/login?demo=1", { method: "POST",
+    body: new URLSearchParams({ password: env.ANALYTICS_ADMIN_PASSWORD }) }), "/login", { env, now, store });
+  assert.equal(signedIn.headers.get("Location"), "/?demo=1");
+});
+
 test("수집은 전송 키를 요구하고 같은 기록을 다시 받아도 한 번만 센다", async () => {
   const store = memoryStore();
   assert.equal((await upload(store, [event(1)], null)).status, 401);

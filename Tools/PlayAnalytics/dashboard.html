@@ -201,7 +201,13 @@ if (typeof document !== "undefined") {
   // HTTP(S)에서는 수집 API를 확인하고, 파일로 열면 파일 선택으로만 집계한다.
   let live = location.protocol === "http:" || location.protocol === "https:";
   const serverMetrics = new Map();
-  const combined = () => live ? new Map([...serverMetrics, ...metrics]) : metrics;
+  const demoOnly = /(?:^\?|&)demo=1(?:&|$)/.test(location.search || "");
+  let serverDemo = false;
+  const combined = () => {
+    if (!live || (serverDemo && metrics.size && !demoOnly)) return metrics;
+    if (serverDemo && demoOnly) return serverMetrics;
+    return new Map([...serverMetrics, ...metrics]);
+  };
   const render = () => {
     const all = combined();
     const selected = { days: Number(filters.elements.days.value), major: Number(filters.elements.major.value), mode: filters.elements.mode.value };
@@ -224,7 +230,7 @@ if (typeof document !== "undefined") {
       if (polling) return;
       polling = true;
       try {
-        const response = await fetch("api/events", { credentials: "same-origin", cache: "no-store",
+        const response = await fetch(demoOnly ? "api/events?demo=1" : "api/events", { credentials: "same-origin", cache: "no-store",
           headers: etag ? { "If-None-Match": etag } : {} });
         if (!live) return;
         if (response.status === 304) return;
@@ -235,23 +241,25 @@ if (typeof document !== "undefined") {
           render();
           return;
         }
-        if (response.status === 401) { location.href = "login"; return; }
+        if (response.status === 401) { location.href = demoOnly ? "login?demo=1" : "login"; return; }
         if (!response.ok) throw new Error(String(response.status));
         const data = await response.json();
+        serverDemo = data.demo === true;
         serverMetrics.clear();
         for (const event of data.events) serverMetrics.set(event.id, event);
         render();
         etag = response.headers.get("ETag") || "";
         lastOk = new Date().toLocaleTimeString("ko-KR");
         const pcs = Object.entries(data.pcs).map(([pc, n]) => pc + " " + number(n) + "건").join(", ");
-        liveNote.textContent = "수집 서버 연결됨 · 서버 기록 " + number(serverMetrics.size) + "건" + (pcs ? " (" + pcs + ")" : "") +
+        liveNote.textContent = serverDemo ? "시연용 예시 데이터 · 가상 체험 기록" :
+          "수집 서버 연결됨 · 서버 기록 " + number(serverMetrics.size) + "건" + (pcs ? " (" + pcs + ")" : "") +
           " · 마지막 갱신 " + lastOk + " · 5초마다 자동 갱신";
       } catch {
         etag = "";
         liveNote.textContent = "수집 서버에 연결할 수 없어요" + (lastOk ? " · 마지막 성공 " + lastOk : "") + " · 서버가 켜져 있는지 확인해 주세요.";
       } finally { polling = false; }
     };
-    const pollTimer = setInterval(poll, 5000);
+    const pollTimer = demoOnly ? null : setInterval(poll, 5000);
     poll();
   }
   fileInput.addEventListener("change", async () => {

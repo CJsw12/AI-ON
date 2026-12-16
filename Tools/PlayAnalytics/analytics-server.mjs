@@ -88,13 +88,14 @@ async function readText(request) {
 /** 지정한 경로 접두사 아래의 요청을 처리한다. 접두사 밖의 요청은 null을 반환한다.
  *  store: { add(pc, events) → { added, duplicates }, list() → [{ pc, event }] } */
 export async function handleAnalytics(request, env, store, dashboard, now = Date.now(), options = {}) {
-  const { prefix = PREFIX, path: overridePath, pageOptions } = options;
+  const { prefix = PREFIX, path: overridePath, pageOptions, demoRows } = options;
   const pathname = overridePath ?? new URL(request.url).pathname;
   if (pathname !== prefix && !pathname.startsWith(prefix + "/")) return null;
   const path = pathname.slice(prefix.length);
   if (path === "") return redirect(prefix + "/");   // 페이지의 상대 경로를 위해 끝에 슬래시를 붙인다.
   const cookiePath = prefix || "/";
   const method = request.method;
+  const demoRequested = new URL(request.url).searchParams.get("demo") === "1";
   const adminPassword = (env.ANALYTICS_ADMIN_PASSWORD || "").trim();
   const ingestKey = (env.ANALYTICS_INGEST_KEY || "").trim();
 
@@ -131,31 +132,34 @@ export async function handleAnalytics(request, env, store, dashboard, now = Date
 
   if (path === "/login" || path === "/logout" || path === "/" || path === "/dashboard.html" || path === "/api/events") {
     if (!adminPassword) return html(503, "<!doctype html><meta charset=utf-8><p>관리자 비밀번호(ANALYTICS_ADMIN_PASSWORD)가 아직 설정되지 않았어요.</p>");
-    if (method === "GET" && path === "/login") return html(200, loginPage(""));
+    if (method === "GET" && path === "/login") return html(200, loginPage("", demoRequested));
     if (method === "POST" && path === "/login") {
-      if (await limited(env.ANALYTICS_LOGIN_LIMITER, request)) return html(429, loginPage("잠시 뒤 다시 시도해 주세요."));
+      if (await limited(env.ANALYTICS_LOGIN_LIMITER, request)) return html(429, loginPage("잠시 뒤 다시 시도해 주세요.", demoRequested));
       const form = new URLSearchParams((await readText(request)) || "");
       if (!(await sameSecret(form.get("password") || "", adminPassword))) {
         await new Promise(resolve => setTimeout(resolve, 400));
-        return html(401, loginPage("비밀번호가 맞지 않아요."));
+        return html(401, loginPage("비밀번호가 맞지 않아요.", demoRequested));
       }
       const expires = String(Math.floor(now / 1000) + SESSION_SECONDS);
       const cookie = `aion_admin=${expires}.${await sign(expires, adminPassword)}; HttpOnly; Secure; SameSite=Strict; Path=${cookiePath}; Max-Age=${SESSION_SECONDS}`;
-      return redirect(prefix + "/", { "Set-Cookie": cookie });
+      return redirect(prefix + "/" + (demoRequested ? "?demo=1" : ""), { "Set-Cookie": cookie });
     }
     if (method === "POST" && path === "/logout") return redirect(prefix + "/login", { "Set-Cookie": `aion_admin=; Max-Age=0; Path=${cookiePath}; Secure; HttpOnly; SameSite=Strict` });
     const signedIn = await sessionValid(request, adminPassword, now);
     if (method === "GET" && path === "/api/events") {
       if (!signedIn) return json(401, { error: "login required" });
       let rows;
-      const etag = await currentTag(store, "admin");
+      const forcedDemo = !!demoRows && demoRequested;
+      const etag = forcedDemo ? "" : await currentTag(store, "admin");
       if (etag && matchesTag(request, etag)) return notModified(etag);
       try {
-        rows = await store.list();
+        rows = forcedDemo ? [] : await store.list();
       } catch { return storageUnavailable(); }
+      const demo = !!demoRows && rows.length === 0;
+      if (demo) rows = demoRows(now);
       const pcs = {};
       for (const { pc } of rows) pcs[pc] = (pcs[pc] || 0) + 1;
-      return json(200, { events: rows.map(r => r.event), pcs, serverTime: new Date(now).toISOString() }, etag ? { ETag: etag } : {});
+      return json(200, { events: rows.map(r => r.event), pcs, serverTime: new Date(now).toISOString(), ...(demo ? { demo: true } : {}) }, etag ? { ETag: etag } : {});
     }
     if (method === "GET" && (path === "/" || path === "/dashboard.html")) {
       if (!signedIn) return redirect(prefix + "/login");
