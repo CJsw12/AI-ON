@@ -49,6 +49,8 @@ public partial class GameController
         eyeContactPreparationMode = true;
         eyeContactPreparationFromLoad = fromLoad;
         ResetEyeContactProgress();
+        if (!gazeUseIphone && HasSavedWebcamCalibration && gazeTracker == null && !requestingCamera)
+            gazeCameraRequest = StartCoroutine(StartGazeCamera());
     }
 
     void CompleteEyeContactPreparation()

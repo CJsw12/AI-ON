@@ -17,7 +17,7 @@ public partial class GameController
     static readonly DodgeSheet DodgeExplosion = new DodgeSheet("EyeDodge/Explosion", 4, 4, 6);  // last catch: only the fiery first 6 cells (the rest is dark smoke)
 
     const float DodgeChargeLead = 1.2f;     // the eyes charge for the last part of the countdown
-    const float DodgeSpeedUpEvery = 10f;    // play seconds between "속도 UP!"
+    const float DodgeSpeedUpEvery = 6f;     // play seconds between "속도 UP!"
     const float DodgeDangerRadius = 190f;   // a beam closer than this to the gaze shows a warning ring
 
     AudioSource dodgeSfx, dodgeLoop, dodgeChargeSound;   // one-shots, the beam hum, the charge (cut when the beams fire)

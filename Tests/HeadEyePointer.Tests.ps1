@@ -77,4 +77,35 @@ $s3 = List; $t3 = List
 foreach ($tg in $targets) { $s3.Add([double[]]@([double]::NaN, .1, 0, 0)); $t3.Add([double[]]$tg) }
 Check (-not $p.Fit($s3, $t3)) 'NaN samples must not fit.'
 
-Write-Output 'PASS head+eye pointer: head-only fit, eye refinement, eye share cap, degenerate input.'
+# 5. Save/Load round-trip (with and without position) and malformed input.
+$fresh = New-Object HeadEyePointer
+Check ($fresh.Save() -eq '') 'Unfitted Save must return empty string.'
+
+$savedPos = $p3.Save(42.5)
+Check (-not [string]::IsNullOrEmpty($savedPos)) 'Fitted Save must return non-empty string.'
+$loadedPos = New-Object HeadEyePointer
+$loadedErr = 0.0
+Check ($loadedPos.Load($savedPos, [ref]$loadedErr)) 'Valid Save string with position must load.'
+Check ($loadedPos.Ready -and $loadedPos.UsesPosition) 'Loaded multi-posture pointer must restore Ready and UsesPosition.'
+Check ([math]::Abs($loadedErr - 42.5) -lt 1e-4) "Loaded checkError mismatch: $loadedErr"
+$ox = 0.0; $oy = 0.0; $lx = 0.0; $ly = 0.0
+$p3.Predict(.1, -.04, .02, -.01, .05, .02, [ref]$ox, [ref]$oy)
+$loadedPos.Predict(.1, -.04, .02, -.01, .05, .02, [ref]$lx, [ref]$ly)
+Check ([math]::Abs($ox - $lx) -lt 1e-12 -and [math]::Abs($oy - $ly) -lt 1e-12) "Loaded position prediction mismatch: ($lx,$ly) vs ($ox,$oy)"
+
+$savedNoPos = $p2.Save()
+$loadedNoPos = New-Object HeadEyePointer
+Check ($loadedNoPos.Load($savedNoPos)) 'Valid Save string without position must load.'
+Check ($loadedNoPos.Ready -and -not $loadedNoPos.UsesPosition) 'Loaded single-posture pointer must preserve UsesPosition=false.'
+$a2 = Predict $p2 .1 -.08 -.05 -.05
+$b2 = Predict $loadedNoPos .1 -.08 -.05 -.05
+Check ([math]::Abs($a2[0] - $b2[0]) -lt 1e-12 -and [math]::Abs($a2[1] - $b2[1]) -lt 1e-12) 'Loaded single-posture prediction mismatch.'
+
+foreach ($bad in @('', 'v2|0|0|0|0|0|0|0|0|0|0|0|0|0|0', 'v1|0|10|NaN|0|0|0|0|0|0|0|0|0|0|0', 'v1|0|10|1|2', 'v1|9|10|0|0|0|0|0|0|0|0|0|0|0|0')) {
+    Check (-not $loadedPos.Load($bad)) "Malformed input must fail Load: $bad"
+}
+Check ($loadedPos.Ready -and $loadedPos.UsesPosition) 'Failed Load must leave existing fitted state intact.'
+$loadedPos.Predict(.1, -.04, .02, -.01, .05, .02, [ref]$lx, [ref]$ly)
+Check ([math]::Abs($ox - $lx) -lt 1e-12 -and [math]::Abs($oy - $ly) -lt 1e-12) 'Failed Load must not alter existing coefficients.'
+
+Write-Output 'PASS head+eye pointer: head-only fit, eye refinement, eye share cap, degenerate input, save/load.'

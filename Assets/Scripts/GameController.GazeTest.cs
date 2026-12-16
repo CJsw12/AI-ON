@@ -148,6 +148,7 @@ public partial class GameController
         // Taking the player's photo needs only the face mesh, so it runs the lightest gaze model.
         GazeBackbone backbone = gazeTestOpen ? WebcamModel : GazeBackbone.EyeMU;
         if (gazeTracker != null && gazeTracker.GazeBackbone != backbone) gazeTracker.SetBackbone(backbone);
+        if (gazeTestOpen && !webcamFitting) TryLoadWebcamHeadEyeCalibration();
     }
 
 
@@ -264,7 +265,8 @@ public partial class GameController
             if (gazeTracker == null)
             {
                 GUI.enabled = !requestingCamera;
-                if (NovelUI.Button(new Rect(440, 245, 400, 62), "웹캠 시작", true, 24)) gazeCameraRequest = StartCoroutine(StartGazeCamera());
+                string startLabel = HasSavedWebcamCalibration ? "웹캠 시작 (저장된 보정 적용)" : "웹캠 시작";
+                if (NovelUI.Button(new Rect(440, 245, 400, 62), startLabel, true, 24)) gazeCameraRequest = StartCoroutine(StartGazeCamera());
                 GUI.enabled = true;
             }
             else
@@ -275,6 +277,13 @@ public partial class GameController
                 // Head + eyes across postures (HeadEyePointer, with the head position term) and an accuracy readout.
                 string fitButtonLabel = webcamFitted ? "시선 보정 다시" : "시선 보정 (고개+눈 · 약 1분)";
                 if (NovelUI.Button(new Rect(440, 238, 400, 58), fitButtonLabel, !webcamFitted, 22)) BeginWebcamFit();
+                if (HasSavedWebcamCalibration)
+                {
+                    bool prevEnabled = GUI.enabled;
+                    GUI.enabled = true;
+                    if (NovelUI.Button(new Rect(860, 244, 170, 46), "저장 지우기", false, 18)) ClearSavedWebcamCalibration();
+                    GUI.enabled = prevEnabled;
+                }
                 string fitPrompt = eyeContactPreparationMode
                     ? "시선 보정을 마치면 시선 추적 준비가 끝나요."
                     : "시선 보정을 하면 시선 게임을 할 수 있어요.";
@@ -306,7 +315,10 @@ public partial class GameController
         if (dodgeAfterCalibration)
         {
             NovelUI.Card(new Rect(250, 836, 590, 44), NovelUI.Alpha(Color.white, .92f), 22, NovelUI.Alpha(NovelUI.DeepPink, .4f));
-            NovelUI.Label(new Rect(250, 836, 590, 44), gazeUseIphone ? "화면 보정이 끝나면 눈빛 피하기가 바로 시작돼요" : "1·2번 보정이 끝나면 눈빛 피하기가 바로 시작돼요", NovelUI.Round, 19, NovelUI.DeepPink, TextAnchor.MiddleCenter);
+            string waitMessage = gazeUseIphone ? "화면 보정이 끝나면 눈빛 피하기가 바로 시작돼요"
+                : HasSavedWebcamCalibration ? "웹캠을 시작하면 저장된 보정으로 눈빛 피하기가 바로 시작돼요"
+                : "1·2번 보정이 끝나면 눈빛 피하기가 바로 시작돼요";
+            NovelUI.Label(new Rect(250, 836, 590, 44), waitMessage, NovelUI.Round, 19, NovelUI.DeepPink, TextAnchor.MiddleCenter);
         }
         if (eyeContactPreparationMode)
         {

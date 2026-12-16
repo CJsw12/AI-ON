@@ -5,15 +5,15 @@ using UnityEngine;
 // the pointer and the star corrects slow drift (posture, phone or laptop moved) while they play.
 public partial class GameController
 {
-    const float StarGameDuration = 30f;
-    const float StarCountdown = 3f;
+    const float StarGameDuration = 15f;
+    const float StarCountdown = 2f;
     const float StarDwell = .65f;
     const float StarLiveSeconds = .35f;      // a catch only counts while samples keep arriving
     const float StarHitRadius = 165f;
     const float StarLeaveRadius = 215f;     // once inside, a jittery pointer may wander this far before it counts as leaving
     const float StarMinJump = 320f;
     const float StarQuickCatch = 1.2f;      // caught this soon after it appeared → bonus point
-    const float StarMoveAfter = 10f;        // stars start drifting after this many seconds
+    const float StarMoveAfter = 6f;         // stars start drifting after this many seconds
     const string StarBestPref = "GazeTest.StarBestScore";
     static readonly Rect StarArea = new Rect(200f, 290f, 880f, 400f);
     static readonly Rect StarSkipRect = new Rect(1160f, 52f, 86f, 36f);
@@ -238,7 +238,7 @@ public partial class GameController
             float left = starStartedAt - now;
             float beat = 1f - (left % 1f);
             NovelUI.Label(new Rect(290, 290, 700, 60), "별을 바라보고 잠깐 머물면 잡아요!", NovelUI.Soft, 24, NovelUI.Berry, TextAnchor.MiddleCenter, FontStyle.Bold);
-            NovelUI.Label(new Rect(290, 338, 700, 36), "빨리 잡으면 2점 · 10초 뒤부터 별이 움직여요", NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
+            NovelUI.Label(new Rect(290, 338, 700, 36), $"빨리 잡으면 2점 · {StarMoveAfter:F0}초 뒤부터 별이 움직여요", NovelUI.Soft, 18, NovelUI.Plum, TextAnchor.MiddleCenter);
             int size = Mathf.RoundToInt(Mathf.Lerp(150f, 110f, beat));
             NovelUI.Label(new Rect(440, 400, 400, 200), Mathf.CeilToInt(left).ToString(), NovelUI.Round, size, NovelUI.Alpha(NovelUI.DeepPink, 1f - beat * .5f), TextAnchor.MiddleCenter);
             if (valid) DrawIPhoneGazePointer(gaze, .55f);

@@ -31,7 +31,7 @@ public partial class GameController
 
     const int MatchEventAffection = 4, DodgeEventAffection = 8;
     // 눈빛 피하기 is endless (three catches end it), so its 호감도 comes from how long the player held out.
-    const float DodgeGoodSeconds = 15f, DodgeGreatSeconds = 30f;
+    const float DodgeGoodSeconds = 8f, DodgeGreatSeconds = 15f;
 
     void HighlightTab(Rect card)
     {
@@ -85,15 +85,22 @@ public partial class GameController
         if (handProbeConfirm)
         {
             NovelUI.Card(new Rect(card.x + 70, card.y + 260, card.width - 140, 240), NovelUI.Cream, 25, NovelUI.Pink);
-            NovelUI.Label(new Rect(card.x + 90, card.y + 290, card.width - 180, 80), "시선 추적을 끄면 보정이 초기화됩니다", NovelUI.Soft, 21, NovelUI.Plum, TextAnchor.MiddleCenter);
+            string confirmMsg = HasSavedWebcamCalibration
+                ? "수어를 시작하면 시선 추적이 잠시 꺼져요.\n저장된 시선 보정은 다시 켤 때 자동 복원돼요."
+                : "시선 추적을 끄면 보정이 초기화됩니다";
+            NovelUI.Label(new Rect(card.x + 90, card.y + 290, card.width - 180, 80), confirmMsg, NovelUI.Soft, 21, NovelUI.Plum, TextAnchor.MiddleCenter);
             if (NovelUI.Button(new Rect(card.x + 110, card.y + 400, 210, 55), "끄고 시작", true, 20)) { handProbeConfirm = false; signRecalibrate = true; StopWebcamTracking(); StartHandProbe(); }
             if (NovelUI.Button(new Rect(card.x + 380, card.y + 400, 210, 55), "취소", false, 20)) handProbeConfirm = false;
         }
         if (signRecalibrateNotice)
         {
             NovelUI.Card(new Rect(card.x + 70, card.y + 260, card.width - 140, 240), NovelUI.Cream, 25, NovelUI.Pink);
-            NovelUI.Label(new Rect(card.x + 90, card.y + 285, card.width - 180, 80), "시선 추적을 다시 쓰려면 보정이 필요해요", NovelUI.Soft, 21, NovelUI.Plum, TextAnchor.MiddleCenter);
-            if (NovelUI.Button(new Rect(card.x + 110, card.y + 400, 210, 55), "보정하러 가기", true, 19)) { signRecalibrateNotice = false; menu = Menu.None; OpenGazeTest(); }
+            string noticeMsg = HasSavedWebcamCalibration
+                ? "시선 추적을 다시 쓰려면 웹캠을 켜 주세요.\n(저장된 보정이 자동으로 적용돼요)"
+                : "시선 추적을 다시 쓰려면 보정이 필요해요";
+            string actionLabel = HasSavedWebcamCalibration ? "시선 켜러 가기" : "보정하러 가기";
+            NovelUI.Label(new Rect(card.x + 90, card.y + 285, card.width - 180, 80), noticeMsg, NovelUI.Soft, 21, NovelUI.Plum, TextAnchor.MiddleCenter);
+            if (NovelUI.Button(new Rect(card.x + 110, card.y + 400, 210, 55), actionLabel, true, 19)) { signRecalibrateNotice = false; menu = Menu.None; OpenGazeTest(); }
             if (NovelUI.Button(new Rect(card.x + 380, card.y + 400, 210, 55), "닫기", false, 20)) signRecalibrateNotice = false;
         }
     }
@@ -607,6 +614,8 @@ public partial class GameController
         {
             matchAfterCalibration = game == GazeGame.Match;
             dodgeAfterCalibration = game == GazeGame.Dodge;
+            if (!gazeUseIphone && HasSavedWebcamCalibration && gazeTracker == null && !requestingCamera)
+                gazeCameraRequest = StartCoroutine(StartGazeCamera());
         }
     }
 

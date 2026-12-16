@@ -37,14 +37,14 @@ public partial class GameController
     static readonly string[] DodgeCatchLines = { "커피 한 잔 하죠", "제 강의실로 와주세요", "대학원생 해볼래요?" };
 
     const int DodgeLives = 3;
-    const float DodgeCountdown = 3f;
-    const float DodgeStartSpeed = 110f;    // canvas px per second
-    const float DodgeSpeedGain = 9f;       // added every second survived
+    const float DodgeCountdown = 2f;
+    const float DodgeStartSpeed = 140f;    // canvas px per second
+    const float DodgeSpeedGain = 18f;      // added every second survived
     const float DodgeMaxSpeed = 560f;
     const float DodgeHitRadius = 46f;      // beam centre to gaze point
-    const float DodgeSafeSeconds = 1.6f;   // after a catch the beams rest in the eyes and can't catch
-    const float DodgeFrownAfter = 5f;      // seconds of play after the start or a catch
-    const float DodgeLastLineSeconds = 2f; // the last line types out this slowly before the result appears
+    const float DodgeSafeSeconds = 1.2f;   // after a catch the beams rest in the eyes and can't catch
+    const float DodgeFrownAfter = 3f;      // seconds of play after the start or a catch
+    const float DodgeLastLineSeconds = 1.4f; // the last line types out this slowly before the result appears
     const float DodgeLineHold = 2.2f;      // a finished line stays this long
     const string DodgeBestPref = "GazeTest.EyeDodgeBestScore";
     static readonly Color DodgeRed = new Color(1f, .16f, .2f), DodgeBlue = new Color(.18f, .45f, 1f);
@@ -276,7 +276,7 @@ public partial class GameController
             dodgeHitAt = now;
             dodgeHitPos = dodgeGaze;
             dodgeSafeUntil = now + DodgeSafeSeconds;
-            dodgeMoodFrom = dodgeAlive;   // smile now, frown again 5 s later
+            dodgeMoodFrom = dodgeAlive;   // smile now, frown again DodgeFrownAfter s later
             dodgeFrowned = false;
             DodgeFxCatch(dodgeLivesLeft <= 0);
             if (dodgeLivesLeft <= 0)

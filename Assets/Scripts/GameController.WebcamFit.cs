@@ -17,6 +17,9 @@ public partial class GameController
     const float WebcamSettleSeconds = .6f, WebcamCaptureSeconds = 1f;
     const float BlinkMaxSeconds = .45f;     // longer "closed" readings are lids lowered for a downward glance
     const float WebcamBlinkClosed = .85f;   // eyeBlink blendshape this high is a real closure however long it lasts
+    const string WebcamHeadEyePref = "Gaze.WebcamHeadEye.v1";
+
+    bool HasSavedWebcamCalibration => !string.IsNullOrEmpty(PlayerPrefs.GetString(WebcamHeadEyePref, ""));
 
     readonly GazeMapper webcamMapper = new GazeMapper();
     readonly GazeSmoother webcamSmoother = new GazeSmoother(.8f, .006f, 1f, 12f);   // small fixation hold only
@@ -383,9 +386,43 @@ public partial class GameController
         webcamHeadEyeMode = webcamFitted = true;
         webcamMarkerValid = false;
         float error = HeadEyeError(sequence, webcamMeasuredSamples, fitCount);
-        webcamFitStatus = $"시선 보정 완료(고개+눈) · 확인 점 평균 오차 약 {Mathf.RoundToInt(error)}px";
+        SaveWebcamHeadEyeCalibration(error);
+        webcamFitStatus = $"시선 보정 완료(고개+눈 · 저장됨) · 확인 점 평균 오차 약 {Mathf.RoundToInt(error)}px";
         Debug.Log($"[webcam head-eye fit] {samples.Count} samples over {fitCount} points; position term {webcamHeadEye.UsesPosition}; {webcamHeadEye.Describe()}");
         TryCompleteEyeContactPreparation();
+    }
+
+    void SaveWebcamHeadEyeCalibration(float error)
+    {
+        string data = webcamHeadEye.Save(error);
+        if (string.IsNullOrEmpty(data)) return;
+        PlayerPrefs.SetString(WebcamHeadEyePref, data);
+        PlayerPrefs.Save();
+    }
+
+    bool TryLoadWebcamHeadEyeCalibration()
+    {
+        string saved = PlayerPrefs.GetString(WebcamHeadEyePref, "");
+        if (string.IsNullOrEmpty(saved)) return false;
+        if (!webcamHeadEye.Load(saved, out float savedError)) return false;
+        webcamHeadEyeMode = webcamFitted = webcamFitOnlySession = true;
+        webcamMarkerValid = false;
+        webcamHeadEyeSmoother.Reset();
+        if (gazeTracker != null) gazeTracker.onlineDriftCorrection = false;
+        webcamFitStatus = savedError >= 0f
+            ? $"저장된 시선 보정을 불러왔어요 · 확인 점 오차 약 {Mathf.RoundToInt(savedError)}px (자리가 바뀌면 다시 보정)"
+            : "저장된 시선 보정을 불러왔어요 (자리가 바뀌면 다시 보정)";
+        Debug.Log($"[webcam head-eye load] restored saved calibration (checkError={savedError:F0}px); {webcamHeadEye.Describe()}");
+        TryCompleteEyeContactPreparation();
+        return true;
+    }
+
+    void ClearSavedWebcamCalibration()
+    {
+        PlayerPrefs.DeleteKey(WebcamHeadEyePref);
+        PlayerPrefs.Save();
+        CancelWebcamFit();
+        webcamFitStatus = "저장된 시선 보정을 지웠어요. 새로 보정해 주세요.";
     }
 
     /// <summary>Mean canvas-pixel error of the head+eye pointer over points from..end (each point's median prediction).</summary>

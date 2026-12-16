@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 /// <summary>
 /// Webcam pointer from head direction plus a small eye correction. Head yaw/pitch from the face mesh is steady
@@ -55,10 +56,55 @@ public sealed class HeadEyePointer
     public string Describe()
     {
         if (!ready) return "head-eye: not fitted";
-        System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
+        CultureInfo inv = CultureInfo.InvariantCulture;
         return string.Format(inv,
             "head-eye x={0:F4}+{1:F4}*yaw+{2:F4}*(headX-{3:F4})+{4:F4}*(lookX-{5:F4}) y={6:F4}+{7:F4}*pitch+{8:F4}*(headY-{9:F4})+{10:F4}*(lookY-{11:F4}) eyeRange={12}",
             xBase, xHead, xPos, xPosMid, xEye, xEyeMid, yBase, yHead, yPos, yPosMid, yEye, yEyeMid, EyeRange);
+    }
+
+    const string SaveVersion = "v1";
+
+    /// <summary>Serializes the fitted head-eye coefficients and check error for PlayerPrefs persistence.</summary>
+    public string Save(float checkError = -1f)
+    {
+        if (!ready) return "";
+        double err = Finite(checkError) ? checkError : -1.0;
+        return string.Format(CultureInfo.InvariantCulture,
+            "{0}|{1}|{2:R}|{3:R}|{4:R}|{5:R}|{6:R}|{7:R}|{8:R}|{9:R}|{10:R}|{11:R}|{12:R}|{13:R}|{14:R}",
+            SaveVersion, usePosition ? 1 : 0, err,
+            xBase, xHead, xPos, xPosMid, xEye, xEyeMid,
+            yBase, yHead, yPos, yPosMid, yEye, yEyeMid);
+    }
+
+    /// <summary>Restores fitted coefficients saved by Save().</summary>
+    public bool Load(string data)
+    {
+        float ignored;
+        return Load(data, out ignored);
+    }
+
+    /// <summary>Restores fitted coefficients and the recorded check error without overwriting state on invalid input.</summary>
+    public bool Load(string data, out float checkError)
+    {
+        checkError = -1f;
+        if (string.IsNullOrEmpty(data)) return false;
+        string[] parts = data.Split('|');
+        if (parts.Length != 15 || parts[0] != SaveVersion) return false;
+        if (parts[1] != "0" && parts[1] != "1") return false;
+        double[] vals = new double[13];
+        for (int i = 0; i < 13; i++)
+        {
+            double v;
+            if (!double.TryParse(parts[i + 2], NumberStyles.Float, CultureInfo.InvariantCulture, out v) || !Finite(v))
+                return false;
+            vals[i] = v;
+        }
+        xBase = vals[1]; xHead = vals[2]; xPos = vals[3]; xPosMid = vals[4]; xEye = vals[5]; xEyeMid = vals[6];
+        yBase = vals[7]; yHead = vals[8]; yPos = vals[9]; yPosMid = vals[10]; yEye = vals[11]; yEyeMid = vals[12];
+        usePosition = parts[1] == "1";
+        ready = true;
+        checkError = (float)vals[0];
+        return true;
     }
 
     /// <summary>Screen position 0..1 (slightly beyond, -0.05..1.05, so edges stay reachable). Centre before fitting.</summary>

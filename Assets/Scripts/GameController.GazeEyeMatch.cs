@@ -10,10 +10,10 @@ using UnityEngine;
 // for MatchShySeconds in one go makes him blush and say "...부끄럽습니다." Works with the webcam and the iPhone (StarGaze).
 public partial class GameController
 {
-    const float MatchCountdown = 3f;
-    const float MatchDuration = 25f;     // seconds of play
-    const float MatchGoal = 10f;         // seconds matched in total to clear
-    const float MatchShySeconds = 3f;    // one unbroken match this long → "부끄럽습니다"
+    const float MatchCountdown = 2f;
+    const float MatchDuration = 15f;     // seconds of play
+    const float MatchGoal = 5f;          // seconds matched in total to clear
+    const float MatchShySeconds = 2f;    // one unbroken match this long → "부끄럽습니다"
     const float MatchRadius = 130f;      // the drawn circle around the pink dot
     // Matching counts once the blue dot comes reasonably close to the circle, not only inside it (webcam aim is rough).
     const float MatchAssistRadius = 200f;
@@ -553,7 +553,7 @@ public partial class GameController
             matchShyAt = now;
             SayMatch("...부끄럽습니다.", 2.6f);
             PlayerHeartChance();
-            MatchComboBurst();   // 3 s in a row: petals and sparkles from the screen edges
+            MatchComboBurst();   // MatchShySeconds in a row: petals and sparkles from the screen edges
             NovelUI.Sound?.Invoke("Unlock");
         }
         if (matchHit >= MatchGoal || matchPlayed >= MatchDuration) FinishEyeMatchGame();
