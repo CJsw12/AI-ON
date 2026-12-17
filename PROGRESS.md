@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Antigravity] 2026-12-17 v1.0.0 정식 Windows 릴리스 발행 및 README 링크 교체**: `3dd12a0` 기준 Windows 64-bit 빌드를 `HeartBeatCampus_Windows_v1.0.0.zip`(373.5 MB, 215파일)으로 발행하고 `README.md` 다운로드 링크를 `v1.0.0`으로 전환.
+  - **플레이 방법**: GitHub Releases `v1.0.0`에서 `HeartBeatCampus_Windows_v1.0.0.zip` 다운로드 후 압축 해제 → `HeartBeatCampus/HeartBeatCampus.exe`.
+  - 검증: `Tests/RepoHygiene.Tests.ps1`·`git diff --check` 통과, `gh release` SHA-256 `9FDAD90B...` 일치. 미검증: 타 PC 실기 다운로드 실행.
 - **[Antigravity] 2026-12-17 v0.5.0 릴리스 zip 재빌드 교체**: main `3dd12a0`(시선 미니게임 단축·웹캠 보정 저장/자동 복원)을 Windows 64-bit로 재빌드해 `HeartBeatCampus_Windows_v0.5.0.zip`(373.5 MB, 215파일)으로 교체.
   - **플레이 방법**: GitHub Releases `v0.5.0-windows-build`에서 zip 받아 압축 해제 → `HeartBeatCampus/HeartBeatCampus.exe`.
   - 검증: 빌드 오류 0, `Gaze.WebcamHeadEye.v1` DLL 포함, 20초 실행 예외 0, API 키·수어 로그 스캔 0건, SHA-256 `9FDAD90B...`, `RepoHygiene` 통과. 미검증: 다른 PC 실기·물리 웹캠 실동작.
