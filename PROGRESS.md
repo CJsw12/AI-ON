@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Antigravity] 2026-12-17 v0.5.0 릴리스 zip 재빌드 교체**: main `3dd12a0`(시선 미니게임 단축·웹캠 보정 저장/자동 복원)을 Windows 64-bit로 재빌드해 `HeartBeatCampus_Windows_v0.5.0.zip`(373.5 MB, 215파일)으로 교체.
+  - **플레이 방법**: GitHub Releases `v0.5.0-windows-build`에서 zip 받아 압축 해제 → `HeartBeatCampus/HeartBeatCampus.exe`.
+  - 검증: 빌드 오류 0, `Gaze.WebcamHeadEye.v1` DLL 포함, 20초 실행 예외 0, API 키·수어 로그 스캔 0건, SHA-256 `9FDAD90B...`, `RepoHygiene` 통과. 미검증: 다른 PC 실기·물리 웹캠 실동작.
 - **[Antigravity] 2026-12-16 시선 미니게임 플레이타임 단축 및 웹캠 시선 보정 자동 저장·복원**: `눈빛 맞추기`(15초/목표 5초/부끄러움 2초)·`눈빛 피하기`(가속 2배/호감도 8·15초)·`별잡기`(15초) 단축 및 `HeadEyePointer` `PlayerPrefs` 영구 저장·자동 복원·준비 화면 자동 직행 적용.
   - **플레이 방법**: 리허설에서 `시선 추적 테스트` 웹캠 보정을 1회 완료하면 자동 저장되며, 이후 교수 선택·하이라이트 시선 게임 시작 시 보정 없이 웹캠이 자동 연결·복원된다(`저장 지우기`/`시선 보정 다시` 지원).
   - 검증: Unity `6000.3.23f1` 컴파일 오류 0·런타임 40/40 PASS, `Tests/*.ps1` 48/48 exit 0, Node 41/41 pass, `git diff --check` 통과. 미검증: 물리 웹캠 GUI 플레이 실기·단축 난이도 체감.
