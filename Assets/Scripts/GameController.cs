@@ -513,6 +513,15 @@ public partial class GameController : MonoBehaviour
     // Back steps one line and never crosses a choice: once chosen, its affection change is final.
     bool LineButtons(Rect box)
     {
+        if (GameSettings.MiniGameSkip && scene >= 1 && scene <= 6)
+        {
+            Rect endButton = new Rect(box.xMax - 516, box.y - 22, 110, 44);
+            if (NovelUI.Button(endButton, "엔딩으로", false, 18))
+            {
+                JumpToEndingForDemo();
+                return true;
+            }
+        }
         Rect button = new Rect(box.xMax - 394, box.y - 22, 110, 44);
         if (NovelUI.Button(button, "스킵", skip, 19))
         {
@@ -531,6 +540,96 @@ public partial class GameController : MonoBehaviour
         EndEyeContactSession();
         scene = 0; professor = -1;
         return true;
+    }
+
+    // Demo shortcut (only shown when GameSettings.MiniGameSkip is enabled): fills any unplayed
+    // remaining slots into fitRun, sets full affection/balanced stats, and moves straight to the ending.
+    void JumpToEndingForDemo()
+    {
+        int startSlot = S != null && S.Slots != null
+            ? Mathf.Clamp((scene - 1) * 2 + choiceStage + (showResult ? 1 : 0), 0, S.Slots.Length)
+            : 0;
+        if (novelAudio != null) novelAudio.StopVoice();
+        AiCancelPending();
+        CancelStoryDictation();
+        skip = false;
+        showResult = false;
+        nonsenseResultActive = false;
+        miniGame = null;
+        storyGazeEvent = GazeGame.None;
+        dodgePending = false;
+        ReadLog.Flush();
+
+        if (S != null && S.Slots != null)
+        {
+            int prof = Mathf.Clamp(professor, 0, S.Professors != null && S.Professors.Length > 0 ? S.Professors.Length - 1 : 0);
+            for (int idx = startSlot; idx < S.Slots.Length; idx++)
+            {
+                Slot slot = S.Slots[idx];
+                if (slot == null) continue;
+                if (slot.Game != null)
+                {
+                    string kind = slot.Game.Kind.ToString();
+                    if (!fitRun.Games.Exists(g => g.Title == slot.Game.Title))
+                    {
+                        fitRun.Games.Add(new FitGameRecord
+                        {
+                            Kind = kind,
+                            Title = slot.Game.Title,
+                            Delta = 2,
+                            Skipped = false,
+                            Dedicated = kind != "Cards" && kind != "Timing" && kind != "Coffee",
+                            Reason = "",
+                            Correction = ""
+                        });
+                    }
+                    Raise(slot.Stat);
+                }
+                else
+                {
+                    Quiz quiz = slot.Quiz(experienced);
+                    if (quiz != null)
+                    {
+                        if (!fitRun.Quizzes.Exists(q => q.Prompt == quiz.Prompt))
+                        {
+                            string answer = quiz.ShortAnswer
+                                ? (quiz.Accepted != null && quiz.Accepted.Length > 0 ? quiz.Accepted[0] : "")
+                                : (quiz.Options != null && quiz.Answer >= 0 && quiz.Answer < quiz.Options.Length ? quiz.Options[quiz.Answer] : "");
+                            fitRun.Quizzes.Add(new FitQuizRecord { Prompt = quiz.Prompt, Answer = answer, Reason = "", Result = 2 });
+                        }
+                        Raise(slot.Stat);
+                    }
+                    else if (slot.Options != null && slot.Options.Length > 0)
+                    {
+                        int best = 0;
+                        if (slot.Scores != null && prof < slot.Scores.Length && slot.Scores[prof] != null)
+                        {
+                            int[] sc = slot.Scores[prof];
+                            for (int o = 1; o < slot.Options.Length && o < sc.Length; o++)
+                                if (sc[o] > sc[best]) best = o;
+                        }
+                        char stat = slot.Stats != null && best < slot.Stats.Length ? slot.Stats[best] : '-';
+                        Raise(stat);
+                        if (stat == 'i') fitRun.InterestChoices++;
+                    }
+                }
+            }
+        }
+
+        affection = Mathf.Max(affection, 20);
+        questions = Mathf.Max(questions, 3);
+        teamwork = Mathf.Max(teamwork, 3);
+        interest = Mathf.Max(interest, 3);
+        solo = Mathf.Max(solo, 2);
+        TrackAffection();
+
+        endingRecorded = false;
+        cachedEnding = -1;
+        cachedEndingStats = null;
+        scene = 7;
+        choiceStage = 0;
+        dialogueIndex = 0;
+        if (novelAudio != null) novelAudio.Play("Select");
     }
 
     void Choices()

@@ -8,6 +8,9 @@
 - 회귀 테스트 `Tests/*.ps1` 10종. 문서는 `AGENTS.md`(규칙·도구), `PROGRESS.md`, `docs/plans/`(계획)만 쓴다.
 
 ## 2. 완료 및 검증 (Done)
+- **[Antigravity] 2026-12-18 시연용 엔딩 직행 버튼 추가 및 GitHub 릴리스 전체 재빌드 교체**: 설정 `미니게임 스킵` 활성 시 대화창 `엔딩으로` 버튼으로 남은 슬롯·궁합 리포트·호감도 만점(20)·최고 엔딩을 자동 반영하고 `v1.0.0`·`v0.5.0-windows-build` zip(373.5 MB, 215파일)을 교체.
+  - **플레이 방법**: 설정에서 `미니게임 스킵`을 켜고 스토리 진행 중 대화창 상단 `엔딩으로` 버튼 클릭. Releases `v1.0.0`에서 `HeartBeatCampus_Windows_v1.0.0.zip` 다운로드 → `HeartBeatCampus/HeartBeatCampus.exe`.
+  - 검증: Unity 컴파일 오류 0·32루트 실플레이 PASS, PS 48/48·Node 43/43 통과, 20초 실행 예외 0, API 키 스캔 0건, SHA-256 `248C2E28...`. 미검증: 타 PC 다운로드 실행·물리 웹캠 실동작.
 - **[Antigravity] 2026-12-17 v1.0.0 정식 Windows 릴리스 발행 및 README 링크 교체**: `3dd12a0` 기준 Windows 64-bit 빌드를 `HeartBeatCampus_Windows_v1.0.0.zip`(373.5 MB, 215파일)으로 발행하고 `README.md` 다운로드 링크를 `v1.0.0`으로 전환.
   - **플레이 방법**: GitHub Releases `v1.0.0`에서 `HeartBeatCampus_Windows_v1.0.0.zip` 다운로드 후 압축 해제 → `HeartBeatCampus/HeartBeatCampus.exe`.
   - 검증: `Tests/RepoHygiene.Tests.ps1`·`git diff --check` 통과, `gh release` SHA-256 `9FDAD90B...` 일치. 미검증: 타 PC 실기 다운로드 실행.
